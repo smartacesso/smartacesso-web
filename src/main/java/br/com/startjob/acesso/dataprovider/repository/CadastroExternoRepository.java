@@ -3,6 +3,8 @@ package br.com.startjob.acesso.dataprovider.repository;
 import br.com.startjob.acesso.core.enumeration.StatusCadastroExterno;
 import br.com.startjob.acesso.core.enumeration.TipoCadastroExterno;
 import br.com.startjob.acesso.dataprovider.entity.CadastroExternoEntity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -32,5 +34,29 @@ public interface CadastroExternoRepository extends JpaRepository<CadastroExterno
             @Param("idCliente") Long idCliente,
             @Param("tipo") TipoCadastroExterno tipo,
             @Param("status") StatusCadastroExterno status
+    );
+
+    @Query(value = """
+            select c from CadastroExternoEntity c
+            left join fetch c.cliente
+            left join fetch c.empresa
+            left join fetch c.pedestre
+            where c.cliente.id = :idCliente
+              and c.tipo = :tipo
+              and c.statusCadastroExterno = :status
+              and (c.removido = false or c.removido is null)
+            """,
+            countQuery = """
+            select count(c.id) from CadastroExternoEntity c
+            where c.cliente.id = :idCliente
+              and c.tipo = :tipo
+              and c.statusCadastroExterno = :status
+              and (c.removido = false or c.removido is null)
+            """)
+    Page<CadastroExternoEntity> findByClienteAndTipoAndStatus(
+            @Param("idCliente") Long idCliente,
+            @Param("tipo") TipoCadastroExterno tipo,
+            @Param("status") StatusCadastroExterno status,
+            Pageable pageable
     );
 }

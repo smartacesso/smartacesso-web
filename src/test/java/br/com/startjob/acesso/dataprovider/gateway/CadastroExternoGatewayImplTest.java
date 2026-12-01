@@ -16,10 +16,17 @@ import br.com.startjob.acesso.dataprovider.repository.PedestreRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -114,5 +121,62 @@ class CadastroExternoGatewayImplTest {
 
         assertTrue(resultado.isPresent());
         assertEquals(42L, resultado.get().getId());
+    }
+
+    @Test
+    @DisplayName("findTotemPendentesByCliente deve aplicar ordenação padrão dataCriacao DESC, id DESC quando pageable não tiver sort")
+    void deveListarTotemPendentesComOrdenacaoPadrao() {
+        CadastroExternoEntity entity = new CadastroExternoEntity();
+        entity.setId(77L);
+        Pageable pageableSemSort = PageRequest.of(0, 10);
+
+        when(cadastroExternoRepository.findByClienteAndTipoAndStatus(
+                eq(1L),
+                eq(TipoCadastroExterno.TOTEM_VISITANTE),
+                eq(StatusCadastroExterno.AGUARDANDO_APROVACAO),
+                any(Pageable.class)
+        )).thenReturn(new PageImpl<>(List.of(entity), pageableSemSort, 1));
+        when(cadastroExternoMapper.toDomain(eq(entity), any()))
+                .thenReturn(CadastroExterno.builder().id(77L).nomeVisitante("Maria").build());
+
+        Page<CadastroExterno> resultado = gateway.findTotemPendentesByCliente(1L, pageableSemSort);
+
+        assertEquals(1, resultado.getTotalElements());
+        assertEquals(77L, resultado.getContent().get(0).getId());
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(cadastroExternoRepository).findByClienteAndTipoAndStatus(
+                eq(1L),
+                eq(TipoCadastroExterno.TOTEM_VISITANTE),
+                eq(StatusCadastroExterno.AGUARDANDO_APROVACAO),
+                captor.capture()
+        );
+        Pageable usado = captor.getValue();
+        assertEquals(0, usado.getPageNumber());
+        assertEquals(10, usado.getPageSize());
+        assertEquals(Sort.by(Sort.Order.desc("dataCriacao"), Sort.Order.desc("id")), usado.getSort());
+    }
+
+    @Test
+    @DisplayName("findTotemPendentesByCliente deve preservar ordenação explícita informada no pageable")
+    void deveListarTotemPendentesPreservandoSortExplicito() {
+        Pageable pageableOrdenado = PageRequest.of(1, 5, Sort.by(Sort.Order.asc("nomeVisitante")));
+
+        when(cadastroExternoRepository.findByClienteAndTipoAndStatus(
+                eq(2L),
+                eq(TipoCadastroExterno.TOTEM_VISITANTE),
+                eq(StatusCadastroExterno.AGUARDANDO_APROVACAO),
+                eq(pageableOrdenado)
+        )).thenReturn(Page.empty(pageableOrdenado));
+
+        Page<CadastroExterno> resultado = gateway.findTotemPendentesByCliente(2L, pageableOrdenado);
+
+        assertTrue(resultado.isEmpty());
+        verify(cadastroExternoRepository).findByClienteAndTipoAndStatus(
+                2L,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                pageableOrdenado
+        );
     }
 }

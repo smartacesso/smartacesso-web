@@ -1,0 +1,37 @@
+package br.com.startjob.acesso.entrypoint.api.controller;
+
+import br.com.startjob.acesso.core.usecase.totem.ListarAprovacoesTotemPendentesUseCase;
+import br.com.startjob.acesso.entrypoint.api.dto.AprovacaoTotemPendenteResponse;
+import br.com.startjob.acesso.entrypoint.api.dto.PageResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@Slf4j
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/api/v1/aprovacoes-totem")
+@Tag(name = "Aprovação Totem Controller", description = "Endpoints para gestão de solicitações pendentes de aprovação do totem")
+public class AprovacaoTotemController {
+
+    private final ListarAprovacoesTotemPendentesUseCase listarAprovacoesTotemPendentesUseCase;
+
+    @Operation(summary = "Lista solicitações pendentes de aprovação do totem de forma paginada")
+    @GetMapping
+    public ResponseEntity<PageResponse<AprovacaoTotemPendenteResponse>> listarPendentes(Pageable pageable) {
+        log.info("Listando solicitações pendentes de aprovação do totem - pageable: {}", pageable);
+
+        PageResponse<AprovacaoTotemPendenteResponse> page = PageResponse.from(
+                listarAprovacoesTotemPendentesUseCase.execute(pageable)
+                        .map(AprovacaoTotemPendenteResponse::fromDomain)
+        );
+
+        return ResponseEntity.ok(page);
+    }
+}

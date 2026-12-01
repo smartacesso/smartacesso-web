@@ -12,6 +12,10 @@ import br.com.startjob.acesso.dataprovider.repository.ClienteRepository;
 import br.com.startjob.acesso.dataprovider.repository.EmpresaRepository;
 import br.com.startjob.acesso.dataprovider.repository.PedestreRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -88,6 +92,28 @@ public class CadastroExternoGatewayImpl implements CadastroExternoGateway {
                 TipoCadastroExterno.TOTEM_VISITANTE,
                 StatusCadastroExterno.AGUARDANDO_APROVACAO
         );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<CadastroExterno> findTotemPendentesByCliente(Long idCliente, Pageable pageable) {
+        Sort defaultSort = Sort.by(Sort.Order.desc("dataCriacao"), Sort.Order.desc("id"));
+        Pageable effectivePageable;
+        if (pageable == null || pageable.isUnpaged()) {
+            effectivePageable = PageRequest.of(0, 15, defaultSort);
+        } else if (pageable.getSort().isUnsorted()) {
+            effectivePageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), defaultSort);
+        } else {
+            effectivePageable = pageable;
+        }
+
+        return cadastroExternoRepository.findByClienteAndTipoAndStatus(
+                        idCliente,
+                        TipoCadastroExterno.TOTEM_VISITANTE,
+                        StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                        effectivePageable
+                )
+                .map(entity -> cadastroExternoMapper.toDomain(entity, new CycleAvoidingMappingContext()));
     }
 
     private void vincularReferencias(CadastroExternoEntity target, CadastroExterno source) {

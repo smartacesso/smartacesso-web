@@ -1,0 +1,295 @@
+package br.com.startjob.acesso.entrypoint.api.controller;
+
+import br.com.startjob.acesso.core.enumeration.PerfilAcesso;
+import br.com.startjob.acesso.core.enumeration.Status;
+import br.com.startjob.acesso.core.enumeration.StatusCadastroExterno;
+import br.com.startjob.acesso.core.enumeration.TipoCadastroExterno;
+import br.com.startjob.acesso.core.enumeration.TipoPedestre;
+import br.com.startjob.acesso.core.enumeration.WebPermissao;
+import br.com.startjob.acesso.core.usecase.totem.ListarAprovacoesTotemPendentesUseCase;
+import br.com.startjob.acesso.dataprovider.entity.CadastroExternoEntity;
+import br.com.startjob.acesso.dataprovider.entity.ClienteEntity;
+import br.com.startjob.acesso.dataprovider.entity.EmpresaEntity;
+import br.com.startjob.acesso.dataprovider.entity.PedestreEntity;
+import br.com.startjob.acesso.dataprovider.entity.UsuarioEntity;
+import br.com.startjob.acesso.dataprovider.entity.WebPerfilPermissaoEntity;
+import br.com.startjob.acesso.dataprovider.repository.CadastroExternoRepository;
+import br.com.startjob.acesso.dataprovider.repository.ClienteRepository;
+import br.com.startjob.acesso.dataprovider.repository.EmpresaRepository;
+import br.com.startjob.acesso.dataprovider.repository.PedestreRepository;
+import br.com.startjob.acesso.dataprovider.repository.UsuarioRepository;
+import br.com.startjob.acesso.dataprovider.repository.WebPerfilPermissaoRepository;
+import br.com.startjob.acesso.entrypoint.api.security.jwt.JwtService;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.Base64;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+class AprovacaoTotemIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ClienteRepository clienteRepository;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private EmpresaRepository empresaRepository;
+
+    @Autowired
+    private PedestreRepository pedestreRepository;
+
+    @Autowired
+    private CadastroExternoRepository cadastroExternoRepository;
+
+    @Autowired
+    private WebPerfilPermissaoRepository webPerfilPermissaoRepository;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @Autowired
+    private JwtService jwtService;
+
+    private ClienteEntity clienteA;
+    private ClienteEntity clienteB;
+    private EmpresaEntity empresaA;
+    private EmpresaEntity empresaB;
+    private String jwtAdminA;
+    private String jwtOperadorA;
+    private String jwtCuidadorA;
+
+    @BeforeEach
+    void setUp() {
+        clienteA = new ClienteEntity();
+        clienteA.setNome("Condomínio A");
+        clienteA.setNomeUnidadeOrganizacional("aprovacao-totem-a");
+        clienteA.setStatus(Status.ATIVO);
+        clienteA = clienteRepository.save(clienteA);
+
+        clienteB = new ClienteEntity();
+        clienteB.setNome("Condomínio B");
+        clienteB.setNomeUnidadeOrganizacional("aprovacao-totem-b");
+        clienteB.setStatus(Status.ATIVO);
+        clienteB = clienteRepository.save(clienteB);
+
+        UsuarioEntity adminA = criarUsuario("Admin A", "admin.totem.a", PerfilAcesso.ADMINISTRADOR, clienteA);
+        UsuarioEntity operadorA = criarUsuario("Operador A", "operador.totem.a", PerfilAcesso.OPERADOR, clienteA);
+        UsuarioEntity cuidadorA = criarUsuario("Cuidador A", "cuidador.totem.a", PerfilAcesso.CUIDADOR, clienteA);
+
+        jwtAdminA = jwtService.generate(adminA.getId(), clienteA.getNomeUnidadeOrganizacional(), adminA.getPerfil().name());
+        jwtOperadorA = jwtService.generate(operadorA.getId(), clienteA.getNomeUnidadeOrganizacional(), operadorA.getPerfil().name());
+        jwtCuidadorA = jwtService.generate(cuidadorA.getId(), clienteA.getNomeUnidadeOrganizacional(), cuidadorA.getPerfil().name());
+
+        empresaA = new EmpresaEntity();
+        empresaA.setNome("Empresa Alfa A");
+        empresaA.setStatus(Status.ATIVO);
+        empresaA.setCliente(clienteA);
+        empresaA = empresaRepository.save(empresaA);
+
+        empresaB = new EmpresaEntity();
+        empresaB.setNome("Empresa Beta B");
+        empresaB.setStatus(Status.ATIVO);
+        empresaB.setCliente(clienteB);
+        empresaB = empresaRepository.save(empresaB);
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/aprovacoes-totem deve ordenar por dataCriacao DESC, isolar multi-tenant e filtrar apenas pendentes ativos do totem")
+    void deveListarApenasPendentesDoClienteOrdenadosPorDataCriacaoDesc() throws Exception {
+        PedestreEntity pedestreComFalhaFacial = new PedestreEntity();
+        pedestreComFalhaFacial.setNome("Visitante Falha Facial");
+        pedestreComFalhaFacial.setCpf("22233344455");
+        pedestreComFalhaFacial.setTipo(TipoPedestre.VISITANTE);
+        pedestreComFalhaFacial.setStatus(Status.ATIVO);
+        pedestreComFalhaFacial.setCliente(clienteA);
+        pedestreComFalhaFacial = pedestreRepository.save(pedestreComFalhaFacial);
+
+        byte[] fotoMaisRecente = new byte[]{7, 8, 9};
+        String fotoMaisRecenteBase64 = Base64.getEncoder().encodeToString(fotoMaisRecente);
+
+        CadastroExternoEntity pendenteAntigo = salvarCadastro(
+                clienteA, empresaA, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "11122233344", "Visitante Antigo", "Primeira chegada", null, false
+        );
+
+        CadastroExternoEntity pendenteRecente = salvarCadastro(
+                clienteA, empresaA, pedestreComFalhaFacial,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "22233344455", "Visitante Recente", "[Facial pendente] Reenviar", fotoMaisRecente, false
+        );
+
+        // Registros que NÃO devem aparecer na listagem:
+        salvarCadastro(
+                clienteA, empresaA, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.APROVADO,
+                "33344455566", "Ja Aprovado", null, null, false
+        );
+        salvarCadastro(
+                clienteA, empresaA, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.RECUSADO,
+                "44455566677", "Ja Recusado", null, null, false
+        );
+        salvarCadastro(
+                clienteA, empresaA, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "55566677788", "Removido", null, null, true
+        );
+        salvarCadastro(
+                clienteA, empresaA, null,
+                TipoCadastroExterno.CADASTRO_INTERNO_COMPLETO,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "66677788899", "Outro Tipo", null, null, false
+        );
+        salvarCadastro(
+                clienteB, empresaB, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "77788899900", "Outro Tenant", null, null, false
+        );
+
+        entityManager.flush();
+
+        // Ajusta DATA_CRIACAO explicitamente para validar ordenação determinística DESC
+        entityManager.createQuery("update CadastroExternoEntity c set c.dataCriacao = :dt where c.id = :id")
+                .setParameter("dt", LocalDateTime.of(2026, 12, 1, 9, 0))
+                .setParameter("id", pendenteAntigo.getId())
+                .executeUpdate();
+        entityManager.createQuery("update CadastroExternoEntity c set c.dataCriacao = :dt where c.id = :id")
+                .setParameter("dt", LocalDateTime.of(2026, 12, 1, 11, 30))
+                .setParameter("id", pendenteRecente.getId())
+                .executeUpdate();
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(get("/api/v1/aprovacoes-totem")
+                        .header("Authorization", "Bearer " + jwtAdminA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].id").value(pendenteRecente.getId()))
+                .andExpect(jsonPath("$.content[0].nomeVisitante").value("Visitante Recente"))
+                .andExpect(jsonPath("$.content[0].cpfVisitante").value("22233344455"))
+                .andExpect(jsonPath("$.content[0].idEmpresa").value(empresaA.getId()))
+                .andExpect(jsonPath("$.content[0].nomeEmpresa").value("Empresa Alfa A"))
+                .andExpect(jsonPath("$.content[0].observacaoTotem").value("[Facial pendente] Reenviar"))
+                .andExpect(jsonPath("$.content[0].fotoBase64").value(fotoMaisRecenteBase64))
+                .andExpect(jsonPath("$.content[0].possuiFoto").value(true))
+                .andExpect(jsonPath("$.content[0].idPedestre").value(pedestreComFalhaFacial.getId()))
+                .andExpect(jsonPath("$.content[1].id").value(pendenteAntigo.getId()))
+                .andExpect(jsonPath("$.content[1].nomeVisitante").value("Visitante Antigo"))
+                .andExpect(jsonPath("$.content[1].cpfVisitante").value("11122233344"))
+                .andExpect(jsonPath("$.content[1].fotoBase64").doesNotExist())
+                .andExpect(jsonPath("$.content[1].possuiFoto").value(false))
+                .andExpect(jsonPath("$.content[1].idPedestre").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/aprovacoes-totem deve mascarar CPF quando perfil tem APROVACAO_TOTEM_VER mas não tem PEDESTRE_DADOS_SENSIVEIS_VER")
+    void deveMascararCpfSemPermissaoDadosSensiveis() throws Exception {
+        salvarCadastro(
+                clienteA, empresaA, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "12345678901", "Visitante Sigiloso", "Visita", null, false
+        );
+
+        // Habilita APROVACAO_TOTEM_VER para CUIDADOR (que não tem PEDESTRE_DADOS_SENSIVEIS_VER)
+        WebPerfilPermissaoEntity permVerTotem = new WebPerfilPermissaoEntity();
+        permVerTotem.setCliente(clienteA);
+        permVerTotem.setPerfil(PerfilAcesso.CUIDADOR);
+        permVerTotem.setCodigoPermissao(WebPermissao.APROVACAO_TOTEM_VER.getCodigo());
+        permVerTotem.setHabilitado(Boolean.TRUE);
+        webPerfilPermissaoRepository.save(permVerTotem);
+
+        WebPerfilPermissaoEntity permSensivelDesabilitada = new WebPerfilPermissaoEntity();
+        permSensivelDesabilitada.setCliente(clienteA);
+        permSensivelDesabilitada.setPerfil(PerfilAcesso.CUIDADOR);
+        permSensivelDesabilitada.setCodigoPermissao(WebPermissao.PEDESTRE_DADOS_SENSIVEIS_VER.getCodigo());
+        permSensivelDesabilitada.setHabilitado(Boolean.FALSE);
+        webPerfilPermissaoRepository.save(permSensivelDesabilitada);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(get("/api/v1/aprovacoes-totem")
+                        .header("Authorization", "Bearer " + jwtCuidadorA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].nomeVisitante").value("Visitante Sigiloso"))
+                .andExpect(jsonPath("$.content[0].cpfVisitante").value(ListarAprovacoesTotemPendentesUseCase.CPF_MASCARADO));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/aprovacoes-totem deve bloquear usuário sem permissão APROVACAO_TOTEM_VER")
+    void deveBloquearUsuarioSemPermissaoAprovacaoTotemVer() throws Exception {
+        mockMvc.perform(get("/api/v1/aprovacoes-totem")
+                        .header("Authorization", "Bearer " + jwtOperadorA))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
+                .andExpect(jsonPath("$.message").value("Você não possui permissão para visualizar aprovações pendentes do totem."));
+    }
+
+    private UsuarioEntity criarUsuario(String nome, String login, PerfilAcesso perfil, ClienteEntity cliente) {
+        UsuarioEntity usuario = new UsuarioEntity();
+        usuario.setNome(nome);
+        usuario.setLogin(login);
+        usuario.setSenha("hash-teste");
+        usuario.setStatus(Status.ATIVO);
+        usuario.setPerfil(perfil);
+        usuario.setCliente(cliente);
+        return usuarioRepository.save(usuario);
+    }
+
+    private CadastroExternoEntity salvarCadastro(
+            ClienteEntity cliente,
+            EmpresaEntity empresa,
+            PedestreEntity pedestre,
+            TipoCadastroExterno tipo,
+            StatusCadastroExterno status,
+            String cpf,
+            String nome,
+            String observacao,
+            byte[] foto,
+            boolean removido
+    ) {
+        CadastroExternoEntity entity = new CadastroExternoEntity();
+        entity.setCliente(cliente);
+        entity.setEmpresa(empresa);
+        entity.setPedestre(pedestre);
+        entity.setTipo(tipo);
+        entity.setStatusCadastroExterno(status);
+        entity.setCpfVisitante(cpf);
+        entity.setNomeVisitante(nome);
+        entity.setObservacaoTotem(observacao);
+        entity.setPrimeiraFoto(foto);
+        entity.setRemovido(removido);
+        return cadastroExternoRepository.save(entity);
+    }
+}

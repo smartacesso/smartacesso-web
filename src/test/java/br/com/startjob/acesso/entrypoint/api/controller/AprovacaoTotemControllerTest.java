@@ -1,0 +1,123 @@
+package br.com.startjob.acesso.entrypoint.api.controller;
+
+import br.com.startjob.acesso.core.domain.cadastroexterno.CadastroExterno;
+import br.com.startjob.acesso.core.domain.empresa.Empresa;
+import br.com.startjob.acesso.core.domain.pedestre.Pedestre;
+import br.com.startjob.acesso.core.exception.BusinessException;
+import br.com.startjob.acesso.core.usecase.totem.ListarAprovacoesTotemPendentesUseCase;
+import br.com.startjob.acesso.entrypoint.api.handler.GlobalExceptionHandler;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.time.LocalDateTime;
+import java.util.Base64;
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@ExtendWith(MockitoExtension.class)
+class AprovacaoTotemControllerTest {
+
+    @Mock
+    private ListarAprovacoesTotemPendentesUseCase listarAprovacoesTotemPendentesUseCase;
+
+    @InjectMocks
+    private AprovacaoTotemController controller;
+
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .setCustomArgumentResolvers(new PageableHandlerMethodArgumentResolver())
+                .build();
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/aprovacoes-totem deve retornar 200 OK com solicitações pendentes paginadas")
+    void deveListarPendentesPaginadas() throws Exception {
+        byte[] fotoBytes = new byte[]{1, 2, 3, 4};
+        String fotoBase64 = Base64.getEncoder().encodeToString(fotoBytes);
+
+        CadastroExterno comFotoEPedestre = CadastroExterno.builder()
+                .id(10L)
+                .nomeVisitante("Maria Visitante")
+                .cpfVisitante("12345678901")
+                .empresa(Empresa.builder().id(5L).nome("Empresa Alfa").build())
+                .observacaoTotem("[Facial pendente] Falha ao enviar")
+                .dataCriacao(LocalDateTime.of(2026, 12, 1, 14, 30))
+                .primeiraFoto(fotoBytes)
+                .pedestre(Pedestre.builder().id(88L).build())
+                .build();
+
+        CadastroExterno semFoto = CadastroExterno.builder()
+                .id(11L)
+                .nomeVisitante("João Sem Foto")
+                .cpfVisitante("XXX.XXX.XXX-XX")
+                .empresa(Empresa.builder().id(6L).nome("Empresa Beta").build())
+                .observacaoTotem("Entrega de documentos")
+                .dataCriacao(LocalDateTime.of(2026, 12, 1, 14, 0))
+                .build();
+
+        Page<CadastroExterno> page = new PageImpl<>(
+                List.of(comFotoEPedestre, semFoto),
+                PageRequest.of(0, 15),
+                2
+        );
+        when(listarAprovacoesTotemPendentesUseCase.execute(any())).thenReturn(page);
+
+        mockMvc.perform(get("/api/v1/aprovacoes-totem")
+                        .param("page", "0")
+                        .param("size", "15"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(15))
+                .andExpect(jsonPath("$.content[0].id").value(10))
+                .andExpect(jsonPath("$.content[0].nomeVisitante").value("Maria Visitante"))
+                .andExpect(jsonPath("$.content[0].cpfVisitante").value("12345678901"))
+                .andExpect(jsonPath("$.content[0].idEmpresa").value(5))
+                .andExpect(jsonPath("$.content[0].nomeEmpresa").value("Empresa Alfa"))
+                .andExpect(jsonPath("$.content[0].observacaoTotem").value("[Facial pendente] Falha ao enviar"))
+                .andExpect(jsonPath("$.content[0].fotoBase64").value(fotoBase64))
+                .andExpect(jsonPath("$.content[0].possuiFoto").value(true))
+                .andExpect(jsonPath("$.content[0].idPedestre").value(88))
+                .andExpect(jsonPath("$.content[1].id").value(11))
+                .andExpect(jsonPath("$.content[1].nomeVisitante").value("João Sem Foto"))
+                .andExpect(jsonPath("$.content[1].cpfVisitante").value("XXX.XXX.XXX-XX"))
+                .andExpect(jsonPath("$.content[1].fotoBase64").doesNotExist())
+                .andExpect(jsonPath("$.content[1].possuiFoto").value(false))
+                .andExpect(jsonPath("$.content[1].idPedestre").doesNotExist());
+
+        verify(listarAprovacoesTotemPendentesUseCase, times(1)).execute(any());
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/aprovacoes-totem deve retornar 400 Bad Request quando BusinessException for lançada")
+    void deveRetornar400QuandoSemPermissao() throws Exception {
+        when(listarAprovacoesTotemPendentesUseCase.execute(any()))
+                .thenThrow(new BusinessException("Você não possui permissão para visualizar aprovações pendentes do totem."));
+
+        mockMvc.perform(get("/api/v1/aprovacoes-totem"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
+                .andExpect(jsonPath("$.message").value("Você não possui permissão para visualizar aprovações pendentes do totem."));
+    }
+}
