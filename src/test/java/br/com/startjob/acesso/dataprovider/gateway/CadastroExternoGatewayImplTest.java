@@ -32,6 +32,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -197,5 +198,53 @@ class CadastroExternoGatewayImplTest {
         assertEquals(88L, resultado.get().getId());
         assertEquals("Carlos Totem", resultado.get().getNomeVisitante());
         verify(cadastroExternoRepository).findByIdAndClienteAndTipo(88L, 1L, TipoCadastroExterno.TOTEM_VISITANTE);
+    }
+
+    @Test
+    @DisplayName("findTotemPendenteByClienteAndToken deve delegar para repositório e retornar o primeiro registro mapeado")
+    void deveBuscarTotemPendentePorClienteETokenRetornandoPrimeiro() {
+        CadastroExternoEntity primeiro = new CadastroExternoEntity();
+        primeiro.setId(91L);
+        CadastroExternoEntity segundo = new CadastroExternoEntity();
+        segundo.setId(92L);
+
+        when(cadastroExternoRepository.findByClienteAndTipoAndTokenAndStatus(
+                1L,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                999888777L,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO
+        )).thenReturn(List.of(primeiro, segundo));
+        when(cadastroExternoMapper.toDomain(same(primeiro), any()))
+                .thenReturn(CadastroExterno.builder().id(91L).nomeVisitante("Primeiro Totem").build());
+
+        Optional<CadastroExterno> resultado = gateway.findTotemPendenteByClienteAndToken(1L, 999888777L);
+
+        assertTrue(resultado.isPresent());
+        assertEquals(91L, resultado.get().getId());
+        assertEquals("Primeiro Totem", resultado.get().getNomeVisitante());
+        verify(cadastroExternoRepository).findByClienteAndTipoAndTokenAndStatus(
+                1L,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                999888777L,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO
+        );
+        verify(cadastroExternoMapper, times(1)).toDomain(same(primeiro), any());
+        verify(cadastroExternoMapper, never()).toDomain(same(segundo), any());
+    }
+
+    @Test
+    @DisplayName("findTotemPendenteByClienteAndToken deve retornar Optional.empty quando repositório não encontrar registros")
+    void deveRetornarEmptyQuandoNaoEncontrarTotemPendentePorToken() {
+        when(cadastroExternoRepository.findByClienteAndTipoAndTokenAndStatus(
+                1L,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                111222333L,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO
+        )).thenReturn(List.of());
+
+        Optional<CadastroExterno> resultado = gateway.findTotemPendenteByClienteAndToken(1L, 111222333L);
+
+        assertTrue(resultado.isEmpty());
+        verifyNoInteractions(cadastroExternoMapper);
     }
 }

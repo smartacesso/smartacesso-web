@@ -64,7 +64,10 @@ public class SecurityConfig {
                                 // Upgrade WebSocket: autenticação e tenant validados no WebSocketAuthHandshakeInterceptor
                                 "/ws/cadastro/**",
                                 "/ws/local/**",
-                                "/ws/comando/**"
+                                "/ws/comando/**",
+                                // Aprovação pública do totem: autenticada por cliente + token válido
+                                "/api/v1/public/aprovacoes-totem",
+                                "/api/v1/public/aprovacoes-totem/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

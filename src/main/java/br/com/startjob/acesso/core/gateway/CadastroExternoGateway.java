@@ -17,4 +17,6 @@ public interface CadastroExternoGateway {
     Page<CadastroExterno> findTotemPendentesByCliente(Long idCliente, Pageable pageable);
 
     Optional<CadastroExterno> findTotemByIdAndCliente(Long id, Long idCliente);
+
+    Optional<CadastroExterno> findTotemPendenteByClienteAndToken(Long idCliente, Long token);
 }

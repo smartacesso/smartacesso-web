@@ -127,6 +127,19 @@ public class CadastroExternoGatewayImpl implements CadastroExternoGateway {
                 .map(entity -> cadastroExternoMapper.toDomain(entity, new CycleAvoidingMappingContext()));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<CadastroExterno> findTotemPendenteByClienteAndToken(Long idCliente, Long token) {
+        return cadastroExternoRepository.findByClienteAndTipoAndTokenAndStatus(
+                        idCliente,
+                        TipoCadastroExterno.TOTEM_VISITANTE,
+                        token,
+                        StatusCadastroExterno.AGUARDANDO_APROVACAO
+                ).stream()
+                .findFirst()
+                .map(entity -> cadastroExternoMapper.toDomain(entity, new CycleAvoidingMappingContext()));
+    }
+
     private void vincularReferencias(CadastroExternoEntity target, CadastroExterno source) {
         if (source.getCliente() != null && source.getCliente().getId() != null) {
             target.setCliente(clienteRepository.getReferenceById(source.getCliente().getId()));

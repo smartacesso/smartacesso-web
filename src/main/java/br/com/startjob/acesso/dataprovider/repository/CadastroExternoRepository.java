@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface CadastroExternoRepository extends JpaRepository<CadastroExternoEntity, Long> {
@@ -74,5 +75,24 @@ public interface CadastroExternoRepository extends JpaRepository<CadastroExterno
             @Param("id") Long id,
             @Param("idCliente") Long idCliente,
             @Param("tipo") TipoCadastroExterno tipo
+    );
+
+    @Query("""
+            select c from CadastroExternoEntity c
+            left join fetch c.cliente
+            left join fetch c.empresa
+            left join fetch c.pedestre
+            where c.cliente.id = :idCliente
+              and c.tipo = :tipo
+              and c.token = :token
+              and c.statusCadastroExterno = :status
+              and (c.removido = false or c.removido is null)
+            order by c.id asc
+            """)
+    List<CadastroExternoEntity> findByClienteAndTipoAndTokenAndStatus(
+            @Param("idCliente") Long idCliente,
+            @Param("tipo") TipoCadastroExterno tipo,
+            @Param("token") Long token,
+            @Param("status") StatusCadastroExterno status
     );
 }
