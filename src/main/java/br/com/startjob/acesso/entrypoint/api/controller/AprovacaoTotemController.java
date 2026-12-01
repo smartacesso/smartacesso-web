@@ -1,7 +1,9 @@
 package br.com.startjob.acesso.entrypoint.api.controller;
 
+import br.com.startjob.acesso.core.usecase.totem.ContarAprovacoesTotemPendentesUseCase;
 import br.com.startjob.acesso.core.usecase.totem.ListarAprovacoesTotemPendentesUseCase;
 import br.com.startjob.acesso.entrypoint.api.dto.AprovacaoTotemPendenteResponse;
+import br.com.startjob.acesso.entrypoint.api.dto.ContagemAprovacoesTotemResponse;
 import br.com.startjob.acesso.entrypoint.api.dto.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AprovacaoTotemController {
 
     private final ListarAprovacoesTotemPendentesUseCase listarAprovacoesTotemPendentesUseCase;
+    private final ContarAprovacoesTotemPendentesUseCase contarAprovacoesTotemPendentesUseCase;
 
     @Operation(summary = "Lista solicitações pendentes de aprovação do totem de forma paginada")
     @GetMapping
@@ -33,5 +36,15 @@ public class AprovacaoTotemController {
         );
 
         return ResponseEntity.ok(page);
+    }
+
+    @Operation(summary = "Retorna a quantidade de solicitações pendentes de aprovação do totem")
+    @GetMapping("/pendentes/count")
+    public ResponseEntity<ContagemAprovacoesTotemResponse> contarPendentes() {
+        log.info("Contando solicitações pendentes de aprovação do totem");
+
+        long quantidadePendentes = contarAprovacoesTotemPendentesUseCase.execute();
+
+        return ResponseEntity.ok(new ContagemAprovacoesTotemResponse(quantidadePendentes));
     }
 }

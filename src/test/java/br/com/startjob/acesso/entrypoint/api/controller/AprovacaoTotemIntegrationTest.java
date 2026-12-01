@@ -256,6 +256,93 @@ class AprovacaoTotemIntegrationTest {
                 .andExpect(jsonPath("$.message").value("Você não possui permissão para visualizar aprovações pendentes do totem."));
     }
 
+    @Test
+    @DisplayName("GET /api/v1/aprovacoes-totem/pendentes/count deve contar apenas pendentes ativos do totem do cliente logado")
+    void deveContarApenasPendentesAtivosDoClienteLogado() throws Exception {
+        // 2 pendentes válidos para clienteA
+        salvarCadastro(
+                clienteA, empresaA, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "11122233344", "Pendente 1", "Visita 1", null, false
+        );
+        salvarCadastro(
+                clienteA, empresaA, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "22233344455", "Pendente 2", "Visita 2", null, false
+        );
+
+        // Registros que NÃO devem entrar na contagem:
+        salvarCadastro(
+                clienteA, empresaA, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.APROVADO,
+                "33344455566", "Aprovado", null, null, false
+        );
+        salvarCadastro(
+                clienteA, empresaA, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.RECUSADO,
+                "44455566677", "Recusado", null, null, false
+        );
+        salvarCadastro(
+                clienteA, empresaA, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "55566677788", "Removido", null, null, true
+        );
+        salvarCadastro(
+                clienteA, empresaA, null,
+                TipoCadastroExterno.CADASTRO_INTERNO_COMPLETO,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "66677788899", "Outro Tipo", null, null, false
+        );
+        salvarCadastro(
+                clienteB, empresaB, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "77788899900", "Outro Tenant", null, null, false
+        );
+
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(get("/api/v1/aprovacoes-totem/pendentes/count")
+                        .header("Authorization", "Bearer " + jwtAdminA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantidadePendentes").value(2));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/aprovacoes-totem/pendentes/count deve retornar 0 quando não houver pendentes do cliente")
+    void deveRetornarZeroQuandoSemPendentesDoCliente() throws Exception {
+        salvarCadastro(
+                clienteB, empresaB, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "77788899900", "Outro Tenant", null, null, false
+        );
+
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(get("/api/v1/aprovacoes-totem/pendentes/count")
+                        .header("Authorization", "Bearer " + jwtAdminA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantidadePendentes").value(0));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/aprovacoes-totem/pendentes/count deve bloquear usuário sem permissão APROVACAO_TOTEM_VER")
+    void deveBloquearContagemQuandoUsuarioSemPermissaoAprovacaoTotemVer() throws Exception {
+        mockMvc.perform(get("/api/v1/aprovacoes-totem/pendentes/count")
+                        .header("Authorization", "Bearer " + jwtOperadorA))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
+                .andExpect(jsonPath("$.message").value("Você não possui permissão para visualizar aprovações pendentes do totem."));
+    }
+
     private UsuarioEntity criarUsuario(String nome, String login, PerfilAcesso perfil, ClienteEntity cliente) {
         UsuarioEntity usuario = new UsuarioEntity();
         usuario.setNome(nome);

@@ -4,6 +4,7 @@ import br.com.startjob.acesso.core.domain.cadastroexterno.CadastroExterno;
 import br.com.startjob.acesso.core.domain.empresa.Empresa;
 import br.com.startjob.acesso.core.domain.pedestre.Pedestre;
 import br.com.startjob.acesso.core.exception.BusinessException;
+import br.com.startjob.acesso.core.usecase.totem.ContarAprovacoesTotemPendentesUseCase;
 import br.com.startjob.acesso.core.usecase.totem.ListarAprovacoesTotemPendentesUseCase;
 import br.com.startjob.acesso.entrypoint.api.handler.GlobalExceptionHandler;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,6 +36,9 @@ class AprovacaoTotemControllerTest {
 
     @Mock
     private ListarAprovacoesTotemPendentesUseCase listarAprovacoesTotemPendentesUseCase;
+
+    @Mock
+    private ContarAprovacoesTotemPendentesUseCase contarAprovacoesTotemPendentesUseCase;
 
     @InjectMocks
     private AprovacaoTotemController controller;
@@ -115,6 +119,31 @@ class AprovacaoTotemControllerTest {
                 .thenThrow(new BusinessException("Você não possui permissão para visualizar aprovações pendentes do totem."));
 
         mockMvc.perform(get("/api/v1/aprovacoes-totem"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
+                .andExpect(jsonPath("$.message").value("Você não possui permissão para visualizar aprovações pendentes do totem."));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/aprovacoes-totem/pendentes/count deve retornar 200 OK com quantidadePendentes")
+    void deveContarPendentesComSucesso() throws Exception {
+        when(contarAprovacoesTotemPendentesUseCase.execute()).thenReturn(7L);
+
+        mockMvc.perform(get("/api/v1/aprovacoes-totem/pendentes/count"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantidadePendentes").value(7));
+
+        verify(contarAprovacoesTotemPendentesUseCase, times(1)).execute();
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/aprovacoes-totem/pendentes/count deve retornar 400 Bad Request quando BusinessException for lançada")
+    void deveRetornar400AoContarQuandoSemPermissao() throws Exception {
+        when(contarAprovacoesTotemPendentesUseCase.execute())
+                .thenThrow(new BusinessException("Você não possui permissão para visualizar aprovações pendentes do totem."));
+
+        mockMvc.perform(get("/api/v1/aprovacoes-totem/pendentes/count"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
