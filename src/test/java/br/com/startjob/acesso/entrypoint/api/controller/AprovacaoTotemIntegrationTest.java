@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -483,6 +484,125 @@ class AprovacaoTotemIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
                 .andExpect(jsonPath("$.message").value("Você não possui permissão para aprovar solicitações do totem."));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/aprovacoes-totem/{id}/recusar deve gravar RECUSADO, motivoRecusa, dataDecisao, token=null, não criar Pedestre, reduzir pendentes e rejeitar recusa duplicada")
+    void deveRecusarSolicitacaoPendenteE2E() throws Exception {
+        CadastroExternoEntity solicitacao = salvarCadastro(
+                clienteA, empresaA, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "44455566677", "Visitante Recusado Totem", "Visita não prevista", new byte[]{1, 2, 3}, false
+        );
+        solicitacao.setToken(123123123L);
+        solicitacao = cadastroExternoRepository.save(solicitacao);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // Confirma 1 pendente antes da recusa
+        mockMvc.perform(get("/api/v1/aprovacoes-totem/pendentes/count")
+                        .header("Authorization", "Bearer " + jwtAdminA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantidadePendentes").value(1));
+
+        // Executa recusa
+        mockMvc.perform(post("/api/v1/aprovacoes-totem/" + solicitacao.getId() + "/recusar")
+                        .header("Authorization", "Bearer " + jwtAdminA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "motivoRecusa": "  Visitante não autorizado pela empresa.  "
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RECUSADO"))
+                .andExpect(jsonPath("$.mensagem").value("Solicitação recusada."))
+                .andExpect(jsonPath("$.idSolicitacao").value(solicitacao.getId()))
+                .andExpect(jsonPath("$.idPedestre").doesNotExist())
+                .andExpect(jsonPath("$.nomeVisitante").value("Visitante Recusado Totem"))
+                .andExpect(jsonPath("$.cpfVisitante").value("44455566677"))
+                .andExpect(jsonPath("$.idEmpresa").value(empresaA.getId()))
+                .andExpect(jsonPath("$.nomeEmpresa").value("Empresa Alfa A"));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // Valida persistência no banco
+        CadastroExternoEntity atualizada = cadastroExternoRepository.findByIdComplete(solicitacao.getId()).orElseThrow();
+        assertEquals(StatusCadastroExterno.RECUSADO, atualizada.getStatusCadastroExterno());
+        assertEquals("Visitante não autorizado pela empresa.", atualizada.getMotivoRecusa());
+        assertNotNull(atualizada.getDataDecisao());
+        assertNull(atualizada.getToken());
+        assertNull(atualizada.getPedestre());
+
+        // Garante que nenhum Pedestre foi criado
+        List<PedestreEntity> pedestres = pedestreRepository.findByCpfAndClienteComplete("44455566677", clienteA.getId());
+        assertTrue(pedestres.isEmpty());
+
+        // Confirma redução do contador de pendentes para 0
+        mockMvc.perform(get("/api/v1/aprovacoes-totem/pendentes/count")
+                        .header("Authorization", "Bearer " + jwtAdminA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantidadePendentes").value(0));
+
+        // Tentativa de recusar novamente retorna 400
+        mockMvc.perform(post("/api/v1/aprovacoes-totem/" + solicitacao.getId() + "/recusar")
+                        .header("Authorization", "Bearer " + jwtAdminA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "motivoRecusa": "Tentativa duplicada"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
+                .andExpect(jsonPath("$.message").value("Solicitação não encontrada ou já decidida."));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/aprovacoes-totem/{id}/recusar deve bloquear usuário sem permissão APROVACAO_TOTEM_EDITAR e isolar multi-tenant")
+    void deveBloquearRecusaSemPermissaoEOutroTenant() throws Exception {
+        CadastroExternoEntity solClienteA = salvarCadastro(
+                clienteA, empresaA, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "55544433322", "Visitante Cliente A", null, null, false
+        );
+        CadastroExternoEntity solClienteB = salvarCadastro(
+                clienteB, empresaB, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "66655544433", "Visitante Cliente B", null, null, false
+        );
+
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(post("/api/v1/aprovacoes-totem/" + solClienteA.getId() + "/recusar")
+                        .header("Authorization", "Bearer " + jwtOperadorA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "motivoRecusa": "Sem permissão"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
+                .andExpect(jsonPath("$.message").value("Você não possui permissão para recusar solicitações do totem."));
+
+        mockMvc.perform(post("/api/v1/aprovacoes-totem/" + solClienteB.getId() + "/recusar")
+                        .header("Authorization", "Bearer " + jwtAdminA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "motivoRecusa": "Outro tenant"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
+                .andExpect(jsonPath("$.message").value("Solicitação não encontrada ou já decidida."));
     }
 
     private UsuarioEntity criarUsuario(String nome, String login, PerfilAcesso perfil, ClienteEntity cliente) {

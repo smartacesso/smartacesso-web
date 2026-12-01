@@ -9,6 +9,7 @@ import br.com.startjob.acesso.core.exception.BusinessException;
 import br.com.startjob.acesso.core.usecase.totem.AprovarSolicitacaoTotemUseCase;
 import br.com.startjob.acesso.core.usecase.totem.ContarAprovacoesTotemPendentesUseCase;
 import br.com.startjob.acesso.core.usecase.totem.ListarAprovacoesTotemPendentesUseCase;
+import br.com.startjob.acesso.core.usecase.totem.RecusarSolicitacaoTotemUseCase;
 import br.com.startjob.acesso.entrypoint.api.handler.GlobalExceptionHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -21,6 +22,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -46,6 +48,9 @@ class AprovacaoTotemControllerTest {
 
     @Mock
     private AprovarSolicitacaoTotemUseCase aprovarSolicitacaoTotemUseCase;
+
+    @Mock
+    private RecusarSolicitacaoTotemUseCase recusarSolicitacaoTotemUseCase;
 
     @InjectMocks
     private AprovacaoTotemController controller;
@@ -220,6 +225,78 @@ class AprovacaoTotemControllerTest {
                 .thenThrow(new BusinessException("Solicitação não encontrada ou já decidida."));
 
         mockMvc.perform(post("/api/v1/aprovacoes-totem/99/aprovar"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
+                .andExpect(jsonPath("$.message").value("Solicitação não encontrada ou já decidida."));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/aprovacoes-totem/{id}/recusar deve retornar 200 OK com ResultadoDecisaoTotemResponse")
+    void deveRecusarSolicitacaoComSucesso() throws Exception {
+        ResultadoDecisaoTotem resultado = ResultadoDecisaoTotem.builder()
+                .status(StatusDecisaoTotem.RECUSADO)
+                .mensagem("Solicitação recusada.")
+                .idSolicitacao(10L)
+                .idPedestre(null)
+                .nomeVisitante("Maria Visitante")
+                .cpfVisitante("12345678901")
+                .idEmpresa(5L)
+                .nomeEmpresa("Empresa Alfa")
+                .build();
+
+        when(recusarSolicitacaoTotemUseCase.execute(10L, "Visita não autorizada")).thenReturn(resultado);
+
+        mockMvc.perform(post("/api/v1/aprovacoes-totem/10/recusar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "motivoRecusa": "Visita não autorizada"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RECUSADO"))
+                .andExpect(jsonPath("$.mensagem").value("Solicitação recusada."))
+                .andExpect(jsonPath("$.idSolicitacao").value(10))
+                .andExpect(jsonPath("$.idPedestre").doesNotExist())
+                .andExpect(jsonPath("$.nomeVisitante").value("Maria Visitante"))
+                .andExpect(jsonPath("$.cpfVisitante").value("12345678901"))
+                .andExpect(jsonPath("$.idEmpresa").value(5))
+                .andExpect(jsonPath("$.nomeEmpresa").value("Empresa Alfa"));
+
+        verify(recusarSolicitacaoTotemUseCase, times(1)).execute(10L, "Visita não autorizada");
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/aprovacoes-totem/{id}/recusar deve retornar 400 VALIDATION_ERROR quando motivoRecusa for vazio")
+    void deveRetornar400ValidationErrorAoRecusarComMotivoVazio() throws Exception {
+        mockMvc.perform(post("/api/v1/aprovacoes-totem/10/recusar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "motivoRecusa": "   "
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        verifyNoInteractions(recusarSolicitacaoTotemUseCase);
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/aprovacoes-totem/{id}/recusar deve retornar 400 BUSINESS_ERROR quando BusinessException for lançada")
+    void deveRetornar400BusinessErrorAoRecusar() throws Exception {
+        when(recusarSolicitacaoTotemUseCase.execute(99L, "Motivo válido"))
+                .thenThrow(new BusinessException("Solicitação não encontrada ou já decidida."));
+
+        mockMvc.perform(post("/api/v1/aprovacoes-totem/99/recusar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "motivoRecusa": "Motivo válido"
+                                }
+                                """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
