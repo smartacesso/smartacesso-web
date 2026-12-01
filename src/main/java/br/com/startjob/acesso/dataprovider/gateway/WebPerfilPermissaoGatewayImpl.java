@@ -30,11 +30,13 @@ public class WebPerfilPermissaoGatewayImpl implements WebPerfilPermissaoGateway 
     private final WebPerfilPermissaoMapper webPerfilPermissaoMapper;
 
     @Override
+    @Transactional(readOnly = true)
     public long countByClienteAtivo(Long clienteId) {
         return webPerfilPermissaoRepository.countByClienteAtivo(clienteId);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<WebPerfilPermissao> findByClienteAndPerfil(Long clienteId, PerfilAcesso perfil) {
         return webPerfilPermissaoRepository.findByClienteAndPerfil(clienteId, perfil).stream()
                 .map(entity -> webPerfilPermissaoMapper.toDomain(entity, new CycleAvoidingMappingContext()))
@@ -42,6 +44,7 @@ public class WebPerfilPermissaoGatewayImpl implements WebPerfilPermissaoGateway 
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<WebPerfilPermissao> findByClienteAtivo(Long clienteId) {
         return webPerfilPermissaoRepository.findByClienteAtivo(clienteId).stream()
                 .map(entity -> webPerfilPermissaoMapper.toDomain(entity, new CycleAvoidingMappingContext()))

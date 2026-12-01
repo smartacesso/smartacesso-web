@@ -28,12 +28,14 @@ public class ParametroGatewayImpl implements ParametroGateway {
     private final ParametroMapper parametroMapper;
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<Parametro> findByClienteAndNome(Long clienteId, String nome) {
         return parametroRepository.findByClienteAndNome(clienteId, nome)
                 .map(entity -> parametroMapper.toDomain(entity, new CycleAvoidingMappingContext()));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Parametro> findAllByCliente(Long clienteId) {
         if (clienteId == null) {
             return List.of();

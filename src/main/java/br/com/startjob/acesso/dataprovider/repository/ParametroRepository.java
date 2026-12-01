@@ -12,6 +12,7 @@ public interface ParametroRepository extends JpaRepository<ParametroEntity, Long
 
     @Query("""
             select p from ParametroEntity p
+            left join fetch p.cliente
             where p.cliente.id = :clienteId
               and p.nome = :nome
               and (p.removido = false or p.removido is null)
@@ -20,6 +21,7 @@ public interface ParametroRepository extends JpaRepository<ParametroEntity, Long
 
     @Query("""
             select p from ParametroEntity p
+            left join fetch p.cliente
             where p.cliente.id = :clienteId
               and (p.removido = false or p.removido is null)
             order by p.id asc
