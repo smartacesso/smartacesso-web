@@ -179,4 +179,23 @@ class CadastroExternoGatewayImplTest {
                 pageableOrdenado
         );
     }
+
+    @Test
+    @DisplayName("findTotemByIdAndCliente deve delegar para repositório com tipo TOTEM_VISITANTE e mapear para domínio")
+    void deveBuscarTotemPorIdECliente() {
+        CadastroExternoEntity entity = new CadastroExternoEntity();
+        entity.setId(88L);
+
+        when(cadastroExternoRepository.findByIdAndClienteAndTipo(88L, 1L, TipoCadastroExterno.TOTEM_VISITANTE))
+                .thenReturn(Optional.of(entity));
+        when(cadastroExternoMapper.toDomain(eq(entity), any()))
+                .thenReturn(CadastroExterno.builder().id(88L).nomeVisitante("Carlos Totem").build());
+
+        Optional<CadastroExterno> resultado = gateway.findTotemByIdAndCliente(88L, 1L);
+
+        assertTrue(resultado.isPresent());
+        assertEquals(88L, resultado.get().getId());
+        assertEquals("Carlos Totem", resultado.get().getNomeVisitante());
+        verify(cadastroExternoRepository).findByIdAndClienteAndTipo(88L, 1L, TipoCadastroExterno.TOTEM_VISITANTE);
+    }
 }

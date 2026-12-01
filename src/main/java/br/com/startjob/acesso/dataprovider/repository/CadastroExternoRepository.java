@@ -59,4 +59,20 @@ public interface CadastroExternoRepository extends JpaRepository<CadastroExterno
             @Param("status") StatusCadastroExterno status,
             Pageable pageable
     );
+
+    @Query("""
+            select c from CadastroExternoEntity c
+            left join fetch c.cliente
+            left join fetch c.empresa
+            left join fetch c.pedestre
+            where c.id = :id
+              and c.cliente.id = :idCliente
+              and c.tipo = :tipo
+              and (c.removido = false or c.removido is null)
+            """)
+    Optional<CadastroExternoEntity> findByIdAndClienteAndTipo(
+            @Param("id") Long id,
+            @Param("idCliente") Long idCliente,
+            @Param("tipo") TipoCadastroExterno tipo
+    );
 }

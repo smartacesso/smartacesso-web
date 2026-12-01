@@ -1,5 +1,6 @@
 package br.com.startjob.acesso.entrypoint.api.controller;
 
+import br.com.startjob.acesso.core.enumeration.ParametroCatalogo;
 import br.com.startjob.acesso.core.enumeration.PerfilAcesso;
 import br.com.startjob.acesso.core.enumeration.Status;
 import br.com.startjob.acesso.core.enumeration.StatusCadastroExterno;
@@ -10,12 +11,14 @@ import br.com.startjob.acesso.core.usecase.totem.ListarAprovacoesTotemPendentesU
 import br.com.startjob.acesso.dataprovider.entity.CadastroExternoEntity;
 import br.com.startjob.acesso.dataprovider.entity.ClienteEntity;
 import br.com.startjob.acesso.dataprovider.entity.EmpresaEntity;
+import br.com.startjob.acesso.dataprovider.entity.ParametroEntity;
 import br.com.startjob.acesso.dataprovider.entity.PedestreEntity;
 import br.com.startjob.acesso.dataprovider.entity.UsuarioEntity;
 import br.com.startjob.acesso.dataprovider.entity.WebPerfilPermissaoEntity;
 import br.com.startjob.acesso.dataprovider.repository.CadastroExternoRepository;
 import br.com.startjob.acesso.dataprovider.repository.ClienteRepository;
 import br.com.startjob.acesso.dataprovider.repository.EmpresaRepository;
+import br.com.startjob.acesso.dataprovider.repository.ParametroRepository;
 import br.com.startjob.acesso.dataprovider.repository.PedestreRepository;
 import br.com.startjob.acesso.dataprovider.repository.UsuarioRepository;
 import br.com.startjob.acesso.dataprovider.repository.WebPerfilPermissaoRepository;
@@ -33,8 +36,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -64,6 +70,9 @@ class AprovacaoTotemIntegrationTest {
 
     @Autowired
     private WebPerfilPermissaoRepository webPerfilPermissaoRepository;
+
+    @Autowired
+    private ParametroRepository parametroRepository;
 
     @Autowired
     private EntityManager entityManager;
@@ -341,6 +350,139 @@ class AprovacaoTotemIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
                 .andExpect(jsonPath("$.message").value("Você não possui permissão para visualizar aprovações pendentes do totem."));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/aprovacoes-totem/{id}/aprovar deve criar visitante com regra padrão, cartão=CPF e marcar solicitação como APROVADO quando sem facial")
+    void deveAprovarSolicitacaoNovoVisitanteSemFacial() throws Exception {
+        byte[] foto = new byte[]{10, 20, 30};
+        CadastroExternoEntity solicitacao = salvarCadastro(
+                clienteA, empresaA, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "12345678901", "Visitante Novo Totem", "Visita técnica", foto, false
+        );
+        solicitacao.setToken(987654321L);
+        solicitacao = cadastroExternoRepository.save(solicitacao);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(post("/api/v1/aprovacoes-totem/" + solicitacao.getId() + "/aprovar")
+                        .header("Authorization", "Bearer " + jwtAdminA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APROVADO"))
+                .andExpect(jsonPath("$.mensagem").value("Visitante aprovado e liberado com sucesso."))
+                .andExpect(jsonPath("$.idSolicitacao").value(solicitacao.getId()))
+                .andExpect(jsonPath("$.idPedestre").isNumber())
+                .andExpect(jsonPath("$.nomeVisitante").value("Visitante Novo Totem"))
+                .andExpect(jsonPath("$.cpfVisitante").value("12345678901"))
+                .andExpect(jsonPath("$.idEmpresa").value(empresaA.getId()))
+                .andExpect(jsonPath("$.nomeEmpresa").value("Empresa Alfa A"));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        CadastroExternoEntity atualizada = cadastroExternoRepository.findByIdComplete(solicitacao.getId()).orElseThrow();
+        assertEquals(StatusCadastroExterno.APROVADO, atualizada.getStatusCadastroExterno());
+        assertNull(atualizada.getToken());
+        assertNotNull(atualizada.getDataDecisao());
+        assertNotNull(atualizada.getDataCadastroDaFace());
+        assertNotNull(atualizada.getPedestre());
+
+        List<PedestreEntity> pedestres = pedestreRepository.findByCpfAndClienteComplete("12345678901", clienteA.getId());
+        assertEquals(1, pedestres.size());
+        PedestreEntity visitante = pedestres.get(0);
+        assertEquals(TipoPedestre.VISITANTE, visitante.getTipo());
+        assertEquals(Status.ATIVO, visitante.getStatus());
+        assertEquals("12345678901", visitante.getCodigoCartaoAcesso());
+        assertEquals("Empresa Alfa A", visitante.getEmpresaVisitada());
+        assertEquals(empresaA.getId(), visitante.getEmpresaVisitadaRef().getId());
+        assertArrayEquals(foto, visitante.getFoto());
+        assertFalse(visitante.getRegras().isEmpty());
+        assertEquals(1L, visitante.getRegras().get(0).getQtdeDeCreditos());
+        assertEquals(1L, visitante.getRegras().get(0).getQtdeTotalDeCreditos());
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/aprovacoes-totem/{id}/aprovar deve gravar visitante e manter pendente com [Facial pendente] quando ENVIO_FACIAL=true e desktop offline")
+    void deveManterPendenteQuandoEnvioFacialAtivoEDesktopOffline() throws Exception {
+        ParametroEntity paramFacial = new ParametroEntity();
+        paramFacial.setCliente(clienteA);
+        paramFacial.setNome(ParametroCatalogo.ENVIO_FACIAL.getNomePersistido());
+        paramFacial.setValor("true");
+        paramFacial.setRemovido(false);
+        parametroRepository.save(paramFacial);
+
+        CadastroExternoEntity solicitacao = salvarCadastro(
+                clienteA, empresaA, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "99988877766", "Visitante Facial Pendente", "Acesso sala 2", new byte[]{1, 2, 3}, false
+        );
+        solicitacao.setToken(555444333L);
+        solicitacao = cadastroExternoRepository.save(solicitacao);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(post("/api/v1/aprovacoes-totem/" + solicitacao.getId() + "/aprovar")
+                        .header("Authorization", "Bearer " + jwtAdminA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PENDENTE_FACIAL"))
+                .andExpect(jsonPath("$.mensagem").value("Visitante gravado, mas o envio facial falhou. A solicitação permanece pendente."))
+                .andExpect(jsonPath("$.idSolicitacao").value(solicitacao.getId()))
+                .andExpect(jsonPath("$.idPedestre").isNumber())
+                .andExpect(jsonPath("$.cpfVisitante").value("99988877766"));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        CadastroExternoEntity atualizada = cadastroExternoRepository.findByIdComplete(solicitacao.getId()).orElseThrow();
+        assertEquals(StatusCadastroExterno.AGUARDANDO_APROVACAO, atualizada.getStatusCadastroExterno());
+        assertNotNull(atualizada.getPedestre());
+        assertEquals(555444333L, atualizada.getToken());
+        assertTrue(atualizada.getObservacaoTotem().contains("[Facial pendente] Falha ao enviar aos equipamentos faciais — tente aprovar novamente."));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/aprovacoes-totem/{id}/aprovar deve isolar multi-tenant e rejeitar solicitação de outro cliente")
+    void deveRejeitarAprovacaoDeOutroTenant() throws Exception {
+        CadastroExternoEntity solOutroCliente = salvarCadastro(
+                clienteB, empresaB, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "77788899900", "Outro Tenant", null, null, false
+        );
+
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(post("/api/v1/aprovacoes-totem/" + solOutroCliente.getId() + "/aprovar")
+                        .header("Authorization", "Bearer " + jwtAdminA))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
+                .andExpect(jsonPath("$.message").value("Solicitação não encontrada ou já decidida."));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/aprovacoes-totem/{id}/aprovar deve bloquear usuário sem permissão APROVACAO_TOTEM_EDITAR")
+    void deveBloquearAprovacaoQuandoUsuarioSemPermissaoEditar() throws Exception {
+        CadastroExternoEntity solicitacao = salvarCadastro(
+                clienteA, empresaA, null,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                "11122233344", "Visitante Sem Permissão", null, null, false
+        );
+
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(post("/api/v1/aprovacoes-totem/" + solicitacao.getId() + "/aprovar")
+                        .header("Authorization", "Bearer " + jwtOperadorA))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
+                .andExpect(jsonPath("$.message").value("Você não possui permissão para aprovar solicitações do totem."));
     }
 
     private UsuarioEntity criarUsuario(String nome, String login, PerfilAcesso perfil, ClienteEntity cliente) {

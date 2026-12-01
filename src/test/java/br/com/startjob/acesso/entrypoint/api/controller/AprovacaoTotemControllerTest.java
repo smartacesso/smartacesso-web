@@ -3,7 +3,10 @@ package br.com.startjob.acesso.entrypoint.api.controller;
 import br.com.startjob.acesso.core.domain.cadastroexterno.CadastroExterno;
 import br.com.startjob.acesso.core.domain.empresa.Empresa;
 import br.com.startjob.acesso.core.domain.pedestre.Pedestre;
+import br.com.startjob.acesso.core.domain.totem.ResultadoDecisaoTotem;
+import br.com.startjob.acesso.core.enumeration.StatusDecisaoTotem;
 import br.com.startjob.acesso.core.exception.BusinessException;
+import br.com.startjob.acesso.core.usecase.totem.AprovarSolicitacaoTotemUseCase;
 import br.com.startjob.acesso.core.usecase.totem.ContarAprovacoesTotemPendentesUseCase;
 import br.com.startjob.acesso.core.usecase.totem.ListarAprovacoesTotemPendentesUseCase;
 import br.com.startjob.acesso.entrypoint.api.handler.GlobalExceptionHandler;
@@ -28,6 +31,7 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -39,6 +43,9 @@ class AprovacaoTotemControllerTest {
 
     @Mock
     private ContarAprovacoesTotemPendentesUseCase contarAprovacoesTotemPendentesUseCase;
+
+    @Mock
+    private AprovarSolicitacaoTotemUseCase aprovarSolicitacaoTotemUseCase;
 
     @InjectMocks
     private AprovacaoTotemController controller;
@@ -148,5 +155,74 @@ class AprovacaoTotemControllerTest {
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
                 .andExpect(jsonPath("$.message").value("Você não possui permissão para visualizar aprovações pendentes do totem."));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/aprovacoes-totem/{id}/aprovar deve retornar 200 OK com ResultadoDecisaoTotemResponse")
+    void deveAprovarSolicitacaoComSucesso() throws Exception {
+        ResultadoDecisaoTotem resultado = ResultadoDecisaoTotem.builder()
+                .status(StatusDecisaoTotem.APROVADO)
+                .mensagem("Visitante aprovado e liberado com sucesso.")
+                .idSolicitacao(10L)
+                .idPedestre(500L)
+                .nomeVisitante("Maria Visitante")
+                .cpfVisitante("12345678901")
+                .idEmpresa(5L)
+                .nomeEmpresa("Empresa Alfa")
+                .build();
+
+        when(aprovarSolicitacaoTotemUseCase.execute(10L)).thenReturn(resultado);
+
+        mockMvc.perform(post("/api/v1/aprovacoes-totem/10/aprovar"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APROVADO"))
+                .andExpect(jsonPath("$.mensagem").value("Visitante aprovado e liberado com sucesso."))
+                .andExpect(jsonPath("$.idSolicitacao").value(10))
+                .andExpect(jsonPath("$.idPedestre").value(500))
+                .andExpect(jsonPath("$.nomeVisitante").value("Maria Visitante"))
+                .andExpect(jsonPath("$.cpfVisitante").value("12345678901"))
+                .andExpect(jsonPath("$.idEmpresa").value(5))
+                .andExpect(jsonPath("$.nomeEmpresa").value("Empresa Alfa"));
+
+        verify(aprovarSolicitacaoTotemUseCase, times(1)).execute(10L);
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/aprovacoes-totem/{id}/aprovar deve retornar 200 OK com status PENDENTE_FACIAL quando facial falhar")
+    void deveRetornarPendenteFacialQuandoEnvioFacialFalhar() throws Exception {
+        ResultadoDecisaoTotem resultado = ResultadoDecisaoTotem.builder()
+                .status(StatusDecisaoTotem.PENDENTE_FACIAL)
+                .mensagem("Visitante gravado, mas o envio facial falhou. A solicitação permanece pendente.")
+                .idSolicitacao(12L)
+                .idPedestre(501L)
+                .nomeVisitante("João Visitante")
+                .cpfVisitante("22233344455")
+                .idEmpresa(6L)
+                .nomeEmpresa("Empresa Beta")
+                .build();
+
+        when(aprovarSolicitacaoTotemUseCase.execute(12L)).thenReturn(resultado);
+
+        mockMvc.perform(post("/api/v1/aprovacoes-totem/12/aprovar"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PENDENTE_FACIAL"))
+                .andExpect(jsonPath("$.mensagem").value("Visitante gravado, mas o envio facial falhou. A solicitação permanece pendente."))
+                .andExpect(jsonPath("$.idSolicitacao").value(12))
+                .andExpect(jsonPath("$.idPedestre").value(501));
+
+        verify(aprovarSolicitacaoTotemUseCase, times(1)).execute(12L);
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/aprovacoes-totem/{id}/aprovar deve retornar 400 Bad Request quando BusinessException for lançada")
+    void deveRetornar400AoAprovarQuandoBusinessException() throws Exception {
+        when(aprovarSolicitacaoTotemUseCase.execute(99L))
+                .thenThrow(new BusinessException("Solicitação não encontrada ou já decidida."));
+
+        mockMvc.perform(post("/api/v1/aprovacoes-totem/99/aprovar"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
+                .andExpect(jsonPath("$.message").value("Solicitação não encontrada ou já decidida."));
     }
 }
