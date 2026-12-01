@@ -328,6 +328,65 @@ class AprovacaoTotemPublicIntegrationTest {
         assertTrue(atualizada.getObservacaoTotem().contains("[Facial pendente] Falha ao enviar aos equipamentos faciais — tente aprovar novamente."));
     }
 
+    @Test
+    @DisplayName("POST /api/v1/public/aprovacoes-totem/recusar deve recusar E2E sem Authorization, gravar motivo/dataDecisao, limpar token, não criar Pedestre e rejeitar segunda tentativa")
+    void deveRecusarSolicitacaoPublicaE2ESemAuthorizationERejeitarReusoDoLink() throws Exception {
+        long tokenValido = System.currentTimeMillis() + 3_600_000L;
+
+        CadastroExternoEntity solicitacao = salvarCadastro(
+                clienteA, empresaA,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO,
+                tokenValido,
+                "74185296300", "Visitante Recusado Público", "Entrega sem aviso", new byte[]{1, 2, 3}, false
+        );
+
+        entityManager.flush();
+        entityManager.clear();
+
+        String payload = """
+                {
+                    "cliente": %d,
+                    "token": %d,
+                    "motivoRecusa": "  Visita não autorizada pela recepção.  "
+                }
+                """.formatted(clienteA.getId(), tokenValido);
+
+        mockMvc.perform(post("/api/v1/public/aprovacoes-totem/recusar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RECUSADO"))
+                .andExpect(jsonPath("$.mensagem").value("Solicitação recusada."))
+                .andExpect(jsonPath("$.idSolicitacao").value(solicitacao.getId()))
+                .andExpect(jsonPath("$.idPedestre").doesNotExist())
+                .andExpect(jsonPath("$.nomeVisitante").value("Visitante Recusado Público"))
+                .andExpect(jsonPath("$.cpfVisitante").value("74185296300"))
+                .andExpect(jsonPath("$.idEmpresa").value(empresaA.getId()))
+                .andExpect(jsonPath("$.nomeEmpresa").value("Empresa Visitada Alfa"));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        CadastroExternoEntity atualizada = cadastroExternoRepository.findByIdComplete(solicitacao.getId()).orElseThrow();
+        assertEquals(StatusCadastroExterno.RECUSADO, atualizada.getStatusCadastroExterno());
+        assertEquals("Visita não autorizada pela recepção.", atualizada.getMotivoRecusa());
+        assertNotNull(atualizada.getDataDecisao());
+        assertNull(atualizada.getToken());
+        assertNull(atualizada.getPedestre());
+
+        List<PedestreEntity> pedestres = pedestreRepository.findByCpfAndClienteComplete("74185296300", clienteA.getId());
+        assertTrue(pedestres.isEmpty());
+
+        // Segunda tentativa com o mesmo link deve falhar com 400 BUSINESS_ERROR
+        mockMvc.perform(post("/api/v1/public/aprovacoes-totem/recusar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
+                .andExpect(jsonPath("$.message").value("Link expirado ou solicitação já decidida."));
+    }
+
     private CadastroExternoEntity salvarCadastro(
             ClienteEntity cliente,
             EmpresaEntity empresa,

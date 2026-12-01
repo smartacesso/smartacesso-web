@@ -4,8 +4,10 @@ import br.com.startjob.acesso.core.domain.cadastroexterno.CadastroExterno;
 import br.com.startjob.acesso.core.domain.totem.ResultadoDecisaoTotem;
 import br.com.startjob.acesso.core.usecase.totem.AprovarSolicitacaoTotemPublicaUseCase;
 import br.com.startjob.acesso.core.usecase.totem.ConsultarSolicitacaoTotemPublicaUseCase;
+import br.com.startjob.acesso.core.usecase.totem.RecusarSolicitacaoTotemPublicaUseCase;
 import br.com.startjob.acesso.entrypoint.api.dto.AprovacaoTotemPublicaResponse;
 import br.com.startjob.acesso.entrypoint.api.dto.AprovarSolicitacaoTotemPublicaRequest;
+import br.com.startjob.acesso.entrypoint.api.dto.RecusarSolicitacaoTotemPublicaRequest;
 import br.com.startjob.acesso.entrypoint.api.dto.ResultadoDecisaoTotemResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,6 +31,7 @@ public class AprovacaoTotemPublicController {
 
     private final ConsultarSolicitacaoTotemPublicaUseCase consultarSolicitacaoTotemPublicaUseCase;
     private final AprovarSolicitacaoTotemPublicaUseCase aprovarSolicitacaoTotemPublicaUseCase;
+    private final RecusarSolicitacaoTotemPublicaUseCase recusarSolicitacaoTotemPublicaUseCase;
 
     @Operation(summary = "Consulta uma solicitação pendente de visitante do totem via link público (cliente + token)")
     @GetMapping
@@ -53,6 +56,22 @@ public class AprovacaoTotemPublicController {
         ResultadoDecisaoTotem resultado = aprovarSolicitacaoTotemPublicaUseCase.execute(
                 request.cliente(),
                 request.token()
+        );
+
+        return ResponseEntity.ok(ResultadoDecisaoTotemResponse.fromDomain(resultado));
+    }
+
+    @Operation(summary = "Recusa uma solicitação pendente de visitante do totem via link público (cliente + token + motivo)")
+    @PostMapping("/recusar")
+    public ResponseEntity<ResultadoDecisaoTotemResponse> recusar(
+            @Valid @RequestBody RecusarSolicitacaoTotemPublicaRequest request
+    ) {
+        log.info("Recusando solicitação pública do totem - idCliente: {}", request.cliente());
+
+        ResultadoDecisaoTotem resultado = recusarSolicitacaoTotemPublicaUseCase.execute(
+                request.cliente(),
+                request.token(),
+                request.motivoRecusa()
         );
 
         return ResponseEntity.ok(ResultadoDecisaoTotemResponse.fromDomain(resultado));

@@ -7,6 +7,7 @@ import br.com.startjob.acesso.core.enumeration.StatusDecisaoTotem;
 import br.com.startjob.acesso.core.exception.BusinessException;
 import br.com.startjob.acesso.core.usecase.totem.AprovarSolicitacaoTotemPublicaUseCase;
 import br.com.startjob.acesso.core.usecase.totem.ConsultarSolicitacaoTotemPublicaUseCase;
+import br.com.startjob.acesso.core.usecase.totem.RecusarSolicitacaoTotemPublicaUseCase;
 import br.com.startjob.acesso.entrypoint.api.handler.GlobalExceptionHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -36,6 +37,9 @@ class AprovacaoTotemPublicControllerTest {
 
     @Mock
     private AprovarSolicitacaoTotemPublicaUseCase aprovarSolicitacaoTotemPublicaUseCase;
+
+    @Mock
+    private RecusarSolicitacaoTotemPublicaUseCase recusarSolicitacaoTotemPublicaUseCase;
 
     @InjectMocks
     private AprovacaoTotemPublicController controller;
@@ -242,6 +246,102 @@ class AprovacaoTotemPublicControllerTest {
                                 {
                                     "cliente": 1,
                                     "token": 1000
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
+                .andExpect(jsonPath("$.message").value("Link expirado ou solicitação já decidida."));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/public/aprovacoes-totem/recusar deve retornar 200 OK com status RECUSADO")
+    void deveRecusarSolicitacaoPublicaComSucesso() throws Exception {
+        long token = 1893456000000L;
+
+        ResultadoDecisaoTotem resultado = ResultadoDecisaoTotem.builder()
+                .status(StatusDecisaoTotem.RECUSADO)
+                .mensagem("Solicitação recusada.")
+                .idSolicitacao(25L)
+                .nomeVisitante("Maria Visitante")
+                .cpfVisitante("12345678901")
+                .idEmpresa(5L)
+                .nomeEmpresa("Empresa Alfa")
+                .build();
+
+        when(recusarSolicitacaoTotemPublicaUseCase.execute(1L, token, "Visita não agendada."))
+                .thenReturn(resultado);
+
+        mockMvc.perform(post("/api/v1/public/aprovacoes-totem/recusar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "cliente": 1,
+                                    "token": 1893456000000,
+                                    "motivoRecusa": "Visita não agendada."
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RECUSADO"))
+                .andExpect(jsonPath("$.mensagem").value("Solicitação recusada."))
+                .andExpect(jsonPath("$.idSolicitacao").value(25))
+                .andExpect(jsonPath("$.idPedestre").doesNotExist())
+                .andExpect(jsonPath("$.nomeVisitante").value("Maria Visitante"))
+                .andExpect(jsonPath("$.cpfVisitante").value("12345678901"))
+                .andExpect(jsonPath("$.idEmpresa").value(5))
+                .andExpect(jsonPath("$.nomeEmpresa").value("Empresa Alfa"));
+
+        verify(recusarSolicitacaoTotemPublicaUseCase, times(1)).execute(1L, token, "Visita não agendada.");
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/public/aprovacoes-totem/recusar deve retornar 400 VALIDATION_ERROR quando payload for inválido")
+    void deveRetornar400ValidationErrorAoRecusarComPayloadInvalido() throws Exception {
+        mockMvc.perform(post("/api/v1/public/aprovacoes-totem/recusar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "cliente": 1,
+                                    "token": 1893456000000,
+                                    "motivoRecusa": "   "
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        String motivoLongo = "A".repeat(501);
+        mockMvc.perform(post("/api/v1/public/aprovacoes-totem/recusar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "cliente": 1,
+                                    "token": 1893456000000,
+                                    "motivoRecusa": "%s"
+                                }
+                                """.formatted(motivoLongo)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        verifyNoInteractions(recusarSolicitacaoTotemPublicaUseCase);
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/public/aprovacoes-totem/recusar deve retornar 400 BUSINESS_ERROR quando BusinessException for lançada")
+    void deveRetornar400BusinessErrorAoRecusarQuandoLinkExpiradoOuDecidido() throws Exception {
+        long token = 1000L;
+
+        when(recusarSolicitacaoTotemPublicaUseCase.execute(1L, token, "Sem autorização"))
+                .thenThrow(new BusinessException("Link expirado ou solicitação já decidida."));
+
+        mockMvc.perform(post("/api/v1/public/aprovacoes-totem/recusar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "cliente": 1,
+                                    "token": 1000,
+                                    "motivoRecusa": "Sem autorização"
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
