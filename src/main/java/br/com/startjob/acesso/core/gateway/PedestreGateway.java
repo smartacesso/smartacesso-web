@@ -16,6 +16,8 @@ public interface PedestreGateway {
 
     Optional<Pedestre> findById(Long id);
 
+    Optional<Pedestre> findByCpfAndCliente(String cpf, Long idCliente);
+
     Pedestre save(Pedestre pedestre);
 
     boolean existsAtivoByCpfAndCliente(String cpf, Long idCliente, Long excludeId);

@@ -14,6 +14,7 @@ public class SmartAcessoProperties {
     private Security security = new Security();
     private Audit audit = new Audit();
     private Bootstrap bootstrap = new Bootstrap();
+    private Totem totem = new Totem();
 
     @Getter
     @Setter
@@ -61,5 +62,11 @@ public class SmartAcessoProperties {
         private String appLogin;
         private String appPassword;
         private String appNome;
+    }
+
+    @Getter
+    @Setter
+    public static class Totem {
+        private String approvalBaseUrl = "http://localhost:5173";
     }
 }

@@ -1,0 +1,36 @@
+package br.com.startjob.acesso.dataprovider.repository;
+
+import br.com.startjob.acesso.core.enumeration.StatusCadastroExterno;
+import br.com.startjob.acesso.core.enumeration.TipoCadastroExterno;
+import br.com.startjob.acesso.dataprovider.entity.CadastroExternoEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Optional;
+
+public interface CadastroExternoRepository extends JpaRepository<CadastroExternoEntity, Long> {
+
+    @Query("""
+            select c from CadastroExternoEntity c
+            left join fetch c.cliente
+            left join fetch c.empresa
+            left join fetch c.pedestre
+            left join fetch c.pedestreGerador
+            where c.id = :id
+            """)
+    Optional<CadastroExternoEntity> findByIdComplete(@Param("id") Long id);
+
+    @Query("""
+            select count(c.id) from CadastroExternoEntity c
+            where c.cliente.id = :idCliente
+              and c.tipo = :tipo
+              and c.statusCadastroExterno = :status
+              and (c.removido = false or c.removido is null)
+            """)
+    long countByClienteAndTipoAndStatus(
+            @Param("idCliente") Long idCliente,
+            @Param("tipo") TipoCadastroExterno tipo,
+            @Param("status") StatusCadastroExterno status
+    );
+}

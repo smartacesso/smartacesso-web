@@ -46,6 +46,14 @@ public class EmpresaGatewayImpl implements EmpresaGateway {
 
     @Override
     @Transactional(readOnly = true)
+    public List<Empresa> findAllAtivasByCliente(Long idCliente) {
+        return empresaRepository.findAllAtivasByCliente(idCliente).stream()
+                .map(entity -> empresaMapper.toDomainResumo(entity, new CycleAvoidingMappingContext()))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<Empresa> findById(Long id) {
         return empresaRepository.findByIdWithCliente(id)
                 .map(entity -> {

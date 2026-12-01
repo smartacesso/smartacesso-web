@@ -121,6 +121,19 @@ public class PedestreGatewayImpl implements PedestreGateway {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<Pedestre> findByCpfAndCliente(String cpf, Long idCliente) {
+        return pedestreRepository.findByCpfAndClienteComplete(cpf, idCliente)
+                .stream()
+                .findFirst()
+                .map(entity -> {
+                    var domain = pedestreMapper.toDomain(entity, new CycleAvoidingMappingContext());
+                    filterActiveChildren(domain);
+                    return domain;
+                });
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public boolean existsAtivoByCpfAndCliente(String cpf, Long idCliente, Long excludeId) {
         return pedestreRepository.existsAtivoByCpfAndCliente(cpf, idCliente, excludeId);
     }

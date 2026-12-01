@@ -21,5 +21,7 @@
              relativeToChangelogFile="true"/>
     <include file="changesets/008-correspondencia-schema.xml"
              relativeToChangelogFile="true"/>
+    <include file="changesets/009-cadastro-externo-schema.xml"
+             relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

@@ -154,6 +154,25 @@ public interface PedestreRepository extends JpaRepository<PedestreEntity, Long> 
     Optional<PedestreEntity> findByIdComplete(@Param("id") Long id);
 
     @Query("""
+            select distinct p from PedestreEntity p
+            left join fetch p.cliente
+            left join fetch p.endereco
+            left join fetch p.empresa
+            left join fetch p.empresaVisitadaRef
+            left join fetch p.departamento
+            left join fetch p.centroCusto
+            left join fetch p.cargo
+            left join fetch p.usuario
+            left join fetch p.regras pr
+            left join fetch pr.regra
+            where p.cpf = :cpf
+              and p.cliente.id = :idCliente
+              and (p.removido = false or p.removido is null)
+            order by p.id asc
+            """)
+    List<PedestreEntity> findByCpfAndClienteComplete(@Param("cpf") String cpf, @Param("idCliente") Long idCliente);
+
+    @Query("""
             select count(p) > 0 from PedestreEntity p
             where p.cliente.id = :idCliente
               and p.cpf = :cpf

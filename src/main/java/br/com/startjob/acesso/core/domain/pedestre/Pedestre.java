@@ -85,4 +85,68 @@ public class Pedestre extends BaseDomain {
     public boolean isPedestre() {
         return TipoPedestre.PEDESTRE.equals(this.tipo);
     }
+
+    /**
+     * Retorna o nome de exibição da empresa visitada, preservando compatibilidade com
+     * registros legados que vinculavam visitantes diretamente em {@code empresa}.
+     */
+    public String getEmpresaVisitadaExibicao() {
+        if (empresaVisitada != null && !empresaVisitada.isBlank()) {
+            return empresaVisitada.trim();
+        }
+        if (empresaVisitadaRef != null && empresaVisitadaRef.getNome() != null) {
+            return empresaVisitadaRef.getNome().trim();
+        }
+        if (isVisitante() && empresa != null && empresa.getNome() != null) {
+            return empresa.getNome().trim();
+        }
+        return null;
+    }
+
+    /**
+     * Resolve o ID da empresa visitada com fallback para vínculo legado em {@code empresa}.
+     */
+    public Long resolverIdEmpresaVisitada() {
+        if (empresaVisitadaRef != null && empresaVisitadaRef.getId() != null) {
+            return empresaVisitadaRef.getId();
+        }
+        if (isVisitante() && empresa != null && empresa.getId() != null) {
+            return empresa.getId();
+        }
+        return null;
+    }
+
+    /**
+     * Aplica a empresa visitada informada e limpa vínculos organizacionais indevidos de colaborador.
+     */
+    public void aplicarEmpresaVisitadaInformada(Empresa refCatalogo) {
+        if (!isVisitante()) {
+            return;
+        }
+        this.empresa = null;
+        this.departamento = null;
+        this.cargo = null;
+        this.centroCusto = null;
+        if (refCatalogo != null && refCatalogo.getId() != null) {
+            this.empresaVisitadaRef = refCatalogo;
+            this.empresaVisitada = refCatalogo.getNome() != null ? refCatalogo.getNome().trim() : null;
+        } else {
+            this.empresaVisitadaRef = null;
+            this.empresaVisitada = null;
+        }
+    }
+
+    /**
+     * Repõe o crédito de entrada em cada regra ativa de crédito do visitante.
+     */
+    public void reporCreditoDeEntrada() {
+        if (!isVisitante() || this.regras == null) {
+            return;
+        }
+        for (PedestreRegra regra : this.regras) {
+            if (regra != null) {
+                regra.reporCreditoDeEntrada();
+            }
+        }
+    }
 }

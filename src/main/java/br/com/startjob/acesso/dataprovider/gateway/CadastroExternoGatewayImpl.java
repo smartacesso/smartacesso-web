@@ -1,0 +1,137 @@
+package br.com.startjob.acesso.dataprovider.gateway;
+
+import br.com.startjob.acesso.core.domain.cadastroexterno.CadastroExterno;
+import br.com.startjob.acesso.core.enumeration.StatusCadastroExterno;
+import br.com.startjob.acesso.core.enumeration.TipoCadastroExterno;
+import br.com.startjob.acesso.core.gateway.CadastroExternoGateway;
+import br.com.startjob.acesso.dataprovider.entity.CadastroExternoEntity;
+import br.com.startjob.acesso.dataprovider.mapper.CadastroExternoMapper;
+import br.com.startjob.acesso.dataprovider.mapper.CycleAvoidingMappingContext;
+import br.com.startjob.acesso.dataprovider.repository.CadastroExternoRepository;
+import br.com.startjob.acesso.dataprovider.repository.ClienteRepository;
+import br.com.startjob.acesso.dataprovider.repository.EmpresaRepository;
+import br.com.startjob.acesso.dataprovider.repository.PedestreRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
+
+@RequiredArgsConstructor
+@Component
+public class CadastroExternoGatewayImpl implements CadastroExternoGateway {
+
+    private final CadastroExternoRepository cadastroExternoRepository;
+    private final ClienteRepository clienteRepository;
+    private final EmpresaRepository empresaRepository;
+    private final PedestreRepository pedestreRepository;
+    private final CadastroExternoMapper cadastroExternoMapper;
+
+    @Override
+    @Transactional
+    public CadastroExterno save(CadastroExterno cadastroExterno) {
+        if (cadastroExterno.getId() != null) {
+            Optional<CadastroExternoEntity> existingOpt = cadastroExternoRepository.findByIdComplete(cadastroExterno.getId());
+            if (existingOpt.isPresent()) {
+                CadastroExternoEntity existing = existingOpt.get();
+                existing.setRemovido(cadastroExterno.getRemovido() != null ? cadastroExterno.getRemovido() : false);
+                existing.setDataRemovido(cadastroExterno.getDataRemovido());
+                existing.setTipo(cadastroExterno.getTipo());
+                existing.setToken(cadastroExterno.getToken());
+                existing.setStatusCadastroExterno(cadastroExterno.getStatusCadastroExterno());
+                existing.setDataCadastroDaFace(cadastroExterno.getDataCadastroDaFace());
+                existing.setCodigoResultadoProcessamento(cadastroExterno.getCodigoResultadoProcessamento());
+                existing.setDescricaoResultadoProcessamento(cadastroExterno.getDescricaoResultadoProcessamento());
+                existing.setPrimeiraFoto(cadastroExterno.getPrimeiraFoto());
+                existing.setSegundaFoto(cadastroExterno.getSegundaFoto());
+                existing.setTerceiraFoto(cadastroExterno.getTerceiraFoto());
+                existing.setImageWidth(cadastroExterno.getImageWidth());
+                existing.setImageHeight(cadastroExterno.getImageHeight());
+                existing.setCpfVisitante(cadastroExterno.getCpfVisitante());
+                existing.setNomeVisitante(cadastroExterno.getNomeVisitante());
+                existing.setObservacaoTotem(cadastroExterno.getObservacaoTotem());
+                existing.setMotivoRecusa(cadastroExterno.getMotivoRecusa());
+                existing.setDataDecisao(cadastroExterno.getDataDecisao());
+                existing.setEmailApp(cadastroExterno.getEmailApp());
+                existing.setLoginApp(cadastroExterno.getLoginApp());
+                existing.setSenhaApp(cadastroExterno.getSenhaApp());
+
+                vincularReferencias(existing, cadastroExterno);
+
+                CadastroExternoEntity saved = cadastroExternoRepository.save(existing);
+                return enriquecerRetorno(saved, cadastroExterno);
+            }
+        }
+
+        CadastroExternoEntity entity = cadastroExternoMapper.toEntity(cadastroExterno, new CycleAvoidingMappingContext());
+        vincularReferencias(entity, cadastroExterno);
+        if (entity.getRemovido() == null) {
+            entity.setRemovido(false);
+        }
+
+        CadastroExternoEntity saved = cadastroExternoRepository.save(entity);
+        return enriquecerRetorno(saved, cadastroExterno);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<CadastroExterno> findById(Long id) {
+        return cadastroExternoRepository.findByIdComplete(id)
+                .map(entity -> cadastroExternoMapper.toDomain(entity, new CycleAvoidingMappingContext()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countTotemPendentesByCliente(Long idCliente) {
+        return cadastroExternoRepository.countByClienteAndTipoAndStatus(
+                idCliente,
+                TipoCadastroExterno.TOTEM_VISITANTE,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO
+        );
+    }
+
+    private void vincularReferencias(CadastroExternoEntity target, CadastroExterno source) {
+        if (source.getCliente() != null && source.getCliente().getId() != null) {
+            target.setCliente(clienteRepository.getReferenceById(source.getCliente().getId()));
+        } else {
+            target.setCliente(null);
+        }
+
+        if (source.getEmpresa() != null && source.getEmpresa().getId() != null) {
+            target.setEmpresa(empresaRepository.getReferenceById(source.getEmpresa().getId()));
+        } else {
+            target.setEmpresa(null);
+        }
+
+        if (source.getPedestre() != null && source.getPedestre().getId() != null) {
+            target.setPedestre(pedestreRepository.getReferenceById(source.getPedestre().getId()));
+        } else {
+            target.setPedestre(null);
+        }
+
+        if (source.getPedestreGerador() != null && source.getPedestreGerador().getId() != null) {
+            target.setPedestreGerador(pedestreRepository.getReferenceById(source.getPedestreGerador().getId()));
+        } else {
+            target.setPedestreGerador(null);
+        }
+    }
+
+    private CadastroExterno enriquecerRetorno(CadastroExternoEntity saved, CadastroExterno original) {
+        CadastroExterno domain = cadastroExternoMapper.toDomain(saved, new CycleAvoidingMappingContext());
+        if (domain != null) {
+            if (original.getCliente() != null) {
+                domain.setCliente(original.getCliente());
+            }
+            if (original.getEmpresa() != null) {
+                domain.setEmpresa(original.getEmpresa());
+            }
+            if (original.getPedestre() != null) {
+                domain.setPedestre(original.getPedestre());
+            }
+            if (original.getPedestreGerador() != null) {
+                domain.setPedestreGerador(original.getPedestreGerador());
+            }
+        }
+        return domain;
+    }
+}
