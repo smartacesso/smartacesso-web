@@ -58,6 +58,7 @@ public class SalvarPedestreUseCase {
     private final UsuarioGateway usuarioGateway;
     private final WebPermissaoUseCase webPermissaoUseCase;
     private final PasswordGateway passwordGateway;
+    private final DesktopSyncGateway desktopSyncGateway;
 
     @Transactional
     public Pedestre execute(Pedestre pedestre) {
@@ -174,6 +175,10 @@ public class SalvarPedestreUseCase {
         tratarAcessoApp(pedestre, pedestreExistente);
 
         Pedestre salvo = pedestreGateway.save(pedestre);
+
+        boolean envioFacial = obterBooleanParametro(parametrosCliente, ParametroCatalogo.ENVIO_FACIAL);
+        desktopSyncGateway.notificarCadastroMelhorEsforco(salvo, envioFacial, salvo.isVisitante());
+
         log.info("Pedestre/Visitante id={} tipo={} salvo com sucesso.", salvo.getId(), salvo.getTipo());
         return salvo;
     }

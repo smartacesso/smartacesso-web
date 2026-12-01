@@ -22,6 +22,11 @@ smartacesso:
       window: 1m
   bootstrap:
     enabled: false
+  websocket:
+    facial-initial-delay-ms: 10
+    facial-retry-base-delay-ms: 20
+    facial-totem-retry-base-delay-ms: 20
+    facial-fallback-retry-base-delay-ms: 20
 
 logging:
   level:

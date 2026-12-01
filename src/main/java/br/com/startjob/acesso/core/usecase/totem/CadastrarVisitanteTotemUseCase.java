@@ -20,6 +20,7 @@ import br.com.startjob.acesso.core.enumeration.TipoRegra;
 import br.com.startjob.acesso.core.enumeration.WebPermissao;
 import br.com.startjob.acesso.core.exception.BusinessException;
 import br.com.startjob.acesso.core.gateway.CadastroExternoGateway;
+import br.com.startjob.acesso.core.gateway.DesktopSyncGateway;
 import br.com.startjob.acesso.core.gateway.EmpresaGateway;
 import br.com.startjob.acesso.core.gateway.NotificacaoAprovacaoTotemGateway;
 import br.com.startjob.acesso.core.gateway.ParametroGateway;
@@ -67,6 +68,7 @@ public class CadastrarVisitanteTotemUseCase {
     private final UsuarioGateway usuarioGateway;
     private final WebPermissaoUseCase webPermissaoUseCase;
     private final SmartAcessoProperties properties;
+    private final DesktopSyncGateway desktopSyncGateway;
 
     @Transactional
     public ResultadoCadastroTotem execute(CadastroTotemInput input) {
@@ -247,6 +249,10 @@ public class CadastrarVisitanteTotemUseCase {
         tratarCartaoAcessoAutomatico(visitante, idCliente, parametrosCliente);
 
         Pedestre salvo = pedestreGateway.save(visitante);
+
+        boolean envioFacial = obterBooleanParametro(parametrosCliente, ParametroCatalogo.ENVIO_FACIAL);
+        desktopSyncGateway.notificarCadastroMelhorEsforco(salvo, envioFacial, true);
+        desktopSyncGateway.notificarSyncImediato(idCliente);
 
         log.info("Visitante cadastrado automaticamente via totem. idPedestre={}, idCliente={}, idEmpresa={}",
                 salvo.getId(), idCliente, empresa.getId());

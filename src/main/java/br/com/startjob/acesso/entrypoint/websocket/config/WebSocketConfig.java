@@ -1,0 +1,110 @@
+package br.com.startjob.acesso.entrypoint.websocket.config;
+
+import br.com.startjob.acesso.core.config.SmartAcessoProperties;
+import br.com.startjob.acesso.entrypoint.websocket.handler.CadastroWebSocketHandler;
+import br.com.startjob.acesso.entrypoint.websocket.handler.ComandoWebSocketHandler;
+import br.com.startjob.acesso.entrypoint.websocket.security.WebSocketAuthHandshakeInterceptor;
+import br.com.startjob.acesso.entrypoint.websocket.session.DesktopWebSocketSessionRegistry;
+import jakarta.websocket.server.ServerContainer;
+import org.springframework.boot.web.servlet.ServletContextInitializer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.web.socket.config.annotation.EnableWebSocket;
+import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
+import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
+
+import java.util.Arrays;
+
+/**
+ * Configura os endpoints WebSocket para sincronização em tempo real com as estações desktop.
+ * <p>
+ * Com {@code server.servlet.context-path=/sistema}, os caminhos finais expostos são:
+ * <ul>
+ *     <li>{@code /sistema/ws/cadastro/{clienteId}} (canal principal de cadastro)</li>
+ *     <li>{@code /sistema/ws/local/{clienteId}} (alias legado utilizado pelo Desktop Core e Swing)</li>
+ *     <li>{@code /sistema/ws/comando/{clienteId}} (canal de comandos operacionais e ACKs)</li>
+ * </ul>
+ */
+@Configuration
+@EnableWebSocket
+public class WebSocketConfig implements WebSocketConfigurer {
+
+    private final CadastroWebSocketHandler cadastroWebSocketHandler;
+    private final ComandoWebSocketHandler comandoWebSocketHandler;
+    private final WebSocketAuthHandshakeInterceptor handshakeInterceptor;
+    private final SmartAcessoProperties properties;
+
+    public WebSocketConfig(
+            @Lazy CadastroWebSocketHandler cadastroWebSocketHandler,
+            @Lazy ComandoWebSocketHandler comandoWebSocketHandler,
+            WebSocketAuthHandshakeInterceptor handshakeInterceptor,
+            SmartAcessoProperties properties
+    ) {
+        this.cadastroWebSocketHandler = cadastroWebSocketHandler;
+        this.comandoWebSocketHandler = comandoWebSocketHandler;
+        this.handshakeInterceptor = handshakeInterceptor;
+        this.properties = properties;
+    }
+
+    @Bean(name = "cadastroSessionRegistry")
+    public DesktopWebSocketSessionRegistry cadastroSessionRegistry() {
+        return new DesktopWebSocketSessionRegistry("cadastro", bufferSize());
+    }
+
+    @Bean(name = "comandoSessionRegistry")
+    public DesktopWebSocketSessionRegistry comandoSessionRegistry() {
+        return new DesktopWebSocketSessionRegistry("comando", bufferSize());
+    }
+
+    @Override
+    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
+        String[] allowedOriginPatterns = resolveAllowedOrigins();
+
+        registry.addHandler(cadastroWebSocketHandler, "/ws/cadastro/{clienteId}", "/ws/local/{clienteId}")
+                .addInterceptors(handshakeInterceptor)
+                .setAllowedOriginPatterns(allowedOriginPatterns);
+
+        registry.addHandler(comandoWebSocketHandler, "/ws/comando/{clienteId}")
+                .addInterceptors(handshakeInterceptor)
+                .setAllowedOriginPatterns(allowedOriginPatterns);
+    }
+
+    /**
+     * Ajusta o limite de buffer de texto/binário do container Jakarta WebSocket (Tomcat)
+     * para acomodar payloads de cadastro contendo foto Base64.
+     * Só aplica quando o {@link ServerContainer} está presente (evita erro em testes MockMvc).
+     */
+    @Bean
+    public ServletContextInitializer webSocketContainerBufferInitializer() {
+        int maxBuffer = bufferSize();
+        return servletContext -> {
+            Object attr = servletContext.getAttribute("jakarta.websocket.server.ServerContainer");
+            if (attr instanceof ServerContainer container) {
+                container.setDefaultMaxTextMessageBufferSize(maxBuffer);
+                container.setDefaultMaxBinaryMessageBufferSize(maxBuffer);
+            }
+        };
+    }
+
+    private int bufferSize() {
+        if (properties != null && properties.getWebsocket() != null
+                && properties.getWebsocket().getMaxTextMessageBufferSize() > 0) {
+            return properties.getWebsocket().getMaxTextMessageBufferSize();
+        }
+        return 10 * 1024 * 1024;
+    }
+
+    private String[] resolveAllowedOrigins() {
+        String raw = properties != null && properties.getWebsocket() != null
+                ? properties.getWebsocket().getAllowedOrigins()
+                : "*";
+        if (raw == null || raw.isBlank()) {
+            return new String[]{"*"};
+        }
+        return Arrays.stream(raw.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toArray(String[]::new);
+    }
+}

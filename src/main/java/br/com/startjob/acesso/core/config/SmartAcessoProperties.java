@@ -15,6 +15,7 @@ public class SmartAcessoProperties {
     private Audit audit = new Audit();
     private Bootstrap bootstrap = new Bootstrap();
     private Totem totem = new Totem();
+    private WebSocket websocket = new WebSocket();
 
     @Getter
     @Setter
@@ -68,5 +69,31 @@ public class SmartAcessoProperties {
     @Setter
     public static class Totem {
         private String approvalBaseUrl = "http://localhost:5173";
+    }
+
+    @Getter
+    @Setter
+    public static class WebSocket {
+        /**
+         * STRICT (padrão): exige JWT válido (estação/usuário) ou token desktop legado válido
+         * pertencente ao clienteId do path.
+         * COMPAT: permite conexão sem token apenas para transição controlada de clientes
+         * legados (se um token for informado, ainda assim é validado rigorosamente).
+         */
+        private WebSocketAuthMode authMode = WebSocketAuthMode.STRICT;
+        private String allowedOrigins = "*";
+        private int cadastroAckTimeoutSeconds = 15;
+        private int comandoTimeoutSeconds = 30;
+        private int facialQueueTimeoutSeconds = 90;
+        private long facialInitialDelayMs = 400L;
+        private long facialRetryBaseDelayMs = 700L;
+        private long facialTotemRetryBaseDelayMs = 1500L;
+        private long facialFallbackRetryBaseDelayMs = 2000L;
+        private int maxTextMessageBufferSize = 10 * 1024 * 1024;
+    }
+
+    public enum WebSocketAuthMode {
+        STRICT,
+        COMPAT
     }
 }

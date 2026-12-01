@@ -67,3 +67,16 @@ smartacesso:
     login-events: true
   totem:
     approval-base-url: ${TOTEM_APPROVAL_BASE_URL:http://localhost:5173}
+  websocket:
+    # STRICT (padrão seguro): exige JWT (station/usuário) ou token desktop legado pertencente ao clienteId.
+    # COMPAT: permite handshake sem token somente em transição controlada de clientes Swing antigos.
+    auth-mode: ${WEBSOCKET_AUTH_MODE:STRICT}
+    allowed-origins: ${WEBSOCKET_ALLOWED_ORIGINS:*}
+    cadastro-ack-timeout-seconds: 15
+    comando-timeout-seconds: 30
+    facial-queue-timeout-seconds: 90
+    facial-initial-delay-ms: 400
+    facial-retry-base-delay-ms: 700
+    facial-totem-retry-base-delay-ms: 1500
+    facial-fallback-retry-base-delay-ms: 2000
+    max-text-message-buffer-size: 10485760

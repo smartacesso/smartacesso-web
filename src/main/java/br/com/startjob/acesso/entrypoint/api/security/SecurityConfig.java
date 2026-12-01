@@ -60,7 +60,11 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
-                                "/h2-console/**"
+                                "/h2-console/**",
+                                // Upgrade WebSocket: autenticação e tenant validados no WebSocketAuthHandshakeInterceptor
+                                "/ws/cadastro/**",
+                                "/ws/local/**",
+                                "/ws/comando/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

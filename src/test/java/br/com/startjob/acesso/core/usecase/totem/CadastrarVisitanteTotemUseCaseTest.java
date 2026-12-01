@@ -21,6 +21,7 @@ import br.com.startjob.acesso.core.enumeration.TipoRegra;
 import br.com.startjob.acesso.core.enumeration.WebPermissao;
 import br.com.startjob.acesso.core.exception.BusinessException;
 import br.com.startjob.acesso.core.gateway.CadastroExternoGateway;
+import br.com.startjob.acesso.core.gateway.DesktopSyncGateway;
 import br.com.startjob.acesso.core.gateway.EmpresaGateway;
 import br.com.startjob.acesso.core.gateway.NotificacaoAprovacaoTotemGateway;
 import br.com.startjob.acesso.core.gateway.ParametroGateway;
@@ -77,6 +78,9 @@ class CadastrarVisitanteTotemUseCaseTest {
     @Spy
     private SmartAcessoProperties properties = new SmartAcessoProperties();
 
+    @Mock
+    private DesktopSyncGateway desktopSyncGateway;
+
     @InjectMocks
     private CadastrarVisitanteTotemUseCase useCase;
 
@@ -126,6 +130,10 @@ class CadastrarVisitanteTotemUseCaseTest {
                 Parametro.builder()
                         .nome(ParametroCatalogo.LOCAL_PADRAO_VISITANTE.getNomePersistido())
                         .valor("uuid-portaria-1")
+                        .build(),
+                Parametro.builder()
+                        .nome(ParametroCatalogo.ENVIO_FACIAL.getNomePersistido())
+                        .valor("true")
                         .build()
         ));
         when(regraGateway.findByNomeAndCliente(SalvarPedestreUseCase.NOME_REGRA_PADRAO_VISITANTE, 10L))
@@ -176,6 +184,8 @@ class CadastrarVisitanteTotemUseCaseTest {
         assertEquals(1L, salvo.getRegras().get(0).getQtdeTotalDeCreditos());
 
         verifyNoInteractions(cadastroExternoGateway, notificacaoAprovacaoTotemGateway);
+        verify(desktopSyncGateway, times(1)).notificarCadastroMelhorEsforco(salvo, true, true);
+        verify(desktopSyncGateway, times(1)).notificarSyncImediato(10L);
     }
 
     @Test
@@ -312,6 +322,7 @@ class CadastrarVisitanteTotemUseCaseTest {
         assertTrue(urlCaptor.getValue().startsWith("https://app.smartacesso.com.br/aprovacao-totem?cliente=10&token="));
 
         verify(pedestreGateway, never()).save(any());
+        verifyNoInteractions(desktopSyncGateway);
     }
 
     @Test

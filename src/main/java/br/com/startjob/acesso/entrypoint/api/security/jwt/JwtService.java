@@ -25,17 +25,38 @@ public class JwtService {
         return secret != null && !secret.isBlank();
     }
 
+    public static final String TYPE_APP = "app";
+    public static final String TYPE_STATION = "station";
+    public static final String TYPE_PEDESTRE = "pedestre";
+    private static final java.time.Duration STATION_TOKEN_EXPIRATION = java.time.Duration.ofHours(24);
+
     public String generate(Long userId, String cliente, String perfil) {
         Instant now = Instant.now();
         Instant exp = now.plus(properties.getSecurity().getJwt().getExpiration());
         return Jwts.builder()
                 .subject(String.valueOf(userId))
+                .claim("typ", TYPE_APP)
                 .claim("cliente", cliente)
                 .claim("perfil", perfil)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(exp))
                 .signWith(signingKey())
                 .compact();
+    }
+
+    public String generateStationToken(Long userId, Long clienteId, String perfil) {
+        Instant now = Instant.now();
+        Instant exp = now.plus(STATION_TOKEN_EXPIRATION);
+        var builder = Jwts.builder()
+                .subject(String.valueOf(userId))
+                .claim("typ", TYPE_STATION)
+                .claim("clienteId", clienteId)
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(exp));
+        if (perfil != null) {
+            builder.claim("perfil", perfil);
+        }
+        return builder.signWith(signingKey()).compact();
     }
 
     public Claims parse(String token) {

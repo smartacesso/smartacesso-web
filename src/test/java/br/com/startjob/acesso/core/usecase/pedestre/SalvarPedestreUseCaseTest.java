@@ -28,6 +28,7 @@ import br.com.startjob.acesso.core.enumeration.TipoPedestre;
 import br.com.startjob.acesso.core.enumeration.TipoRegra;
 import br.com.startjob.acesso.core.enumeration.WebPermissao;
 import br.com.startjob.acesso.core.exception.BusinessException;
+import br.com.startjob.acesso.core.gateway.DesktopSyncGateway;
 import br.com.startjob.acesso.core.gateway.EmpresaGateway;
 import br.com.startjob.acesso.core.gateway.EquipamentoGateway;
 import br.com.startjob.acesso.core.gateway.ParametroGateway;
@@ -84,6 +85,9 @@ class SalvarPedestreUseCaseTest {
 
     @Mock
     private PasswordGateway passwordGateway;
+
+    @Mock
+    private DesktopSyncGateway desktopSyncGateway;
 
     @InjectMocks
     private SalvarPedestreUseCase salvarPedestreUseCase;
@@ -493,5 +497,41 @@ class SalvarPedestreUseCaseTest {
         assertEquals(dataFotoOriginal, salvo.getDataAlteracaoFoto());
         assertEquals("HASH_ANTIGO", salvo.getSenha());
         assertEquals(300L, salvo.getEndereco().getId());
+        verify(desktopSyncGateway, times(1)).notificarCadastroMelhorEsforco(salvo, false, false);
+    }
+
+    @Test
+    @DisplayName("Deve notificar desktop com envioFacial=true e forcarReenvio=true ao salvar visitante com ENVIO_FACIAL ativo")
+    void deveNotificarDesktopComFacialAoSalvarVisitante() {
+        when(usuarioGateway.findLoggedUser()).thenReturn(Optional.of(usuarioLogado));
+        when(webPermissaoUseCase.resolverPermissoesWeb(usuarioLogado))
+                .thenReturn(Set.of(WebPermissao.VISITANTE_EDITAR.getCodigo()));
+        when(parametroGateway.findAllByCliente(10L)).thenReturn(List.of(
+                Parametro.builder()
+                        .nome(ParametroCatalogo.ENVIO_FACIAL.getNomePersistido())
+                        .valor("true")
+                        .build()
+        ));
+        when(regraGateway.findByNomeAndCliente(SalvarPedestreUseCase.NOME_REGRA_PADRAO_VISITANTE, 10L))
+                .thenReturn(Optional.of(Regra.builder()
+                        .id(99L)
+                        .nome(SalvarPedestreUseCase.NOME_REGRA_PADRAO_VISITANTE)
+                        .tipo(TipoRegra.ACESSO_UNICO)
+                        .qtdeDeCreditos(1L)
+                        .build()));
+        when(pedestreGateway.save(any(Pedestre.class))).thenAnswer(inv -> {
+            Pedestre p = inv.getArgument(0);
+            p.setId(88L);
+            return p;
+        });
+
+        Pedestre visitante = Pedestre.builder()
+                .nome("Visitante Web")
+                .tipo(TipoPedestre.VISITANTE)
+                .build();
+
+        Pedestre salvo = salvarPedestreUseCase.execute(visitante, false);
+
+        verify(desktopSyncGateway, times(1)).notificarCadastroMelhorEsforco(salvo, true, true);
     }
 }
