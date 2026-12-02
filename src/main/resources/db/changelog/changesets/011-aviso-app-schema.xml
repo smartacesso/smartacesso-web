@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    logicalFilePath="db/changelog/changesets/011-aviso-app-schema.xml"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="011-aviso-app-schema" author="antigravity">
+
+        <!-- ID Generator -->
+        <insert tableName="TB_ID_GENERATOR">
+            <column name="GEN_NAME" value="TB_AVISO_APP"/>
+            <column name="GEN_VALUE" valueNumeric="0"/>
+        </insert>
+
+        <!-- TB_AVISO_APP -->
+        <createTable tableName="TB_AVISO_APP">
+            <column name="ID_AVISO_APP" type="BIGINT">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="CHAR(1)"/>
+            <column name="DATA_REMOVIDO" type="DATETIME"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="ID_CLIENTE" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="TITULO" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DESCRICAO" type="VARCHAR(2000)"/>
+            <column name="DATA_PUBLICACAO" type="DATETIME">
+                <constraints nullable="false"/>
+            </column>
+            <column name="IMAGEM" type="BLOB"/>
+        </createTable>
+
+        <!-- Foreign Keys & Indexes -->
+        <addForeignKeyConstraint baseTableName="TB_AVISO_APP" baseColumnNames="ID_CLIENTE"
+                                 constraintName="FK_AVISO_APP_CLIENTE" referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+
+        <createIndex tableName="TB_AVISO_APP" indexName="IDX_AVISO_APP_CLIENTE_DATA">
+            <column name="ID_CLIENTE"/>
+            <column name="DATA_PUBLICACAO"/>
+        </createIndex>
+
+    </changeSet>
+
+</databaseChangeLog>

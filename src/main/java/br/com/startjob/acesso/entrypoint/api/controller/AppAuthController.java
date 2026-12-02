@@ -1,6 +1,8 @@
 package br.com.startjob.acesso.entrypoint.api.controller;
 
 import br.com.startjob.acesso.core.domain.login.AppLoginResult;
+import br.com.startjob.acesso.core.domain.notificacao.FirebaseStatus;
+import br.com.startjob.acesso.core.gateway.PushNotificationClient;
 import br.com.startjob.acesso.entrypoint.api.dto.AppHealthResponse;
 import br.com.startjob.acesso.entrypoint.api.dto.AppLoginRequest;
 import br.com.startjob.acesso.entrypoint.api.dto.AppLoginResponse;
@@ -26,10 +28,15 @@ public class AppAuthController {
 
     private final AppLoginUseCase appLoginUseCase;
     private final JwtService jwtService;
+    private final PushNotificationClient pushNotificationClient;
 
-    public AppAuthController(AppLoginUseCase appLoginUseCase, JwtService jwtService) {
+    public AppAuthController(
+            AppLoginUseCase appLoginUseCase,
+            JwtService jwtService,
+            PushNotificationClient pushNotificationClient) {
         this.appLoginUseCase = appLoginUseCase;
         this.jwtService = jwtService;
+        this.pushNotificationClient = pushNotificationClient;
     }
 
     @PostMapping("/login")
@@ -59,11 +66,12 @@ public class AppAuthController {
     @Operation(summary = "Status JWT/Firebase sem expor caminhos de arquivo")
     public AppHealthResponse health() {
         boolean jwtConfigured = jwtService.isConfigured();
+        FirebaseStatus firebaseStatus = pushNotificationClient.status();
         return AppHealthResponse.builder()
                 .jwtConfigured(jwtConfigured)
-                .firebasePathConfigured(false)
-                .firebaseFileExists(false)
-                .firebaseReady(false)
+                .firebasePathConfigured(firebaseStatus.pathConfigured())
+                .firebaseFileExists(firebaseStatus.fileExists())
+                .firebaseReady(firebaseStatus.ready())
                 .status(jwtConfigured ? "ok" : "degraded")
                 .build();
     }

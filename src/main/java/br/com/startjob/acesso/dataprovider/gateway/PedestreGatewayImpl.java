@@ -858,4 +858,13 @@ public class PedestreGatewayImpl implements PedestreGateway {
                     .toList());
         }
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> findIdsNotificaveisAppByCliente(Long idCliente) {
+        if (idCliente == null) {
+            return List.of();
+        }
+        return pedestreRepository.findIdsNotificaveisAppByCliente(idCliente);
+    }
 }

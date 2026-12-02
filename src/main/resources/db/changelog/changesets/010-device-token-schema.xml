@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    logicalFilePath="db/changelog/changesets/010-device-token-schema.xml"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="010-device-token-schema" author="antigravity">
+
+        <!-- ID Generator -->
+        <insert tableName="TB_ID_GENERATOR">
+            <column name="GEN_NAME" value="TB_DEVICE_TOKEN"/>
+            <column name="GEN_VALUE" valueNumeric="0"/>
+        </insert>
+
+        <!-- TB_DEVICE_TOKEN -->
+        <createTable tableName="TB_DEVICE_TOKEN">
+            <column name="ID_DEVICE_TOKEN" type="BIGINT">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="CHAR(1)"/>
+            <column name="DATA_REMOVIDO" type="DATETIME"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="ID_PEDESTRE" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="FCM_TOKEN" type="VARCHAR(512)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="PLATFORM" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ATUALIZADO_EM" type="DATETIME">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ATIVO" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="APP_VERSION" type="VARCHAR(50)"/>
+        </createTable>
+
+        <!-- Constraints & Indexes -->
+        <addForeignKeyConstraint baseTableName="TB_DEVICE_TOKEN" baseColumnNames="ID_PEDESTRE"
+                                 constraintName="FK_DEVICE_TOKEN_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+
+        <addUniqueConstraint tableName="TB_DEVICE_TOKEN" columnNames="FCM_TOKEN"
+                             constraintName="UK_DEVICE_TOKEN_FCM"/>
+
+        <createIndex tableName="TB_DEVICE_TOKEN" indexName="IDX_DEVICE_TOKEN_PEDESTRE">
+            <column name="ID_PEDESTRE"/>
+        </createIndex>
+
+    </changeSet>
+
+</databaseChangeLog>

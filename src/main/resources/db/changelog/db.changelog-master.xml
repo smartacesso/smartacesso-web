@@ -23,5 +23,9 @@
              relativeToChangelogFile="true"/>
     <include file="changesets/009-cadastro-externo-schema.xml"
              relativeToChangelogFile="true"/>
+    <include file="changesets/010-device-token-schema.xml"
+             relativeToChangelogFile="true"/>
+    <include file="changesets/011-aviso-app-schema.xml"
+             relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

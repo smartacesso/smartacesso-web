@@ -237,4 +237,12 @@ public interface PedestreRepository extends JpaRepository<PedestreEntity, Long> 
             order by p.id desc
             """)
     List<String> findMatriculasByClienteOrderByIdDesc(@Param("idCliente") Long idCliente, Pageable pageable);
+
+    @Query("""
+            select p.id from PedestreEntity p
+            where p.cliente.id = :idCliente
+              and p.perfilApp is not null
+              and (p.removido = false or p.removido is null)
+            """)
+    List<Long> findIdsNotificaveisAppByCliente(@Param("idCliente") Long idCliente);
 }

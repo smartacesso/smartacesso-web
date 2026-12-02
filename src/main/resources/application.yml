@@ -80,3 +80,5 @@ smartacesso:
     facial-totem-retry-base-delay-ms: 1500
     facial-fallback-retry-base-delay-ms: 2000
     max-text-message-buffer-size: 10485760
+  firebase:
+    service-account-path: ${FIREBASE_SERVICE_ACCOUNT_PATH:}

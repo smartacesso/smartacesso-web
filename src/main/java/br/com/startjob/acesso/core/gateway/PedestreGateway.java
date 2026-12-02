@@ -6,6 +6,7 @@ import br.com.startjob.acesso.core.domain.pedestre.PedestreResumo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface PedestreGateway {
@@ -29,5 +30,7 @@ public interface PedestreGateway {
     boolean existsAtivoByCartaoNormalizadoAndCliente(String cartaoNormalizado, Long idCliente, Long excludeId);
 
     Optional<String> findUltimaMatriculaByCliente(Long idCliente);
+
+    List<Long> findIdsNotificaveisAppByCliente(Long idCliente);
 
 }

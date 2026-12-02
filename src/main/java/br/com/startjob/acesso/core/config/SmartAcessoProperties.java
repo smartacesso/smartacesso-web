@@ -16,6 +16,7 @@ public class SmartAcessoProperties {
     private Bootstrap bootstrap = new Bootstrap();
     private Totem totem = new Totem();
     private WebSocket websocket = new WebSocket();
+    private Firebase firebase = new Firebase();
 
     @Getter
     @Setter
@@ -95,5 +96,16 @@ public class SmartAcessoProperties {
     public enum WebSocketAuthMode {
         STRICT,
         COMPAT
+    }
+
+    @Getter
+    @Setter
+    public static class Firebase {
+        /**
+         * Caminho absoluto para o arquivo JSON da service account do Firebase Admin SDK.
+         * Também pode ser informado via variável de ambiente FIREBASE_SERVICE_ACCOUNT_PATH
+         * ou system property firebase.service.account.path (mesma convenção do legado).
+         */
+        private String serviceAccountPath;
     }
 }
