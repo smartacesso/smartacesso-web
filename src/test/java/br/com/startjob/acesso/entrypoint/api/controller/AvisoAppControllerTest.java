@@ -4,6 +4,7 @@ import br.com.startjob.acesso.core.domain.avisoapp.AvisoApp;
 import br.com.startjob.acesso.core.domain.avisoapp.AvisoAppResumo;
 import br.com.startjob.acesso.core.exception.BusinessException;
 import br.com.startjob.acesso.core.usecase.avisoapp.ConsultaAvisoAppUseCase;
+import br.com.startjob.acesso.core.usecase.avisoapp.ExcluirAvisoAppUseCase;
 import br.com.startjob.acesso.core.usecase.avisoapp.SalvarAvisoAppUseCase;
 import br.com.startjob.acesso.entrypoint.api.handler.GlobalExceptionHandler;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -45,6 +47,9 @@ class AvisoAppControllerTest {
 
     @Mock
     private SalvarAvisoAppUseCase salvarAvisoAppUseCase;
+
+    @Mock
+    private ExcluirAvisoAppUseCase excluirAvisoAppUseCase;
 
     @InjectMocks
     private AvisoAppController controller;
@@ -228,5 +233,31 @@ class AvisoAppControllerTest {
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
                 .andExpect(jsonPath("$.message").value("Você não possui permissão para salvar avisos do app."));
+    }
+
+    @Test
+    @DisplayName("DELETE /api/v1/avisos-app/{id} deve retornar 204 No Content ao excluir aviso")
+    void deveExcluirAvisoComSucesso() throws Exception {
+        doNothing().when(excluirAvisoAppUseCase).execute(10L);
+
+        mockMvc.perform(delete("/api/v1/avisos-app/{id}", 10L))
+                .andExpect(status().isNoContent());
+
+        verify(excluirAvisoAppUseCase, times(1)).execute(10L);
+    }
+
+    @Test
+    @DisplayName("DELETE /api/v1/avisos-app/{id} deve retornar 400 BUSINESS_ERROR quando sem permissão")
+    void deveRetornar400QuandoSemPermissaoAoExcluir() throws Exception {
+        doThrow(new BusinessException("Você não possui permissão para excluir avisos do app."))
+                .when(excluirAvisoAppUseCase).execute(10L);
+
+        mockMvc.perform(delete("/api/v1/avisos-app/{id}", 10L))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
+                .andExpect(jsonPath("$.message").value("Você não possui permissão para excluir avisos do app."));
+
+        verify(excluirAvisoAppUseCase, times(1)).execute(10L);
     }
 }

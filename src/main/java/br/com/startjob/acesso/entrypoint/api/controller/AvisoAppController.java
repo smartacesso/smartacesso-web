@@ -1,6 +1,7 @@
 package br.com.startjob.acesso.entrypoint.api.controller;
 
 import br.com.startjob.acesso.core.usecase.avisoapp.ConsultaAvisoAppUseCase;
+import br.com.startjob.acesso.core.usecase.avisoapp.ExcluirAvisoAppUseCase;
 import br.com.startjob.acesso.core.usecase.avisoapp.SalvarAvisoAppUseCase;
 import br.com.startjob.acesso.entrypoint.api.dto.AvisoAppResponse;
 import br.com.startjob.acesso.entrypoint.api.dto.AvisoAppResumoResponse;
@@ -13,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,6 +32,7 @@ public class AvisoAppController {
 
     private final ConsultaAvisoAppUseCase consultaAvisoAppUseCase;
     private final SalvarAvisoAppUseCase salvarAvisoAppUseCase;
+    private final ExcluirAvisoAppUseCase excluirAvisoAppUseCase;
 
     @Operation(summary = "Lista avisos do app paginados com filtro opcional por título ou descrição")
     @GetMapping
@@ -70,5 +73,15 @@ public class AvisoAppController {
         var salvo = salvarAvisoAppUseCase.execute(request.toDomain(), removerImagem);
 
         return ResponseEntity.ok(AvisoAppResponse.fromDomain(salvo));
+    }
+
+    @Operation(summary = "Exclui logicamente um aviso do app")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> excluirAviso(@PathVariable Long id) {
+        log.info("Excluindo aviso do app - id: {}", id);
+
+        excluirAvisoAppUseCase.execute(id);
+
+        return ResponseEntity.noContent().build();
     }
 }

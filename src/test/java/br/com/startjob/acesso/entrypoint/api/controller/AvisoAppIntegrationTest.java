@@ -40,6 +40,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -346,6 +347,50 @@ class AvisoAppIntegrationTest {
                         .header("Authorization", "Bearer " + jwtPorteiroA))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"));
+    }
+
+    @Test
+    @DisplayName("DELETE /api/v1/avisos-app/{id} deve excluir logicamente, ocultar da listagem e bloquear cross-tenant/sem permissão")
+    void deveExcluirAvisoLogicamenteEValidarSeguranca() throws Exception {
+        AvisoAppEntity avisoA = new AvisoAppEntity();
+        avisoA.setCliente(clienteA);
+        avisoA.setTitulo("Aviso para excluir");
+        avisoA.setDataPublicacao(LocalDateTime.of(2026, 12, 2, 10, 0));
+        avisoA = avisoAppRepository.save(avisoA);
+
+        // Porteiro sem AVISO_APP_EDITAR não pode excluir
+        mockMvc.perform(delete("/api/v1/avisos-app/{id}", avisoA.getId())
+                        .header("Authorization", "Bearer " + jwtPorteiroA))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"));
+
+        // Admin do Cliente B não pode excluir aviso do Cliente A
+        mockMvc.perform(delete("/api/v1/avisos-app/{id}", avisoA.getId())
+                        .header("Authorization", "Bearer " + jwtAdminB))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"))
+                .andExpect(jsonPath("$.message").value("O aviso não pertence ao seu cliente."));
+
+        // Admin do Cliente A exclui com sucesso (204 No Content)
+        mockMvc.perform(delete("/api/v1/avisos-app/{id}", avisoA.getId())
+                        .header("Authorization", "Bearer " + jwtAdminA))
+                .andExpect(status().isNoContent());
+
+        // Registro permanece no banco com removido=true e dataRemovido preenchida
+        AvisoAppEntity persisted = avisoAppRepository.findById(avisoA.getId()).orElseThrow();
+        assertEquals(true, persisted.getRemovido());
+        assertNotNull(persisted.getDataRemovido());
+
+        // Não aparece mais em GET /{id} nem na listagem
+        mockMvc.perform(get("/api/v1/avisos-app/{id}", avisoA.getId())
+                        .header("Authorization", "Bearer " + jwtAdminA))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Aviso não encontrado."));
+
+        mockMvc.perform(get("/api/v1/avisos-app")
+                        .header("Authorization", "Bearer " + jwtAdminA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
     }
 
     @Test
