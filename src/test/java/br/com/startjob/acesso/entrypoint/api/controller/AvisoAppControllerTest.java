@@ -1,6 +1,7 @@
 package br.com.startjob.acesso.entrypoint.api.controller;
 
 import br.com.startjob.acesso.core.domain.avisoapp.AvisoApp;
+import br.com.startjob.acesso.core.domain.avisoapp.AvisoAppResumo;
 import br.com.startjob.acesso.core.exception.BusinessException;
 import br.com.startjob.acesso.core.usecase.avisoapp.ConsultaAvisoAppUseCase;
 import br.com.startjob.acesso.core.usecase.avisoapp.SalvarAvisoAppUseCase;
@@ -13,12 +14,17 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -49,7 +55,53 @@ class AvisoAppControllerTest {
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
+                .setCustomArgumentResolvers(new PageableHandlerMethodArgumentResolver())
                 .build();
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/avisos-app deve retornar 200 OK com página de avisos filtrada por busca")
+    void deveListarAvisosPaginadosComSucesso() throws Exception {
+        AvisoAppResumo resumo = AvisoAppResumo.builder()
+                .id(12L)
+                .titulo("Aviso de manutenção")
+                .descricao("Elevador social em manutenção.")
+                .dataPublicacao(LocalDateTime.of(2026, 12, 1, 9, 0))
+                .possuiImagem(true)
+                .build();
+
+        Page<AvisoAppResumo> page = new PageImpl<>(List.of(resumo), PageRequest.of(0, 10), 1);
+        when(consultaAvisoAppUseCase.execute(eq("manutenção"), any())).thenReturn(page);
+
+        mockMvc.perform(get("/api/v1/avisos-app")
+                        .param("busca", "manutenção")
+                        .param("page", "0")
+                        .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(12))
+                .andExpect(jsonPath("$.content[0].titulo").value("Aviso de manutenção"))
+                .andExpect(jsonPath("$.content[0].descricao").value("Elevador social em manutenção."))
+                .andExpect(jsonPath("$.content[0].possuiImagem").value(true))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(10));
+
+        verify(consultaAvisoAppUseCase, times(1)).execute(eq("manutenção"), any());
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/avisos-app deve aceitar parâmetro titulo como alias de busca")
+    void deveListarAvisosComParametroTitulo() throws Exception {
+        when(consultaAvisoAppUseCase.execute(eq("assembleia"), any()))
+                .thenReturn(Page.empty(PageRequest.of(0, 10)));
+
+        mockMvc.perform(get("/api/v1/avisos-app")
+                        .param("titulo", "assembleia"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.totalElements").value(0));
+
+        verify(consultaAvisoAppUseCase, times(1)).execute(eq("assembleia"), any());
     }
 
     @Test

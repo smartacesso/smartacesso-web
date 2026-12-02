@@ -1,6 +1,7 @@
 package br.com.startjob.acesso.dataprovider.gateway;
 
 import br.com.startjob.acesso.core.domain.avisoapp.AvisoApp;
+import br.com.startjob.acesso.core.domain.avisoapp.AvisoAppResumo;
 import br.com.startjob.acesso.core.domain.cliente.Cliente;
 import br.com.startjob.acesso.dataprovider.entity.AvisoAppEntity;
 import br.com.startjob.acesso.dataprovider.entity.ClienteEntity;
@@ -10,11 +11,18 @@ import br.com.startjob.acesso.dataprovider.repository.ClienteRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -36,6 +44,25 @@ class AvisoAppGatewayImplTest {
 
     @InjectMocks
     private AvisoAppGatewayImpl gateway;
+
+    @Test
+    @DisplayName("buscarAvisos deve aplicar ordenação padrão dataPublicacao DESC, id DESC quando pageable não estiver ordenado")
+    void deveBuscarAvisosComOrdenacaoPadrao() {
+        AvisoAppResumo resumo = AvisoAppResumo.builder().id(10L).titulo("Aviso").possuiImagem(true).build();
+        Page<AvisoAppResumo> page = new PageImpl<>(List.of(resumo));
+
+        when(avisoAppRepository.buscarAvisos(eq(1L), eq("manutenção"), any(Pageable.class))).thenReturn(page);
+
+        Page<AvisoAppResumo> result = gateway.buscarAvisos(1L, "manutenção", PageRequest.of(0, 10));
+
+        assertEquals(1, result.getTotalElements());
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        verify(avisoAppRepository).buscarAvisos(eq(1L), eq("manutenção"), pageableCaptor.capture());
+
+        Sort sort = pageableCaptor.getValue().getSort();
+        assertEquals(Sort.Direction.DESC, sort.getOrderFor("dataPublicacao").getDirection());
+        assertEquals(Sort.Direction.DESC, sort.getOrderFor("id").getDirection());
+    }
 
     @Test
     @DisplayName("findById deve delegar para findByIdComplete e mapear para domínio")

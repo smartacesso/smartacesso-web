@@ -282,6 +282,73 @@ class AvisoAppIntegrationTest {
     }
 
     @Test
+    @DisplayName("GET /api/v1/avisos-app deve listar paginado, ordenar por dataPublicacao DESC, filtrar por título/descrição e isolar por cliente")
+    void deveListarAvisosPaginadosComFiltroEOrdenacao() throws Exception {
+        AvisoAppEntity maisAntigo = new AvisoAppEntity();
+        maisAntigo.setCliente(clienteA);
+        maisAntigo.setTitulo("Assembleia Geral");
+        maisAntigo.setDescricao("Reunião anual do condomínio");
+        maisAntigo.setDataPublicacao(LocalDateTime.of(2026, 12, 1, 10, 0));
+        maisAntigo = avisoAppRepository.save(maisAntigo);
+
+        AvisoAppEntity maisRecente = new AvisoAppEntity();
+        maisRecente.setCliente(clienteA);
+        maisRecente.setTitulo("Manutenção do Elevador");
+        maisRecente.setDescricao("Interdição temporária pela manhã");
+        maisRecente.setDataPublicacao(LocalDateTime.of(2026, 12, 3, 14, 0));
+        maisRecente.setImagem(PNG_BYTES);
+        maisRecente = avisoAppRepository.save(maisRecente);
+
+        AvisoAppEntity removidoA = new AvisoAppEntity();
+        removidoA.setCliente(clienteA);
+        removidoA.setTitulo("Aviso Removido");
+        removidoA.setDataPublicacao(LocalDateTime.of(2026, 12, 4, 10, 0));
+        removidoA.setRemovido(true);
+        avisoAppRepository.save(removidoA);
+
+        AvisoAppEntity avisoClienteB = new AvisoAppEntity();
+        avisoClienteB.setCliente(clienteB);
+        avisoClienteB.setTitulo("Aviso Cliente B");
+        avisoClienteB.setDataPublicacao(LocalDateTime.of(2026, 12, 5, 10, 0));
+        avisoAppRepository.save(avisoClienteB);
+
+        // Listagem completa do Cliente A (ordenado por dataPublicacao DESC, sem removidos e sem Cliente B)
+        mockMvc.perform(get("/api/v1/avisos-app")
+                        .header("Authorization", "Bearer " + jwtAdminA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].id").value(maisRecente.getId()))
+                .andExpect(jsonPath("$.content[0].titulo").value("Manutenção do Elevador"))
+                .andExpect(jsonPath("$.content[0].possuiImagem").value(true))
+                .andExpect(jsonPath("$.content[0].imagemBase64").doesNotExist())
+                .andExpect(jsonPath("$.content[1].id").value(maisAntigo.getId()))
+                .andExpect(jsonPath("$.content[1].titulo").value("Assembleia Geral"))
+                .andExpect(jsonPath("$.content[1].possuiImagem").value(false));
+
+        // Filtro por trecho da descrição (case-insensitive)
+        mockMvc.perform(get("/api/v1/avisos-app")
+                        .header("Authorization", "Bearer " + jwtAdminA)
+                        .param("busca", "INTERDIÇÃO"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(maisRecente.getId()));
+
+        // Filtro por alias 'titulo'
+        mockMvc.perform(get("/api/v1/avisos-app")
+                        .header("Authorization", "Bearer " + jwtAdminA)
+                        .param("titulo", "assembleia"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(maisAntigo.getId()));
+
+        // Porteiro sem AVISO_APP_VER não pode listar
+        mockMvc.perform(get("/api/v1/avisos-app")
+                        .header("Authorization", "Bearer " + jwtPorteiroA))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BUSINESS_ERROR"));
+    }
+
+    @Test
     @DisplayName("Deve rejeitar imagem com formato inválido via POST /api/v1/avisos-app")
     void deveRejeitarImagemInvalida() throws Exception {
         String invalidaBase64 = Base64.getEncoder().encodeToString("texto-nao-eh-imagem".getBytes());

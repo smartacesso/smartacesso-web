@@ -1,6 +1,7 @@
 package br.com.startjob.acesso.core.usecase.avisoapp;
 
 import br.com.startjob.acesso.core.domain.avisoapp.AvisoApp;
+import br.com.startjob.acesso.core.domain.avisoapp.AvisoAppResumo;
 import br.com.startjob.acesso.core.domain.usuario.Usuario;
 import br.com.startjob.acesso.core.enumeration.WebPermissao;
 import br.com.startjob.acesso.core.exception.BusinessException;
@@ -8,6 +9,8 @@ import br.com.startjob.acesso.core.gateway.AvisoAppGateway;
 import br.com.startjob.acesso.core.gateway.UsuarioGateway;
 import br.com.startjob.acesso.core.usecase.login.WebPermissaoUseCase;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import java.util.Set;
@@ -19,6 +22,17 @@ public class ConsultaAvisoAppUseCase {
     private final AvisoAppGateway avisoAppGateway;
     private final UsuarioGateway usuarioGateway;
     private final WebPermissaoUseCase webPermissaoUseCase;
+
+    public Page<AvisoAppResumo> execute(String busca, Pageable pageable) {
+        Usuario loggedUser = obterUsuarioLogadoComPermissao();
+        String buscaNormalizada = trimToNull(busca);
+
+        return avisoAppGateway.buscarAvisos(
+                loggedUser.getCliente().getId(),
+                buscaNormalizada,
+                pageable
+        );
+    }
 
     public AvisoApp buscarPorId(Long id) {
         if (id == null) {
@@ -57,5 +71,13 @@ public class ConsultaAvisoAppUseCase {
         }
 
         return loggedUser;
+    }
+
+    private String trimToNull(String valor) {
+        if (valor == null) {
+            return null;
+        }
+        String trimmed = valor.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }
