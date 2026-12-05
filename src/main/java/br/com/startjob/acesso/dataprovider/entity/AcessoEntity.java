@@ -8,15 +8,20 @@ import java.time.LocalDateTime;
 
 @Getter
 @Setter
-@TableGenerator(name = "acessoIdGenerator", table = "TB_ID_GENERATOR",
-        pkColumnName = "GEN_NAME", valueColumnName = "GEN_VALUE", pkColumnValue = "TB_ACESSO",
-        allocationSize = 50, initialValue = 0)
 @Entity
-@Table(name = "TB_ACESSO")
+@Table(name = "TB_ACESSO", indexes = {
+        @Index(name = "idx_acesso_relatorio_base", columnList = "ID_CLIENTE, DATA"),
+        @Index(name = "idx_acesso_relatorio_equip", columnList = "ID_CLIENTE, EQUIPAMENTO, DATA")
+})
 public class AcessoEntity extends BaseEntity {
 
+    /** Como no legado (ClienteBaseEntity): base dos filtros de painel e relatório. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ID_CLIENTE")
+    private ClienteEntity cliente;
+
     @Id
-    @GeneratedValue(strategy = GenerationType.TABLE, generator = "acessoIdGenerator")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ID_ACESSO", nullable = false, length = 4)
     private Long id;
 

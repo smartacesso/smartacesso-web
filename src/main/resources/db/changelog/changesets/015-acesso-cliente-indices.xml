@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        TB_ACESSO por cliente, como no legado (ClienteBaseEntity + índices de relatório).
+
+        No banco do legado a coluna ID_CLIENTE e os índices idx_acesso_relatorio_base e
+        idx_acesso_relatorio_equip já existem: os três changesets são registrados (MARK_RAN) sem mexer
+        em nada. Só bancos criados pelo 001-011 deste projeto ganham a coluna e os índices.
+    -->
+
+    <changeSet id="015-tb-acesso-id-cliente" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="TB_ACESSO" columnName="ID_CLIENTE"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="TB_ACESSO">
+            <column name="ID_CLIENTE" type="BIGINT"/>
+        </addColumn>
+        <sql>UPDATE TB_ACESSO SET ID_CLIENTE = (SELECT p.ID_CLIENTE FROM TB_PEDESTRE p WHERE p.ID_PEDESTRE = TB_ACESSO.ID_PEDESTRE) WHERE ID_PEDESTRE IS NOT NULL</sql>
+        <addForeignKeyConstraint baseTableName="TB_ACESSO" baseColumnNames="ID_CLIENTE"
+                                 constraintName="FK_ACESSO_CLIENTE"
+                                 referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+    </changeSet>
+
+    <changeSet id="015-idx-acesso-relatorio-base" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists tableName="TB_ACESSO" indexName="idx_acesso_relatorio_base"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="TB_ACESSO" indexName="idx_acesso_relatorio_base">
+            <column name="ID_CLIENTE"/>
+            <column name="DATA"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="015-idx-acesso-relatorio-equip" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists tableName="TB_ACESSO" indexName="idx_acesso_relatorio_equip"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="TB_ACESSO" indexName="idx_acesso_relatorio_equip">
+            <column name="ID_CLIENTE"/>
+            <column name="EQUIPAMENTO"/>
+            <column name="DATA"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>

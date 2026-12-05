@@ -6,15 +6,12 @@ import lombok.Setter;
 
 @Getter
 @Setter
-@TableGenerator(name = "enderecoIdGenerator", table = "TB_ID_GENERATOR",
-        pkColumnName = "GEN_NAME", valueColumnName = "GEN_VALUE", pkColumnValue = "TB_ENDERECO",
-        allocationSize = 50, initialValue = 0)
 @Entity
 @Table(name = "TB_ENDERECO")
 public class EnderecoEntity extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.TABLE, generator = "enderecoIdGenerator")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ID_ENDERECO", nullable = false)
     private Long id;
 

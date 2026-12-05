@@ -1,5 +1,8 @@
 package br.com.startjob.acesso.dataprovider.entity;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -10,7 +13,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.TableGenerator;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -32,15 +34,7 @@ public class DocumentoEntity extends BaseEntity {
 
     @Id
     @EqualsAndHashCode.Include
-    @GeneratedValue(strategy = GenerationType.TABLE, generator = "documento_gen")
-    @TableGenerator(
-            name = "documento_gen",
-            table = "TB_ID_GENERATOR",
-            pkColumnName = "GEN_NAME",
-            valueColumnName = "GEN_VALUE",
-            pkColumnValue = "TB_DOCUMENTO",
-            allocationSize = 50
-    )
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ID_DOCUMENTO", nullable = false)
     private Long id;
 
@@ -48,10 +42,12 @@ public class DocumentoEntity extends BaseEntity {
     private String nome;
 
     @Lob
-    @Column(name = "ARQUIVO")
+    @Column(name = "ARQUIVO", length = Integer.MAX_VALUE) // longblob; ver 014-blobs-longblob
     private byte[] arquivo;
 
-    @Column(name = "VALIDADE")
+    // datetime no legado (java.util.Date + TIMESTAMP)
+    @JdbcTypeCode(SqlTypes.TIMESTAMP)
+    @Column(name = "VALIDADE", secondPrecision = 6)
     private LocalDate validade;
 
     @ManyToOne(fetch = FetchType.LAZY)

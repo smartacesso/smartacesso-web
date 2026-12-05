@@ -7,15 +7,12 @@ import lombok.Setter;
 
 @Getter
 @Setter
-@TableGenerator(name = "cargoIdGenerator", table = "TB_ID_GENERATOR",
-        pkColumnName = "GEN_NAME", valueColumnName = "GEN_VALUE", pkColumnValue = "TB_CARGO",
-        allocationSize = 50, initialValue = 0)
 @Entity
 @Table(name = "TB_CARGO")
 public class CargoEntity extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.TABLE, generator = "cargoIdGenerator")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ID_CARGO", nullable = false)
     private Long id;
 

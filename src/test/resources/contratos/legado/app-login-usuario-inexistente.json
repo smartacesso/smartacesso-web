@@ -1,0 +1,9 @@
+{
+  "origem": "AppRequestService.login, usuário não encontrado: mesma resposta da senha errada (smart-acesso-web 875ad01)",
+  "requisicao": {
+    "metodo": "POST", "caminho": "/restful-services/app/login",
+    "corpo": { "cliente": "contrato", "login": "nao-existe", "senha": "123456" }
+  },
+  "status": 401,
+  "corpo": { "message": "Usuário ou senha inválidos", "code": "INVALID_CREDENTIALS" }
+}

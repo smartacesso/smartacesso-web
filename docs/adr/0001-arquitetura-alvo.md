@@ -6,7 +6,7 @@ O legado é um EAR Jakarta EE (JSF + EJB + RESTEasy) com um EJB genérico de ~24
 
 ## Decisão
 
-Monólito modular Spring Boot 3, um único deployável, pacotes por capacidade:
+Monólito modular Spring Boot (hoje 4.1, Java 25), um único deployável, pacotes por capacidade:
 
 - `api.legacy` — contratos HTTP existentes (Swing, pedestre, facial)
 - `api.app` — API JWT do aplicativo
@@ -23,4 +23,4 @@ UI JSF não será reescrita nesta etapa. A API é o contrato crítico com o desk
 
 - Deploy simples, observabilidade única, transações JPA locais.
 - Extração futura de módulos (facial, integrações RH) é possível pelos pacotes, sem ser obrigatória.
-- `hbm2ddl.auto=update` do legado é substituído por `none` + Flyway em produção.
+- `hbm2ddl.auto=update` do legado é substituído por `validate` + Liquibase. Enquanto os dois convivem no mesmo MySQL, o schema do legado é a referência (ADR 0003).

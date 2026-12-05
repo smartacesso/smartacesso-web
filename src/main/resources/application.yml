@@ -1,8 +1,6 @@
 spring:
   application:
     name: smartacesso-web
-  profiles:
-    default: dev
   jpa:
     open-in-view: false
     hibernate:
@@ -10,10 +8,6 @@ spring:
       naming:
         physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
         implicit-strategy: org.hibernate.boot.model.naming.ImplicitNamingStrategyLegacyJpaImpl
-    properties:
-      hibernate:
-        jdbc:
-          time_zone: UTC
   jackson:
     default-property-inclusion: always
   liquibase:
@@ -58,8 +52,9 @@ smartacesso:
     login-rate-limit:
       capacity: 10
       window: 1m
-    # COMPAT: desktop /access/* permanece sem auth (legado). REQUIRED exige token.
-    desktop-api-mode: COMPAT
+    # REQUIRED: /access/* exige token de estação, como o StationApiAuthFilter do legado.
+    # Não voltar para COMPAT: seria afrouxar o filtro da estação.
+    desktop-api-mode: REQUIRED
     # Não rehash SHA-256 → BCrypt no login enquanto o token desktop embute o hash.
     password-upgrade-on-login: false
     include-password-hash-in-desktop-login: true
@@ -71,7 +66,9 @@ smartacesso:
     # STRICT (padrão seguro): exige JWT (station/usuário) ou token desktop legado pertencente ao clienteId.
     # COMPAT: permite handshake sem token somente em transição controlada de clientes Swing antigos.
     auth-mode: ${WEBSOCKET_AUTH_MODE:STRICT}
-    allowed-origins: ${WEBSOCKET_ALLOWED_ORIGINS:*}
+    # Origens de navegador aceitas no handshake, separadas por vírgula. Vazio = só a mesma origem.
+    # Clientes nativos (Core da estação, Swing) não mandam Origin e não são afetados.
+    allowed-origins: ${WEBSOCKET_ALLOWED_ORIGINS:}
     cadastro-ack-timeout-seconds: 15
     comando-timeout-seconds: 30
     facial-queue-timeout-seconds: 90

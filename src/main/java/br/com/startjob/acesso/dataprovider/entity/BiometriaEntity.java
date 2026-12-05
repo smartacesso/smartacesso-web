@@ -13,7 +13,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.TableGenerator;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -33,15 +32,7 @@ public class BiometriaEntity extends BaseEntity {
 
     @Id
     @EqualsAndHashCode.Include
-    @GeneratedValue(strategy = GenerationType.TABLE, generator = "biometria_gen")
-    @TableGenerator(
-            name = "biometria_gen",
-            table = "TB_ID_GENERATOR",
-            pkColumnName = "GEN_NAME",
-            valueColumnName = "GEN_VALUE",
-            pkColumnValue = "TB_BIOMETRIA",
-            allocationSize = 50
-    )
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ID_BIOMETRIA", nullable = false)
     private Long id;
 
@@ -54,10 +45,10 @@ public class BiometriaEntity extends BaseEntity {
     private Dedo dedo;
 
     @Lob
-    @Column(name = "TEMPLATE")
+    @Column(name = "TEMPLATE", length = 16777215) // mediumblob no legado
     private byte[] template;
 
     @Lob
-    @Column(name = "SAMPLE")
+    @Column(name = "SAMPLE", length = 16777215) // mediumblob no legado
     private byte[] sample;
 }

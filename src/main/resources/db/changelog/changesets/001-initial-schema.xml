@@ -8,6 +8,11 @@
 
     <changeSet id="001-initial-schema" author="antigravity">
 
+        <!-- Banco do legado (criado pelo WildFly) já tem as tabelas: só registra como aplicado. -->
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="TB_CLIENTE"/></not>
+        </preConditions>
+
         <!-- Portable JPA TABLE generators: supported by MySQL, SQL Server, and other relational databases. -->
         <createTable tableName="TB_ID_GENERATOR">
             <column name="GEN_NAME" type="VARCHAR(100)">

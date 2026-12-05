@@ -9,15 +9,12 @@ import java.time.LocalDateTime;
 
 @Getter
 @Setter
-@TableGenerator(name = "horarioIdGenerator", table = "TB_ID_GENERATOR",
-        pkColumnName = "GEN_NAME", valueColumnName = "GEN_VALUE", pkColumnValue = "TB_HORARIO",
-        allocationSize = 50, initialValue = 0)
 @Entity
 @Table(name = "TB_HORARIO")
-public class HorarioEntity extends BaseEntity {
+public class HorarioEntity extends BaseEntityComUniqueId {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.TABLE, generator = "horarioIdGenerator")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ID_HORARIO", nullable = false)
     private Long id;
 

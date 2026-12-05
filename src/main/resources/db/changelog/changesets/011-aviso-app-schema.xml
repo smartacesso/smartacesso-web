@@ -8,6 +8,11 @@
 
     <changeSet id="011-aviso-app-schema" author="antigravity">
 
+        <!-- Banco do legado: o 001 foi só registrado (MARK_RAN), então este também. -->
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM DATABASECHANGELOG WHERE ID = '001-initial-schema' AND EXECTYPE = 'MARK_RAN'</sqlCheck>
+        </preConditions>
+
         <!-- ID Generator -->
         <insert tableName="TB_ID_GENERATOR">
             <column name="GEN_NAME" value="TB_AVISO_APP"/>

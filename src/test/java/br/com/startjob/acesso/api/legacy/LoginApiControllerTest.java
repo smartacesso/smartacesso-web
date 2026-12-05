@@ -75,53 +75,20 @@ class LoginApiControllerTest {
     }
 
     @Test
-    void loginDoSucessoPreservaContratoSwing() throws Exception {
+    void loginPorGetFoiRemovidoComoNoLegadoENaoAutentica() throws Exception {
+        // Mesmo com credenciais válidas, o GET não autentica nem devolve token ou hash da senha.
         mockMvc.perform(get("/restful-services/login/do")
                         .param("unidadeName", "desenvolvimento")
                         .param("loginName", "admin")
                         .param("passwd", "123456"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("OK"))
-                .andExpect(jsonPath("$.object.login").value("admin"))
-                .andExpect(jsonPath("$.object.status").value("ATIVO"))
-                .andExpect(jsonPath("$.object.perfil").value("ADMINISTRADOR"))
-                .andExpect(jsonPath("$.object.senha").exists())
-                .andExpect(jsonPath("$.object.token").exists())
-                .andExpect(jsonPath("$.object.cliente.id").exists())
-                .andExpect(jsonPath("$.object.permissoes").isArray())
-                .andExpect(jsonPath("$.object.permissoes[0]").exists());
-    }
-
-    @Test
-    void loginDoSenhaInvalidaRetorna500ComChaveLegada() throws Exception {
-        mockMvc.perform(get("/restful-services/login/do")
-                        .param("unidadeName", "desenvolvimento")
-                        .param("loginName", "admin")
-                        .param("passwd", "errada"))
-                .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.message").value("msgs.account.usuario.senha.invalida"));
-    }
-
-    @Test
-    void loginDoUnidadeInexistente() throws Exception {
-        mockMvc.perform(get("/restful-services/login/do")
-                        .param("unidadeName", "naoexiste")
-                        .param("loginName", "admin")
-                        .param("passwd", "123456"))
-                .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.message").value("msgs.account.unidade.nao.encontrada"));
-    }
-
-    @Test
-    void loginInternoNaoDevolveHashDaSenha() throws Exception {
-        String hash = passwordHasher.sha256Hex("123456");
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.object").value(org.hamcrest.Matchers.nullValue()));
         mockMvc.perform(get("/restful-services/login/interno")
                         .param("unidadeName", "desenvolvimento")
                         .param("loginName", "admin")
-                        .param("passwd", hash))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.object.login").value("admin"))
-                .andExpect(jsonPath("$.object.senha").value(org.hamcrest.Matchers.nullValue()));
+                        .param("passwd", passwordHasher.sha256Hex("123456")))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.object").value(org.hamcrest.Matchers.nullValue()));
     }
 
     @Test

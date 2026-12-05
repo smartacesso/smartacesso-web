@@ -2,11 +2,7 @@ package br.com.startjob.acesso.entrypoint.websocket.security;
 
 import br.com.startjob.acesso.core.config.SmartAcessoProperties;
 import br.com.startjob.acesso.core.config.SmartAcessoProperties.WebSocketAuthMode;
-import br.com.startjob.acesso.core.domain.usuario.Usuario;
-import br.com.startjob.acesso.core.enumeration.Status;
-import br.com.startjob.acesso.core.gateway.UsuarioGateway;
 import br.com.startjob.acesso.entrypoint.api.security.jwt.JwtService;
-import br.com.startjob.acesso.entrypoint.api.security.legacy.LegacyDesktopTokenService;
 import br.com.startjob.acesso.entrypoint.websocket.session.DesktopWebSocketSessionRegistry;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -36,12 +32,8 @@ import java.util.Map;
  *     <li>Header {@code Sec-WebSocket-Protocol} contendo um JWT válido</li>
  *     <li>Query string {@code access_token=<token>} ou {@code token=<token>}</li>
  * </ol>
- * Tipos de token aceitos:
- * <ul>
- *     <li>JWT de estação ({@code typ=station}) com claim {@code clienteId} igual ao do path e {@code sub}/{@code estacaoId} numérico</li>
- *     <li>JWT de usuário web ({@code typ=app} ou sem {@code typ}) cujo usuário ativo no banco pertence ao {@code clienteId} do path</li>
- *     <li>Token desktop legado ({@code timestamp-userId-hashSenha}) validado contra o usuário ativo no banco e seu {@code clienteId}</li>
- * </ul>
+ * Token aceito: só JWT de estação ({@code typ=station}) com claim {@code clienteId} igual ao do path
+ * e {@code sub}/{@code estacaoId} numérico, como no legado.
  * No modo padrão {@code STRICT}, conexões sem token são recusadas com HTTP 401.
  */
 @Slf4j
@@ -52,8 +44,6 @@ public class WebSocketAuthHandshakeInterceptor implements HandshakeInterceptor {
     private static final String HEADER_SEC_WS_PROTOCOL = "Sec-WebSocket-Protocol";
 
     private final JwtService jwtService;
-    private final LegacyDesktopTokenService legacyDesktopTokenService;
-    private final UsuarioGateway usuarioGateway;
     private final SmartAcessoProperties properties;
 
     @Override
@@ -115,11 +105,16 @@ public class WebSocketAuthHandshakeInterceptor implements HandshakeInterceptor {
         // Nenhuma ação pós-handshake necessária
     }
 
+    /**
+     * Como o WebSocketAuthConfigurator do legado: só JWT de estação ({@code typ=station}).
+     * Token de usuário web, de pedestre e o token desktop antigo ({@code timestamp-id-hashSenha})
+     * são recusados, para a segurança deste lado não ficar abaixo da do legado.
+     */
     private AuthResult validateToken(String token, Long pathClienteId) {
-        if (isJwtFormat(token)) {
-            return validateJwt(token, pathClienteId);
+        if (!isJwtFormat(token)) {
+            return AuthResult.denied(HttpStatus.UNAUTHORIZED, "Token nao e JWT de estacao");
         }
-        return validateLegacyDesktopToken(token, pathClienteId);
+        return validateJwt(token, pathClienteId);
     }
 
     private AuthResult validateJwt(String token, Long pathClienteId) {
@@ -156,42 +151,7 @@ public class WebSocketAuthHandshakeInterceptor implements HandshakeInterceptor {
             return AuthResult.ok(usuarioId);
         }
 
-        // JWT de usuário (typ == app ou legado sem typ): valida usuário ativo e tenant no banco
-        Long usuarioId = parseLongOrNull(claims.getSubject());
-        if (usuarioId == null) {
-            return AuthResult.denied(HttpStatus.UNAUTHORIZED, "Subject invalido no JWT");
-        }
-        Long claimClienteId = extractLongClaim(claims, "clienteId");
-        if (claimClienteId != null && !pathClienteId.equals(claimClienteId)) {
-            return AuthResult.denied(HttpStatus.FORBIDDEN, "clienteId do token nao confere com o path");
-        }
-
-        Usuario usuario = usuarioGateway.findById(usuarioId).orElse(null);
-        if (usuario == null || Boolean.TRUE.equals(usuario.getRemovido()) || usuario.getStatus() != Status.ATIVO) {
-            return AuthResult.denied(HttpStatus.UNAUTHORIZED, "Usuario do JWT inexistente ou inativo");
-        }
-        if (usuario.getCliente() == null || !pathClienteId.equals(usuario.getCliente().getId())) {
-            return AuthResult.denied(HttpStatus.FORBIDDEN, "Usuario nao pertence ao clienteId do path");
-        }
-        return AuthResult.ok(usuario.getId());
-    }
-
-    private AuthResult validateLegacyDesktopToken(String token, Long pathClienteId) {
-        LegacyDesktopTokenService.ParsedToken parsed = legacyDesktopTokenService.parse(token);
-        if (parsed == null) {
-            return AuthResult.denied(HttpStatus.UNAUTHORIZED, "Token desktop invalido");
-        }
-        Usuario usuario = usuarioGateway.findById(parsed.userId()).orElse(null);
-        if (usuario == null || Boolean.TRUE.equals(usuario.getRemovido()) || usuario.getStatus() != Status.ATIVO) {
-            return AuthResult.denied(HttpStatus.UNAUTHORIZED, "Usuario do token desktop inexistente ou inativo");
-        }
-        if (!legacyDesktopTokenService.matchesStoredHash(parsed, usuario.getSenha())) {
-            return AuthResult.denied(HttpStatus.UNAUTHORIZED, "Credencial do token desktop invalida");
-        }
-        if (usuario.getCliente() == null || !pathClienteId.equals(usuario.getCliente().getId())) {
-            return AuthResult.denied(HttpStatus.FORBIDDEN, "Usuario desktop nao pertence ao clienteId do path");
-        }
-        return AuthResult.ok(usuario.getId());
+        return AuthResult.denied(HttpStatus.FORBIDDEN, "Somente JWT de estacao conecta canal desktop");
     }
 
     private boolean isCompatMode() {

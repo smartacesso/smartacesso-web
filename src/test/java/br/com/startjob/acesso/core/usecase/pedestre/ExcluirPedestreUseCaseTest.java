@@ -38,6 +38,12 @@ class ExcluirPedestreUseCaseTest {
     @Mock
     private WebPermissaoUseCase webPermissaoUseCase;
 
+    @Mock
+    private br.com.startjob.acesso.core.gateway.ParametroGateway parametroGateway;
+
+    @Mock
+    private br.com.startjob.acesso.core.gateway.DesktopSyncGateway desktopSyncGateway;
+
     @InjectMocks
     private ExcluirPedestreUseCase excluirPedestreUseCase;
 

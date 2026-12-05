@@ -9,14 +9,15 @@ public record AppLoginResult(
         Long userId,
         String nome,
         String cliente,
-        String perfil
+        String perfil,
+        String login
 ) {
 
-    public static AppLoginResult ok(String token, Long userId, String nome, String cliente, String perfil) {
-        return new AppLoginResult(true, 200, null, null, token, userId, nome, cliente, perfil);
+    public static AppLoginResult ok(String token, Long userId, String nome, String cliente, String perfil, String login) {
+        return new AppLoginResult(true, 200, null, null, token, userId, nome, cliente, perfil, login);
     }
 
     public static AppLoginResult error(int status, String message, String code) {
-        return new AppLoginResult(false, status, message, code, null, null, null, null, null);
+        return new AppLoginResult(false, status, message, code, null, null, null, null, null, null);
     }
 }

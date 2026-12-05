@@ -10,7 +10,6 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.TableGenerator;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -35,15 +34,7 @@ public class DeviceTokenEntity extends BaseEntity {
 
     @Id
     @EqualsAndHashCode.Include
-    @GeneratedValue(strategy = GenerationType.TABLE, generator = "device_token_gen")
-    @TableGenerator(
-            name = "device_token_gen",
-            table = "TB_ID_GENERATOR",
-            pkColumnName = "GEN_NAME",
-            valueColumnName = "GEN_VALUE",
-            pkColumnValue = "TB_DEVICE_TOKEN",
-            allocationSize = 50
-    )
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ID_DEVICE_TOKEN", nullable = false)
     private Long id;
 

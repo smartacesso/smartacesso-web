@@ -1,5 +1,7 @@
 # ADR 0002 — Segurança e compatibilidade
 
+> **Substituído em parte (dezembro de 2026).** O legado endureceu o login depois deste ADR: `GET /login/do` e `GET /login/interno` respondem 405, o login é `POST /login/do`, `POST /login/estacao` e `POST /login/station-refresh` com JWT de estação, e a senha não sai mais na resposta. Este backend segue o legado atual (ver ADR 0003 e `src/test/resources/contratos/legado`). As decisões 1 a 4 abaixo não valem mais; o token `{timestamp}-{id}-{hash}` não é aceito em nenhum canal.
+
 ## Contexto
 
 O desktop Swing autentica com `GET /login/do?passwd=` e persiste `object.senha` (hash SHA-256) e um token `{timestamp}-{id}-{hash}`. Falhas de login voltam HTTP 500 com chaves `msgs.account.*`.

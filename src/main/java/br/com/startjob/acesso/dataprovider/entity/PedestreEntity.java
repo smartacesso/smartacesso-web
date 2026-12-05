@@ -1,5 +1,10 @@
 package br.com.startjob.acesso.dataprovider.entity;
 
+import org.hibernate.type.NumericBooleanConverter;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import br.com.startjob.acesso.core.enumeration.Genero;
 import br.com.startjob.acesso.core.enumeration.PerfilAcessoApp;
 import br.com.startjob.acesso.core.enumeration.Status;
@@ -21,15 +26,12 @@ import java.util.List;
 @Getter
 @Setter
 @NoArgsConstructor
-@TableGenerator(name = "pedestreIdGenerator", table = "TB_ID_GENERATOR",
-        pkColumnName = "GEN_NAME", valueColumnName = "GEN_VALUE", pkColumnValue = "TB_PEDESTRE",
-        allocationSize = 50, initialValue = 0)
 @Entity
 @Table(name = "TB_PEDESTRE")
-public class PedestreEntity extends BaseEntity {
+public class PedestreEntity extends BaseEntityComUniqueId {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.TABLE, generator = "pedestreIdGenerator")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ID_PEDESTRE", nullable = false)
     private Long id;
 
@@ -84,13 +86,15 @@ public class PedestreEntity extends BaseEntity {
     private Boolean cadastroFacialObrigatorio;
 
     @Lob
-    @Column(name = "FOTO")
+    @Column(name = "FOTO", length = Integer.MAX_VALUE) // longblob; ver 014-blobs-longblob
     private byte[] foto;
 
     @Column(name = "DATA_ALTERACAO_FOTO")
     private LocalDateTime dataAlteracaoFoto;
 
-    @Column(name = "DATA_NASCIMENTO")
+    // datetime no legado (java.util.Date + TIMESTAMP)
+    @JdbcTypeCode(SqlTypes.TIMESTAMP)
+    @Column(name = "DATA_NASCIMENTO", secondPrecision = 6)
     private LocalDate dataNascimento;
 
     @Enumerated(EnumType.STRING)
@@ -153,7 +157,7 @@ public class PedestreEntity extends BaseEntity {
     @JoinColumn(name = "ID_USUARIO")
     private UsuarioEntity usuario;
 
-    @Column(name = "JUSTIFICATIVA_LIBERADO", length = 255)
+    @Column(name = "JUSTIFICATIVA_LIBERADO", length = 30) // varchar(30) no legado
     private String justificativa;
 
     @Column(name = "DATA_INICIO_PERIODO_AGENDAMENTO")
@@ -162,6 +166,7 @@ public class PedestreEntity extends BaseEntity {
     @Column(name = "DATA_FIM_PERIODO_AGENDAMENTO")
     private LocalDateTime dataFimPeriodoAgendamento;
 
+    @Convert(converter = NumericBooleanConverter.class) // int no legado (0/1)
     @Column(name = "AGENDAMENTO_LIBERADO")
     private Boolean agendamentoLiberado;
 
@@ -169,39 +174,39 @@ public class PedestreEntity extends BaseEntity {
     private Integer qtdAcessoAntesSinc;
 
     @BatchSize(size = 50)
-    @SQLRestriction("removido = 'F' or removido is null")
+    @SQLRestriction("removido = 0 or removido is null")
     @OneToMany(mappedBy = "pedestre", cascade = CascadeType.ALL, orphanRemoval = false, fetch = FetchType.LAZY)
     private List<PedestreRegraEntity> regras = new ArrayList<>();
 
     @BatchSize(size = 50)
-    @SQLRestriction("removido = 'F' or removido is null")
+    @SQLRestriction("removido = 0 or removido is null")
     @OneToMany(mappedBy = "pedestre", cascade = CascadeType.ALL, orphanRemoval = false, fetch = FetchType.LAZY)
     private List<PedestreEquipamentoEntity> equipamentos = new ArrayList<>();
 
     @BatchSize(size = 50)
-    @SQLRestriction("removido = 'F' or removido is null")
+    @SQLRestriction("removido = 0 or removido is null")
     @OneToMany(mappedBy = "pedestre", cascade = CascadeType.ALL, orphanRemoval = false, fetch = FetchType.LAZY)
     private List<DocumentoEntity> documentos = new ArrayList<>();
 
     @BatchSize(size = 50)
-    @SQLRestriction("removido = 'F' or removido is null")
+    @SQLRestriction("removido = 0 or removido is null")
     @OneToMany(mappedBy = "pedestre", cascade = CascadeType.ALL, orphanRemoval = false, fetch = FetchType.LAZY)
     private List<BiometriaEntity> biometrias = new ArrayList<>();
 
     @BatchSize(size = 50)
-    @SQLRestriction("removido = 'F' or removido is null")
+    @SQLRestriction("removido = 0 or removido is null")
     @OneToMany(mappedBy = "pedestre", cascade = CascadeType.ALL, orphanRemoval = false, fetch = FetchType.LAZY)
     private List<MensagemEquipamentoEntity> mensagensPersonalizadas = new ArrayList<>();
 
     @BatchSize(size = 50)
-    @SQLRestriction("removido = 'F' or removido is null")
+    @SQLRestriction("removido = 0 or removido is null")
     @OneToMany(mappedBy = "pedestre", cascade = CascadeType.ALL, orphanRemoval = false, fetch = FetchType.LAZY)
     private List<HistoricoCotaEntity> cotas = new ArrayList<>();
 
     @BatchSize(size = 50)
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
-            name = "PEDESTRE_RESPONSAVEL",
+            name = "pedestre_responsavel",
             joinColumns = @JoinColumn(name = "ID_PEDESTRE"),
             inverseJoinColumns = @JoinColumn(name = "ID_RESPONSAVEL")
     )
@@ -210,7 +215,7 @@ public class PedestreEntity extends BaseEntity {
     @BatchSize(size = 50)
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
-            name = "PEDESTRE_RESPONSIBLE_ENTITY",
+            name = "pedestre_responsible_entity",
             joinColumns = @JoinColumn(name = "ID_PEDESTRE"),
             inverseJoinColumns = @JoinColumn(name = "ID_RESPONSIBLE")
     )

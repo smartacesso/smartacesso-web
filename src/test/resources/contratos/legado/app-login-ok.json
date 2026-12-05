@@ -1,0 +1,13 @@
+{
+  "origem": "AppRequestService.login + LoginResponse/UsuarioDTO (smart-acesso-web 875ad01)",
+  "requisicao": {
+    "metodo": "POST", "caminho": "/restful-services/app/login",
+    "corpo": { "cliente": "contrato", "login": "morador", "senha": "123456" }
+  },
+  "status": 200,
+  "corpo": {
+    "token": "{{string}}",
+    "tipo": "Bearer",
+    "usuario": { "id": "{{number}}", "nome": "Morador Contrato", "cliente": "contrato", "perfil": "GERENCIAL", "login": "morador" }
+  }
+}

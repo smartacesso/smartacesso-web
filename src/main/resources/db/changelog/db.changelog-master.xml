@@ -27,5 +27,15 @@
              relativeToChangelogFile="true"/>
     <include file="changesets/011-aviso-app-schema.xml"
              relativeToChangelogFile="true"/>
+    <include file="changesets/012-convivencia-legado.xml"
+             relativeToChangelogFile="true"/>
+    <include file="changesets/013-tipos-como-legado.xml"
+             relativeToChangelogFile="true"/>
+    <include file="changesets/014-blobs-longblob.xml"
+             relativeToChangelogFile="true"/>
+    <include file="changesets/015-acesso-cliente-indices.xml"
+             relativeToChangelogFile="true"/>
+    <include file="changesets/016-estacao-saude.xml"
+             relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

@@ -78,7 +78,7 @@ class AppAuthControllerTest {
                         .content(objectMapper.writeValueAsString(
                                 new AppLoginRequest("desenvolvimento", "pedestre", "errada"))))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("INVALID_PASSWORD"));
+                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
     }
 
     @Test

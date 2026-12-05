@@ -1,0 +1,233 @@
+package br.com.startjob.acesso.dataprovider.gateway;
+
+import br.com.startjob.acesso.core.domain.relatorio.ContagemBruta;
+import br.com.startjob.acesso.core.domain.relatorio.EventoPresenca;
+import br.com.startjob.acesso.core.domain.relatorio.FiltroAcessos;
+import br.com.startjob.acesso.core.domain.relatorio.LinhaAcesso;
+import br.com.startjob.acesso.core.domain.relatorio.OrigemAcesso;
+import br.com.startjob.acesso.core.enumeration.TipoPedestre;
+import br.com.startjob.acesso.core.gateway.AcessoConsultaGateway;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Consultas JPQL sobre TB_ACESSO. Todas começam por cliente e período, que é o índice
+ * idx_acesso_relatorio_base (ID_CLIENTE, DATA) do legado.
+ */
+@Component
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class AcessoConsultaGatewayImpl implements AcessoConsultaGateway {
+
+    private static final String FROM = " from AcessoEntity a left join a.pedestre p left join p.empresa e ";
+
+    private static final int LOTE_IDS = 1000;
+
+    private final EntityManager em;
+
+    @Override
+    public Page<LinhaAcesso> buscar(FiltroAcessos filtro, Pageable pageable) {
+        Where w = where(filtro);
+        TypedQuery<LinhaAcesso> q = em.createQuery(
+                "select new br.com.startjob.acesso.core.domain.relatorio.LinhaAcesso("
+                        + "a.id, a.data, p.id, p.nome, p.tipo, p.matricula, e.nome, a.equipamento, a.local, "
+                        + "a.sentido, a.tipo, a.razao, a.cartaoAcessoRecebido)"
+                        + FROM + w.jpql + " order by a.data desc, a.id desc", LinhaAcesso.class);
+        w.aplicar(q);
+        q.setFirstResult((int) pageable.getOffset());
+        q.setMaxResults(pageable.getPageSize());
+        List<LinhaAcesso> linhas = q.getResultList();
+        long total = linhas.size() < pageable.getPageSize() && pageable.getOffset() == 0
+                ? linhas.size()
+                : contar(filtro);
+        return new PageImpl<>(linhas, pageable, total);
+    }
+
+    @Override
+    public long contar(FiltroAcessos filtro) {
+        Where w = where(filtro);
+        TypedQuery<Long> q = em.createQuery("select count(a)" + FROM + w.jpql, Long.class);
+        w.aplicar(q);
+        return q.getSingleResult();
+    }
+
+    @Override
+    public long contarPessoas(FiltroAcessos filtro) {
+        Where w = where(filtro);
+        TypedQuery<Long> q = em.createQuery("select count(distinct p.id)" + FROM + w.jpql, Long.class);
+        w.aplicar(q);
+        return q.getSingleResult();
+    }
+
+    @Override
+    public List<ContagemBruta> contarPorHora(FiltroAcessos filtro) {
+        return agrupar(filtro, "extract(hour from a.data)");
+    }
+
+    @Override
+    public List<ContagemBruta> contarPorDia(FiltroAcessos filtro) {
+        return agrupar(filtro, "cast(a.data as LocalDate)");
+    }
+
+    @Override
+    public List<ContagemBruta> contarPorEquipamento(FiltroAcessos filtro) {
+        return agrupar(filtro, "a.equipamento");
+    }
+
+    @Override
+    public List<ContagemBruta> contarPorRazao(FiltroAcessos filtro) {
+        return agrupar(filtro, "a.razao");
+    }
+
+    @Override
+    public List<EventoPresenca> passagensLiberadas(Long idCliente, LocalDateTime inicio, LocalDateTime fim,
+                                                   OrigemAcesso origem, Long idEmpresa) {
+        boolean porTipo = origem == OrigemAcesso.PEDESTRE || origem == OrigemAcesso.VISITANTE;
+        StringBuilder jpql = new StringBuilder(
+                "select new br.com.startjob.acesso.core.domain.relatorio.EventoPresenca(a.id, p.id, a.sentido, a.data) "
+                        + "from AcessoEntity a join a.pedestre p "
+                        + "where a.cliente.id = :cliente and a.data >= :inicio and a.data < :fim "
+                        + "and (a.removido = false or a.removido is null) and a.tipo = 'ATIVO'");
+        if (porTipo) {
+            jpql.append(" and p.tipo = :tipoPedestre");
+        }
+        if (idEmpresa != null) {
+            jpql.append(" and p.empresa.id = :empresa");
+        }
+        jpql.append(" order by a.data asc, a.id asc");
+        TypedQuery<EventoPresenca> q = em.createQuery(jpql.toString(), EventoPresenca.class)
+                .setParameter("cliente", idCliente)
+                .setParameter("inicio", inicio)
+                .setParameter("fim", fim);
+        if (porTipo) {
+            q.setParameter("tipoPedestre",
+                    origem == OrigemAcesso.VISITANTE ? TipoPedestre.VISITANTE : TipoPedestre.PEDESTRE);
+        }
+        if (idEmpresa != null) {
+            q.setParameter("empresa", idEmpresa);
+        }
+        return q.getResultList();
+    }
+
+    @Override
+    public List<LinhaAcesso> linhasPorId(Long idCliente, Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        List<Long> todos = List.copyOf(ids);
+        List<LinhaAcesso> linhas = new ArrayList<>(todos.size());
+        for (int i = 0; i < todos.size(); i += LOTE_IDS) {
+            linhas.addAll(em.createQuery(
+                            "select new br.com.startjob.acesso.core.domain.relatorio.LinhaAcesso("
+                                    + "a.id, a.data, p.id, p.nome, p.tipo, p.matricula, e.nome, a.equipamento, a.local, "
+                                    + "a.sentido, a.tipo, a.razao, a.cartaoAcessoRecebido)"
+                                    + FROM + " where a.cliente.id = :cliente and a.id in :ids", LinhaAcesso.class)
+                    .setParameter("cliente", idCliente)
+                    .setParameter("ids", todos.subList(i, Math.min(i + LOTE_IDS, todos.size())))
+                    .getResultList());
+        }
+        return linhas;
+    }
+
+    @Override
+    public Optional<LocalDateTime> ultimoRegistroRecebido(Long idCliente) {
+        return Optional.ofNullable(em.createQuery(
+                        "select max(a.dataCriacao) from AcessoEntity a where a.cliente.id = :cliente", LocalDateTime.class)
+                .setParameter("cliente", idCliente)
+                .getSingleResult());
+    }
+
+    @Override
+    public List<String> equipamentos(Long idCliente, LocalDateTime desde) {
+        return em.createQuery(
+                        "select distinct a.equipamento from AcessoEntity a "
+                                + "where a.cliente.id = :cliente and a.data >= :desde and a.equipamento is not null "
+                                + "order by a.equipamento", String.class)
+                .setParameter("cliente", idCliente)
+                .setParameter("desde", desde)
+                .getResultList();
+    }
+
+    private List<ContagemBruta> agrupar(FiltroAcessos filtro, String chave) {
+        Where w = where(filtro);
+        TypedQuery<Object[]> q = em.createQuery(
+                "select " + chave + ", a.tipo, count(a)" + FROM + w.jpql
+                        + " group by " + chave + ", a.tipo", Object[].class);
+        w.aplicar(q);
+        return q.getResultList().stream()
+                .map(r -> new ContagemBruta(r[0] == null ? null : r[0].toString(),
+                        (String) r[1], ((Number) r[2]).longValue()))
+                .toList();
+    }
+
+    private static Where where(FiltroAcessos f) {
+        Objects.requireNonNull(f.idCliente(), "cliente");
+        Objects.requireNonNull(f.inicio(), "inicio");
+        Objects.requireNonNull(f.fim(), "fim");
+
+        StringBuilder sb = new StringBuilder(
+                " where a.cliente.id = :cliente and a.data >= :inicio and a.data < :fim"
+                        + " and (a.removido = false or a.removido is null)");
+        Map<String, Object> params = new HashMap<>();
+        params.put("cliente", f.idCliente());
+        params.put("inicio", f.inicio());
+        params.put("fim", f.fim());
+
+        if (f.tipo() != null) {
+            sb.append(" and a.tipo = :tipo");
+            params.put("tipo", f.tipo().name());
+        }
+        if (f.sentido() != null) {
+            sb.append(" and a.sentido = :sentido");
+            params.put("sentido", f.sentido());
+        }
+        if (f.equipamento() != null) {
+            sb.append(" and a.equipamento = :equipamento");
+            params.put("equipamento", f.equipamento());
+        }
+        if (f.origem() != null) {
+            switch (f.origem()) {
+                case LIBERACAO_MANUAL -> sb.append(" and a.pedestre is null");
+                case PEDESTRE -> {
+                    sb.append(" and p.tipo = :tipoPedestre");
+                    params.put("tipoPedestre", TipoPedestre.PEDESTRE);
+                }
+                case VISITANTE -> {
+                    sb.append(" and p.tipo = :tipoPedestre");
+                    params.put("tipoPedestre", TipoPedestre.VISITANTE);
+                }
+            }
+        }
+        if (f.idEmpresa() != null) {
+            sb.append(" and e.id = :empresa");
+            params.put("empresa", f.idEmpresa());
+        }
+        if (f.nome() != null) {
+            sb.append(" and (lower(p.nome) like :nome or p.matricula = :nomeExato or a.cartaoAcessoRecebido = :nomeExato)");
+            params.put("nome", "%" + f.nome().toLowerCase() + "%");
+            params.put("nomeExato", f.nome());
+        }
+        return new Where(sb.toString(), params);
+    }
+
+    private record Where(String jpql, Map<String, Object> params) {
+        void aplicar(TypedQuery<?> q) {
+            params.forEach(q::setParameter);
+        }
+    }
+}

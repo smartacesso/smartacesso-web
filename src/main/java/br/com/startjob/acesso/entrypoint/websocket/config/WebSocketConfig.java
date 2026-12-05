@@ -98,9 +98,10 @@ public class WebSocketConfig implements WebSocketConfigurer {
     private String[] resolveAllowedOrigins() {
         String raw = properties != null && properties.getWebsocket() != null
                 ? properties.getWebsocket().getAllowedOrigins()
-                : "*";
+                : "";
         if (raw == null || raw.isBlank()) {
-            return new String[]{"*"};
+            // Sem lista: navegador só na mesma origem. Clientes nativos não mandam Origin e passam.
+            return new String[0];
         }
         return Arrays.stream(raw.split(","))
                 .map(String::trim)

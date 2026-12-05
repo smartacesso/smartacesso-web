@@ -60,9 +60,7 @@ class WebSocketAuthHandshakeInterceptorTest {
         properties.getWebsocket().setAuthMode(WebSocketAuthMode.STRICT);
 
         jwtService = new JwtService(properties);
-        legacyTokenService = new LegacyDesktopTokenService();
-        interceptor = new WebSocketAuthHandshakeInterceptor(
-                jwtService, legacyTokenService, usuarioGateway, properties);
+        interceptor = new WebSocketAuthHandshakeInterceptor(jwtService, properties);
     }
 
     @Test
@@ -168,61 +166,32 @@ class WebSocketAuthHandshakeInterceptorTest {
     }
 
     @Test
-    @DisplayName("Deve aceitar JWT de usuario web ativo pertencente ao clienteId e recusar de outro cliente")
-    void deveValidarJwtUsuarioWebETenant() {
+    @DisplayName("Como o legado: recusa JWT de usuario web, mesmo do mesmo cliente")
+    void deveRecusarJwtDeUsuarioWeb() {
         String token = jwtService.generate(7L, "Condominio", PerfilAcesso.ADMINISTRADOR.name());
-        Usuario usuario = Usuario.builder()
-                .id(7L)
-                .status(Status.ATIVO)
-                .removido(false)
-                .cliente(Cliente.builder().id(10L).build())
-                .build();
-        when(usuarioGateway.findById(7L)).thenReturn(Optional.of(usuario));
 
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(token);
         Map<String, Object> attrs = new HashMap<>();
-        assertTrue(interceptor.beforeHandshake(
-                mockRequest("/sistema/ws/cadastro/10", headers), mock(ServerHttpResponse.class), wsHandler, attrs));
-        assertEquals(7L, attrs.get(DesktopWebSocketSessionRegistry.ATTR_USUARIO_ID));
-
-        ServerHttpResponse respOutro = mock(ServerHttpResponse.class);
+        ServerHttpResponse response = mock(ServerHttpResponse.class);
         assertFalse(interceptor.beforeHandshake(
-                mockRequest("/sistema/ws/cadastro/20", headers), respOutro, wsHandler, new HashMap<>()));
-        verify(respOutro).setStatusCode(HttpStatus.FORBIDDEN);
+                mockRequest("/sistema/ws/cadastro/10", headers), response, wsHandler, attrs));
+        verify(response).setStatusCode(HttpStatus.FORBIDDEN);
+        assertTrue(attrs.isEmpty());
     }
 
     @Test
-    @DisplayName("Deve aceitar token desktop legado valido e recusar quando hash ou cliente nao confere")
-    void deveValidarTokenDesktopLegado() {
-        String legacyToken = legacyTokenService.issue(9L, "HASH_VALIDO");
-        Usuario usuario = Usuario.builder()
-                .id(9L)
-                .senha("HASH_VALIDO")
-                .status(Status.ATIVO)
-                .removido(false)
-                .cliente(Cliente.builder().id(10L).build())
-                .build();
-        when(usuarioGateway.findById(9L)).thenReturn(Optional.of(usuario));
+    @DisplayName("Como o legado: recusa token desktop antigo (timestamp-id-hashSenha)")
+    void deveRecusarTokenDesktopLegado() {
+        String legacyToken = new LegacyDesktopTokenService().issue(9L, "HASH_VALIDO");
 
+        ServerHttpResponse response = mock(ServerHttpResponse.class);
         Map<String, Object> attrs = new HashMap<>();
-        assertTrue(interceptor.beforeHandshake(
+        assertFalse(interceptor.beforeHandshake(
                 mockRequest("/sistema/ws/local/10?token=" + legacyToken, new HttpHeaders()),
-                mock(ServerHttpResponse.class), wsHandler, attrs));
-        assertEquals(9L, attrs.get(DesktopWebSocketSessionRegistry.ATTR_USUARIO_ID));
-
-        String tokenHashErrado = legacyTokenService.issue(9L, "HASH_ERRADO");
-        ServerHttpResponse resp401 = mock(ServerHttpResponse.class);
-        assertFalse(interceptor.beforeHandshake(
-                mockRequest("/sistema/ws/local/10?token=" + tokenHashErrado, new HttpHeaders()),
-                resp401, wsHandler, new HashMap<>()));
-        verify(resp401).setStatusCode(HttpStatus.UNAUTHORIZED);
-
-        ServerHttpResponse resp403 = mock(ServerHttpResponse.class);
-        assertFalse(interceptor.beforeHandshake(
-                mockRequest("/sistema/ws/local/99?token=" + legacyToken, new HttpHeaders()),
-                resp403, wsHandler, new HashMap<>()));
-        verify(resp403).setStatusCode(HttpStatus.FORBIDDEN);
+                response, wsHandler, attrs));
+        verify(response).setStatusCode(HttpStatus.UNAUTHORIZED);
+        assertTrue(attrs.isEmpty());
     }
 
     @Test

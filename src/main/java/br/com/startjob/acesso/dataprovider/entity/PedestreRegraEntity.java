@@ -1,5 +1,8 @@
 package br.com.startjob.acesso.dataprovider.entity;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -14,15 +17,12 @@ import java.util.List;
 @Getter
 @Setter
 @NoArgsConstructor
-@TableGenerator(name = "pedestreRegraIdGenerator", table = "TB_ID_GENERATOR",
-        pkColumnName = "GEN_NAME", valueColumnName = "GEN_VALUE", pkColumnValue = "RE_PEDESTRE_REGRA",
-        allocationSize = 50, initialValue = 0)
 @Entity
 @Table(name = "RE_PEDESTRE_REGRA")
 public class PedestreRegraEntity extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.TABLE, generator = "pedestreRegraIdGenerator")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ID_PEDESTRE_REGRA", nullable = false)
     private Long id;
 
@@ -34,7 +34,9 @@ public class PedestreRegraEntity extends BaseEntity {
     @JoinColumn(name = "ID_PEDESTRE")
     private PedestreEntity pedestre;
 
-    @Column(name = "VALIDADE")
+    // datetime no legado (java.util.Date + TIMESTAMP)
+    @JdbcTypeCode(SqlTypes.TIMESTAMP)
+    @Column(name = "VALIDADE", secondPrecision = 6)
     private LocalDate validade;
 
     @Column(name = "QTDE_CREDITOS")
@@ -49,17 +51,23 @@ public class PedestreRegraEntity extends BaseEntity {
     @Column(name = "BLOQUEADO")
     private Boolean bloqueado;
 
-    @Column(name = "DATA_INICIO_PERIODO")
+    // datetime no legado (java.util.Date + TIMESTAMP)
+    @JdbcTypeCode(SqlTypes.TIMESTAMP)
+    @Column(name = "DATA_INICIO_PERIODO", secondPrecision = 6)
     private LocalDate dataInicioPeriodo;
 
-    @Column(name = "DATA_FIM_PERIODO")
+    // datetime no legado (java.util.Date + TIMESTAMP)
+    @JdbcTypeCode(SqlTypes.TIMESTAMP)
+    @Column(name = "DATA_FIM_PERIODO", secondPrecision = 6)
     private LocalDate dataFimPeriodo;
 
-    @Column(name = "DATA_INICIO_ESCALA_3_3")
+    // datetime no legado (java.util.Date + TIMESTAMP)
+    @JdbcTypeCode(SqlTypes.TIMESTAMP)
+    @Column(name = "DATA_INICIO_ESCALA_3_3", secondPrecision = 6)
     private LocalDate dataInicioEscala3_3;
 
     @BatchSize(size = 50)
-    @SQLRestriction("removido = 'F' or removido is null")
+    @SQLRestriction("removido = 0 or removido is null")
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "ID_PEDESTRE_REGRA")
     private List<HorarioEntity> horarios = new ArrayList<>();

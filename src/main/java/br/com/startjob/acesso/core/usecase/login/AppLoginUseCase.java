@@ -9,7 +9,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import static org.apache.commons.lang3.StringUtils.isBlank;
 
 @RequiredArgsConstructor
 @Component
@@ -22,7 +21,8 @@ public class AppLoginUseCase {
 
     @Transactional(readOnly = true)
     public AppLoginResult login(String cliente, String login, String senha, String clientIp) {
-        if (isBlank(cliente) || isBlank(login) || isBlank(senha)) {
+        // Como o legado: só campo ausente é 400; vazio segue e cai em credencial inválida (401).
+        if (cliente == null || login == null || senha == null) {
             return AppLoginResult.error(400, "Parâmetros inválidos", "INVALID_PARAMS");
         }
         if (!jwtService.isConfigured()) {
@@ -35,11 +35,11 @@ public class AppLoginUseCase {
         Pedestre usuario = pedestreGateway.findByLoginOtimizado(loginNorm, unidade).orElse(null);
         if (usuario == null) {
             auditLogger.loginFailure("APP", unidade, loginNorm, "INVALID_CREDENTIALS", clientIp);
-            return AppLoginResult.error(401, "Usuário ou cliente inválido", "INVALID_CREDENTIALS");
+            return credencialInvalida();
         }
         if (!passwordHasher.matches(senha, usuario.getSenha())) {
             auditLogger.loginFailure("APP", unidade, loginNorm, "INVALID_PASSWORD", clientIp);
-            return AppLoginResult.error(401, "Senha inválida", "INVALID_PASSWORD");
+            return credencialInvalida();
         }
         if (usuario.getPerfilApp() == null) {
             return AppLoginResult.error(400, "Sem perfil de usuario", "NO_APP_PROFILE");
@@ -51,7 +51,12 @@ public class AppLoginUseCase {
         String nome = usuario.getNome() != null && !usuario.getNome().trim().isEmpty()
                 ? usuario.getNome().trim()
                 : usuario.getLogin();
-        return AppLoginResult.ok(token, usuario.getId(), nome, cliente.trim(), usuario.getPerfilApp().name());
+        return AppLoginResult.ok(token, usuario.getId(), nome, cliente.trim(), usuario.getPerfilApp().name(), usuario.getLogin());
+    }
+
+    /** Mesma resposta para usuário inexistente e senha errada (não revela quais logins existem). */
+    private static AppLoginResult credencialInvalida() {
+        return AppLoginResult.error(401, "Usuário ou senha inválidos", "INVALID_CREDENTIALS");
     }
 
 }

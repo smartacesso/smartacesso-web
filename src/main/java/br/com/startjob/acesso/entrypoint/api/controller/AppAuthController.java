@@ -43,7 +43,7 @@ public class AppAuthController {
     @Operation(summary = "Login do app (JWT Bearer)")
     public ResponseEntity<?> login(@RequestBody(required = false) AppLoginRequest request, HttpServletRequest http) {
         if (request == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Parâmetros inválidos", "code", "INVALID_PARAMS"));
+            return ResponseEntity.badRequest().body(Map.of("message", "Parâmetros inválidos", "code", "INVALID_PARAMS"));
         }
 
         AppLoginResult result = appLoginUseCase.login(
@@ -51,14 +51,14 @@ public class AppAuthController {
         if (!result.success()) {
             return ResponseEntity.status(result.httpStatus()).body(
                     Map.of(
-                            "error", result.message(),
+                            "message", result.message(),
                             "code", result.code()));
         }
 
         AppLoginResponse body = new AppLoginResponse(
                 result.token(),
                 "Bearer",
-                new AppUsuarioDto(result.userId(), result.nome(), result.cliente(), result.perfil()));
+                new AppUsuarioDto(result.userId(), result.nome(), result.cliente(), result.perfil(), result.login()));
         return ResponseEntity.ok(body);
     }
 
@@ -72,7 +72,8 @@ public class AppAuthController {
                 .firebasePathConfigured(firebaseStatus.pathConfigured())
                 .firebaseFileExists(firebaseStatus.fileExists())
                 .firebaseReady(firebaseStatus.ready())
-                .status(jwtConfigured ? "ok" : "degraded")
+                .status("ok") // como o legado; jwtConfigured e firebaseReady dizem o resto
+                .service("smart-acesso-app-api")
                 .build();
     }
 }

@@ -190,10 +190,29 @@ class DesktopWebSocketIntegrationTest {
                 headers,
                 URI.create(wsUrl("/ws/cadastro/" + cliente.getId()))
         ).get(5, TimeUnit.SECONDS));
+
+        // Como no legado, só JWT de estação: token desktop antigo (com hash da senha) é recusado...
+        String legacyToken = legacyTokenService.issue(usuario.getId(), usuario.getSenha());
+        assertThrows(ExecutionException.class, () -> client.execute(
+                new RecordingHandler(new LinkedBlockingQueue<>(), null),
+                new WebSocketHttpHeaders(),
+                URI.create(wsUrl("/ws/local/" + cliente.getId() + "?token=" + legacyToken))
+        ).get(5, TimeUnit.SECONDS));
+
+        // ...e JWT de usuário web do mesmo cliente também.
+        String webJwt = jwtService.generate(
+                usuario.getId(), cliente.getNomeUnidadeOrganizacional(), usuario.getPerfil().name());
+        WebSocketHttpHeaders webHeaders = new WebSocketHttpHeaders();
+        webHeaders.setBearerAuth(webJwt);
+        assertThrows(ExecutionException.class, () -> client.execute(
+                new RecordingHandler(new LinkedBlockingQueue<>(), null),
+                webHeaders,
+                URI.create(wsUrl("/ws/cadastro/" + cliente.getId()))
+        ).get(5, TimeUnit.SECONDS));
     }
 
     @Test
-    @DisplayName("Deve conectar com JWT station e token legado, entregar cadastro fan-out e SYNC_ONE_FACE com ACK")
+    @DisplayName("Deve conectar com JWT de estacao (header e query), entregar cadastro fan-out e SYNC_ONE_FACE com ACK")
     void deveEntregarCadastroEFacialComAck() throws Exception {
         StandardWebSocketClient client = new StandardWebSocketClient();
         BlockingQueue<String> cadastroPrincipalMsgs = new LinkedBlockingQueue<>();
@@ -209,12 +228,11 @@ class DesktopWebSocketIntegrationTest {
                 URI.create(wsUrl("/ws/cadastro/" + cliente.getId() + "?principal=true"))
         ).get(5, TimeUnit.SECONDS);
 
-        // Secundária no alias legado /ws/local/{clienteId} via token desktop legado na query
-        String legacyToken = legacyTokenService.issue(usuario.getId(), usuario.getSenha());
+        // Secundária no alias legado /ws/local/{clienteId} com JWT de estação na query (access_token)
         WebSocketSession wsCadSecundaria = client.execute(
                 new RecordingHandler(cadastroSecundariaMsgs, null),
                 new WebSocketHttpHeaders(),
-                URI.create(wsUrl("/ws/local/" + cliente.getId() + "?token=" + legacyToken))
+                URI.create(wsUrl("/ws/local/" + cliente.getId() + "?access_token=" + stationTokenSecundaria))
         ).get(5, TimeUnit.SECONDS);
 
         // Principal no canal /ws/comando/{clienteId}?principal=true respondendo ACK para SYNC_ONE_FACE

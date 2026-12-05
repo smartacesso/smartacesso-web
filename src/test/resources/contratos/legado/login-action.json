@@ -1,0 +1,6 @@
+{
+  "origem": "LoginApiService.action (smart-acesso-web 875ad01)",
+  "requisicao": { "metodo": "GET", "caminho": "/restful-services/login/action" },
+  "status": 200,
+  "corpoTexto": "working"
+}

@@ -1,0 +1,9 @@
+{
+  "origem": "AppRequestService.login, campo ausente (smart-acesso-web 875ad01)",
+  "requisicao": {
+    "metodo": "POST", "caminho": "/restful-services/app/login",
+    "corpo": { "cliente": "contrato", "login": "morador" }
+  },
+  "status": 400,
+  "corpo": { "message": "Parâmetros inválidos", "code": "INVALID_PARAMS" }
+}

@@ -1,0 +1,9 @@
+{
+  "origem": "AppRequestService.login, campos vazios como no teste de conexão do app mobile (smart-acesso-web 875ad01)",
+  "requisicao": {
+    "metodo": "POST", "caminho": "/restful-services/app/login",
+    "corpo": { "cliente": "", "login": "", "senha": "" }
+  },
+  "status": 401,
+  "corpo": { "message": "Usuário ou senha inválidos", "code": "INVALID_CREDENTIALS" }
+}

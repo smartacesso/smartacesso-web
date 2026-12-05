@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        Convivência com o legado no mesmo MySQL.
+
+        O legado gera IDs por AUTO_INCREMENT (IDENTITY) e, na correspondência, pela sequência
+        SEQ_CORRESPONDENCIA. Este backend passou a usar exatamente os mesmos geradores.
+
+        Estes changesets só alteram bancos criados pelo 001-011 deste projeto (que têm
+        TB_ID_GENERATOR). No banco do legado eles são apenas registrados (MARK_RAN), porque lá
+        as colunas já são AUTO_INCREMENT e já têm os nomes certos.
+    -->
+    <changeSet id="012-ids-identity-como-legado" author="smartacesso" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="TB_ID_GENERATOR"/>
+        </preConditions>
+
+        <!-- O MySQL recusa alterar coluna referenciada por FK sem isso. Mesmo tipo, só AUTO_INCREMENT. -->
+        <sql>SET FOREIGN_KEY_CHECKS = 0</sql>
+
+        <!-- Nomes implícitos usados pelo legado em TB_COTAS e TB_CORRESPONDENCIA. -->
+        <renameColumn tableName="TB_COTAS" oldColumnName="ID_COTA" newColumnName="id" columnDataType="BIGINT"/>
+        <renameColumn tableName="TB_COTAS" oldColumnName="COTA_MENSAL" newColumnName="cotaMensal" columnDataType="BIGINT"/>
+        <renameColumn tableName="TB_CORRESPONDENCIA" oldColumnName="ID_CORRESPONDENCIA" newColumnName="id" columnDataType="BIGINT"/>
+
+        <addAutoIncrement tableName="TB_CLIENTE" columnName="ID_CLIENTE" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_PLANO" columnName="ID_PLANO" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_USUARIO" columnName="ID_USUARIO" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_PEDESTRE" columnName="ID_PEDESTRE" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_PARAMETRO" columnName="ID_PARAMETRO" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_ACESSO" columnName="ID_ACESSO" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_ACESSO_SISTEMA" columnName="ID_ACESSO_SISTEMA" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_WEB_PERFIL_PERMISSAO" columnName="ID_WEB_PERFIL_PERMISSAO" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_EMPRESA" columnName="ID_EMPRESA" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_DEPARTAMENTO" columnName="ID_DEPARTAMENTO" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_CENTRO_CUSTO" columnName="ID_CENTRO_CUSTO" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_CARGO" columnName="ID_CARGO" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_REGRA" columnName="ID_REGRA" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_HORARIO" columnName="ID_HORARIO" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_ENDERECO" columnName="ID_ENDERECO" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="RE_PEDESTRE_REGRA" columnName="ID_PEDESTRE_REGRA" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_DOCUMENTO" columnName="ID_DOCUMENTO" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_MENSAGEM_EQUIPAMENTO" columnName="ID_MENSAGEM_EQUIPAMENTO" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_COTAS" columnName="id" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_EQUIPAMENTO" columnName="ID_EQUIPAMENTO" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="RE_PEDESTRE_EQUIPAMENTO" columnName="ID_PEDESTRE_EQUIPAMENTO" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_RESPONSIBLE" columnName="ID_RESPONSIBLE" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_BIOMETRIA" columnName="ID_BIOMETRIA" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_CADASTRO_EXTERNO" columnName="ID_CADASTRO_EXTERNO" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_DEVICE_TOKEN" columnName="ID_DEVICE_TOKEN" columnDataType="BIGINT"/>
+        <addAutoIncrement tableName="TB_AVISO_APP" columnName="ID_AVISO_APP" columnDataType="BIGINT"/>
+
+        <!-- Sequência da correspondência emulada em tabela, como o Hibernate faz no MySQL. -->
+        <createTable tableName="SEQ_CORRESPONDENCIA">
+            <column name="next_val" type="BIGINT"/>
+        </createTable>
+        <sql>INSERT INTO SEQ_CORRESPONDENCIA (next_val) SELECT COALESCE(MAX(id), 0) + 1 FROM TB_CORRESPONDENCIA</sql>
+
+        <sql>SET FOREIGN_KEY_CHECKS = 1</sql>
+
+        <dropTable tableName="TB_ID_GENERATOR"/>
+    </changeSet>
+
+    <!--
+        O legado usa as tabelas de vínculo em minúsculas. Em MySQL com nomes sensíveis a
+        maiúsculas (Linux), PEDESTRE_RESPONSAVEL não seria encontrada. Em Windows o MySQL já grava
+        em minúsculas e a verificação abaixo pula o changeset.
+    -->
+    <changeSet id="012-vinculos-responsavel-minusculas" author="smartacesso" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND BINARY table_name = 'PEDESTRE_RESPONSAVEL'</sqlCheck>
+        </preConditions>
+        <renameTable oldTableName="PEDESTRE_RESPONSAVEL" newTableName="pedestre_responsavel"/>
+    </changeSet>
+
+    <changeSet id="012-vinculos-responsible-minusculas" author="smartacesso" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND BINARY table_name = 'PEDESTRE_RESPONSIBLE_ENTITY'</sqlCheck>
+        </preConditions>
+        <renameTable oldTableName="PEDESTRE_RESPONSIBLE_ENTITY" newTableName="pedestre_responsible_entity"/>
+    </changeSet>
+</databaseChangeLog>

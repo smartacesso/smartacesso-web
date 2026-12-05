@@ -23,7 +23,7 @@ public class SmartAcessoProperties {
     public static class Security {
         private Jwt jwt = new Jwt();
         private RateLimit loginRateLimit = new RateLimit();
-        private DesktopApiMode desktopApiMode = DesktopApiMode.COMPAT;
+        private DesktopApiMode desktopApiMode = DesktopApiMode.REQUIRED;
         private boolean passwordUpgradeOnLogin;
         private boolean includePasswordHashInDesktopLogin;
 
@@ -82,7 +82,7 @@ public class SmartAcessoProperties {
          * legados (se um token for informado, ainda assim é validado rigorosamente).
          */
         private WebSocketAuthMode authMode = WebSocketAuthMode.STRICT;
-        private String allowedOrigins = "*";
+        private String allowedOrigins = "";
         private int cadastroAckTimeoutSeconds = 15;
         private int comandoTimeoutSeconds = 30;
         private int facialQueueTimeoutSeconds = 90;

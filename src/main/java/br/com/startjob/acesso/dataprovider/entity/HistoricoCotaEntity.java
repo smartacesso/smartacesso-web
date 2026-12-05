@@ -9,7 +9,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.TableGenerator;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -29,16 +28,8 @@ public class HistoricoCotaEntity extends BaseEntity {
 
     @Id
     @EqualsAndHashCode.Include
-    @GeneratedValue(strategy = GenerationType.TABLE, generator = "cota_gen")
-    @TableGenerator(
-            name = "cota_gen",
-            table = "TB_ID_GENERATOR",
-            pkColumnName = "GEN_NAME",
-            valueColumnName = "GEN_VALUE",
-            pkColumnValue = "TB_COTAS",
-            allocationSize = 50
-    )
-    @Column(name = "ID_COTA", nullable = false)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id", nullable = false) // nome implícito do legado (HistoricoCotaEntity)
     private Long id;
 
     @Column(name = "MES")
@@ -47,7 +38,7 @@ public class HistoricoCotaEntity extends BaseEntity {
     @Column(name = "ANO")
     private Integer ano;
 
-    @Column(name = "COTA_MENSAL")
+    @Column(name = "cotaMensal") // nome implícito do legado
     private Long cotaMensal;
 
     @ManyToOne(fetch = FetchType.LAZY)

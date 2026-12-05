@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        Bancos criados pelo 001-011 deste projeto (desenvolvimento e testes) passam a ter os mesmos
+        tipos do legado nas colunas que o Hibernate valida ou que mudam o significado do dado.
+        No banco do legado este changeset é só registrado: lá o 001 foi MARK_RAN.
+
+        Converte com preservação de dados:
+        - REMOVIDO: 'T'/'F' (TrueFalseConverter) para bit, como o legado grava;
+        - TB_EMPRESA.STATUS: texto para número (EnumType.ORDINAL do legado: 0 = ATIVO, 1 = INATIVO);
+        - booleanos tinyint para bit, datas date para datetime(6);
+        - TB_PEDESTRE.AGENDAMENTO_LIBERADO para int e TB_PLANO.VALOR para float;
+        - TB_BIOMETRIA.TEMPLATE e SAMPLE para mediumblob.
+        Os outros blobs ficam para o 014; as colunas UNIQUE_ID a mais ficam como estão.
+    -->
+    <changeSet id="013-tipos-como-legado" author="smartacesso" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM DATABASECHANGELOG WHERE ID = '001-initial-schema' AND EXECTYPE = 'EXECUTED'</sqlCheck>
+        </preConditions>
+
+        <!-- REMOVIDO: 'T'/'F' para bit. -->
+        <addColumn tableName="RE_PEDESTRE_EQUIPAMENTO"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE RE_PEDESTRE_EQUIPAMENTO SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="RE_PEDESTRE_EQUIPAMENTO" columnName="REMOVIDO"/>
+        <renameColumn tableName="RE_PEDESTRE_EQUIPAMENTO" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="RE_PEDESTRE_REGRA"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE RE_PEDESTRE_REGRA SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="RE_PEDESTRE_REGRA" columnName="REMOVIDO"/>
+        <renameColumn tableName="RE_PEDESTRE_REGRA" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_ACESSO"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_ACESSO SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_ACESSO" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_ACESSO" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_ACESSO_SISTEMA"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_ACESSO_SISTEMA SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_ACESSO_SISTEMA" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_ACESSO_SISTEMA" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_AVISO_APP"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_AVISO_APP SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_AVISO_APP" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_AVISO_APP" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_BIOMETRIA"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_BIOMETRIA SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_BIOMETRIA" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_BIOMETRIA" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_CADASTRO_EXTERNO"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_CADASTRO_EXTERNO SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_CADASTRO_EXTERNO" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_CADASTRO_EXTERNO" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_CARGO"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_CARGO SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_CARGO" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_CARGO" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_CENTRO_CUSTO"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_CENTRO_CUSTO SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_CENTRO_CUSTO" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_CENTRO_CUSTO" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_CLIENTE"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_CLIENTE SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_CLIENTE" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_CLIENTE" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_CORRESPONDENCIA"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_CORRESPONDENCIA SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_CORRESPONDENCIA" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_CORRESPONDENCIA" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_COTAS"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_COTAS SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_COTAS" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_COTAS" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_DEPARTAMENTO"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_DEPARTAMENTO SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_DEPARTAMENTO" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_DEPARTAMENTO" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_DEVICE_TOKEN"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_DEVICE_TOKEN SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_DEVICE_TOKEN" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_DEVICE_TOKEN" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_DOCUMENTO"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_DOCUMENTO SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_DOCUMENTO" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_DOCUMENTO" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_EMPRESA"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_EMPRESA SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_EMPRESA" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_EMPRESA" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_ENDERECO"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_ENDERECO SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_ENDERECO" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_ENDERECO" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_EQUIPAMENTO"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_EQUIPAMENTO SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_EQUIPAMENTO" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_EQUIPAMENTO" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_HORARIO"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_HORARIO SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_HORARIO" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_HORARIO" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_MENSAGEM_EQUIPAMENTO"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_MENSAGEM_EQUIPAMENTO SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_MENSAGEM_EQUIPAMENTO" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_MENSAGEM_EQUIPAMENTO" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_PARAMETRO"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_PARAMETRO SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_PARAMETRO" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_PARAMETRO" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_PEDESTRE"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_PEDESTRE SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_PEDESTRE" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_PEDESTRE" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_PLANO"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_PLANO SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_PLANO" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_PLANO" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_REGRA"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_REGRA SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_REGRA" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_REGRA" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_RESPONSIBLE"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_RESPONSIBLE SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_RESPONSIBLE" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_RESPONSIBLE" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_USUARIO"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_USUARIO SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_USUARIO" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_USUARIO" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+        <addColumn tableName="TB_WEB_PERFIL_PERMISSAO"><column name="REMOVIDO_BIT" type="BIT(1)"/></addColumn>
+        <sql>UPDATE TB_WEB_PERFIL_PERMISSAO SET REMOVIDO_BIT = CASE WHEN REMOVIDO = 'T' THEN 1 WHEN REMOVIDO = 'F' THEN 0 ELSE NULL END</sql>
+        <dropColumn tableName="TB_WEB_PERFIL_PERMISSAO" columnName="REMOVIDO"/>
+        <renameColumn tableName="TB_WEB_PERFIL_PERMISSAO" oldColumnName="REMOVIDO_BIT" newColumnName="REMOVIDO" columnDataType="BIT(1)"/>
+
+        <!-- TB_EMPRESA.STATUS: texto para ordinal. -->
+        <addColumn tableName="TB_EMPRESA"><column name="STATUS_ORDINAL" type="TINYINT"/></addColumn>
+        <sql>UPDATE TB_EMPRESA SET STATUS_ORDINAL = CASE STATUS WHEN 'ATIVO' THEN 0 WHEN 'INATIVO' THEN 1 ELSE NULL END</sql>
+        <dropColumn tableName="TB_EMPRESA" columnName="STATUS"/>
+        <renameColumn tableName="TB_EMPRESA" oldColumnName="STATUS_ORDINAL" newColumnName="STATUS" columnDataType="TINYINT"/>
+
+        <!-- Booleanos tinyint para bit (0/1 são preservados). -->
+        <sql>ALTER TABLE RE_PEDESTRE_REGRA MODIFY BLOQUEADO BIT(1)</sql>
+        <sql>ALTER TABLE TB_ACESSO MODIFY IS_SINCRONIZADO BIT(1)</sql>
+        <sql>ALTER TABLE TB_DEVICE_TOKEN MODIFY ATIVO BIT(1) NOT NULL DEFAULT 1</sql>
+        <sql>ALTER TABLE TB_EMPRESA MODIFY AUTO_ATENDIMENTO BIT(1)</sql>
+        <sql>ALTER TABLE TB_EMPRESA MODIFY PRIM_IMPORT_FUNC_SENIOR_SUCESSO BIT(1)</sql>
+        <sql>ALTER TABLE TB_PEDESTRE MODIFY ACESSO_LIVRE BIT(1)</sql>
+        <sql>ALTER TABLE TB_PEDESTRE MODIFY CADASTRO_FACIAL_OBRIGATORIO BIT(1)</sql>
+        <sql>ALTER TABLE TB_PEDESTRE MODIFY ENVIAR_SMS_AO_PASSAR_NA_CATRACA BIT(1)</sql>
+        <sql>ALTER TABLE TB_PEDESTRE MODIFY HABILITAR_TECLADO BIT(1)</sql>
+        <sql>ALTER TABLE TB_PEDESTRE MODIFY SEMPRE_LIBERADO BIT(1)</sql>
+        <sql>ALTER TABLE TB_REGRA MODIFY PERMITE_BLOQUEIO BIT(1)</sql>
+        <sql>ALTER TABLE TB_USUARIO MODIFY ACESSA_WEB BIT(1)</sql>
+        <sql>ALTER TABLE TB_USUARIO MODIFY CADASTRO_SIMPLES BIT(1)</sql>
+        <sql>ALTER TABLE TB_USUARIO MODIFY HABILITA_EXPEDIDORA BIT(1)</sql>
+        <sql>ALTER TABLE TB_USUARIO MODIFY USUARIO_MASTER BIT(1)</sql>
+        <sql>ALTER TABLE TB_WEB_PERFIL_PERMISSAO MODIFY HABILITADO BIT(1) NOT NULL</sql>
+
+        <!-- Datas date para datetime(6). -->
+        <modifyDataType tableName="RE_PEDESTRE_EQUIPAMENTO" columnName="VALIDADE" newDataType="DATETIME(6)"/>
+        <modifyDataType tableName="RE_PEDESTRE_REGRA" columnName="DATA_FIM_PERIODO" newDataType="DATETIME(6)"/>
+        <modifyDataType tableName="RE_PEDESTRE_REGRA" columnName="DATA_INICIO_ESCALA_3_3" newDataType="DATETIME(6)"/>
+        <modifyDataType tableName="RE_PEDESTRE_REGRA" columnName="DATA_INICIO_PERIODO" newDataType="DATETIME(6)"/>
+        <modifyDataType tableName="RE_PEDESTRE_REGRA" columnName="VALIDADE" newDataType="DATETIME(6)"/>
+        <modifyDataType tableName="TB_DOCUMENTO" columnName="VALIDADE" newDataType="DATETIME(6)"/>
+        <modifyDataType tableName="TB_MENSAGEM_EQUIPAMENTO" columnName="VALIDADE" newDataType="DATETIME(6)"/>
+        <modifyDataType tableName="TB_PEDESTRE" columnName="DATA_NASCIMENTO" newDataType="DATETIME(6)"/>
+        <modifyDataType tableName="TB_RESPONSIBLE" columnName="DATA_NASCIMENTO" newDataType="DATETIME(6)"/>
+
+        <modifyDataType tableName="TB_PEDESTRE" columnName="AGENDAMENTO_LIBERADO" newDataType="INT"/>
+        <modifyDataType tableName="TB_PLANO" columnName="VALOR" newDataType="FLOAT"/>
+        <modifyDataType tableName="TB_BIOMETRIA" columnName="TEMPLATE" newDataType="MEDIUMBLOB"/>
+        <modifyDataType tableName="TB_BIOMETRIA" columnName="SAMPLE" newDataType="MEDIUMBLOB"/>
+    </changeSet>
+</databaseChangeLog>

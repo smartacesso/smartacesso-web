@@ -45,6 +45,14 @@ public class JwtService {
     }
 
     public String generateStationToken(Long userId, Long clienteId, String perfil) {
+        return generateStationToken(userId, clienteId, null, perfil);
+    }
+
+    /**
+     * Mesmos claims do JwtUtil do legado (sub, typ=station, clienteId, estacaoId, perfil), para que
+     * um token emitido por um lado seja aceito pelo outro com o mesmo jwt.secret.
+     */
+    public String generateStationToken(Long userId, Long clienteId, Long estacaoId, String perfil) {
         Instant now = Instant.now();
         Instant exp = now.plus(STATION_TOKEN_EXPIRATION);
         var builder = Jwts.builder()
@@ -53,6 +61,9 @@ public class JwtService {
                 .claim("clienteId", clienteId)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(exp));
+        if (estacaoId != null) {
+            builder.claim("estacaoId", estacaoId);
+        }
         if (perfil != null) {
             builder.claim("perfil", perfil);
         }

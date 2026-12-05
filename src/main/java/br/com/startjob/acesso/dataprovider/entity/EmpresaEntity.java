@@ -12,15 +12,12 @@ import java.util.List;
 
 @Getter
 @Setter
-@TableGenerator(name = "empresaIdGenerator", table = "TB_ID_GENERATOR",
-        pkColumnName = "GEN_NAME", valueColumnName = "GEN_VALUE", pkColumnValue = "TB_EMPRESA",
-        allocationSize = 50, initialValue = 0)
 @Entity
 @Table(name = "TB_EMPRESA")
 public class EmpresaEntity extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.TABLE, generator = "empresaIdGenerator")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ID_EMPRESA", nullable = false)
     private Long id;
 
@@ -39,7 +36,7 @@ public class EmpresaEntity extends BaseEntity {
     @Column(name = "CELULAR", length = 20)
     private String celular;
 
-    @Enumerated(EnumType.STRING)
+    @Enumerated(EnumType.ORDINAL) // tinyint no legado: 0 = ATIVO, 1 = INATIVO. Não reordenar o enum.
     @Column(name = "STATUS", length = 10)
     private Status status;
 
@@ -64,17 +61,17 @@ public class EmpresaEntity extends BaseEntity {
     private EnderecoEntity endereco;
 
     @BatchSize(size = 50)
-    @SQLRestriction("removido = 'F' or removido is null")
+    @SQLRestriction("removido = 0 or removido is null")
     @OneToMany(mappedBy = "empresa", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<DepartamentoEntity> departamentos = new ArrayList<>();
 
     @BatchSize(size = 50)
-    @SQLRestriction("removido = 'F' or removido is null")
+    @SQLRestriction("removido = 0 or removido is null")
     @OneToMany(mappedBy = "empresa", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<CentroCustoEntity> centros = new ArrayList<>();
 
     @BatchSize(size = 50)
-    @SQLRestriction("removido = 'F' or removido is null")
+    @SQLRestriction("removido = 0 or removido is null")
     @OneToMany(mappedBy = "empresa", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<CargoEntity> cargos = new ArrayList<>();
 }

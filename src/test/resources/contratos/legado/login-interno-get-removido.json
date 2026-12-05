@@ -1,0 +1,6 @@
+{
+  "origem": "LoginApiService.loginInternoGetRemovido (smart-acesso-web 875ad01)",
+  "requisicao": { "metodo": "GET", "caminho": "/restful-services/login/interno?unidadeName=contrato&loginName=admin&passwd=abc" },
+  "status": 405,
+  "corpo": { "status": "Method Not Allowed", "message": "Use POST /login/do.", "object": null }
+}

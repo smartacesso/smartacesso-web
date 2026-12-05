@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        TB_ESTACAO_SAUDE, como o EstacaoSaudeEntity do legado (último batimento de cada estação).
+
+        No banco do legado a tabela já existe (hbm2ddl=update) e o changeset é registrado (MARK_RAN).
+        Só é criada em banco deste projeto, ou em banco de um legado anterior à saúde das estações:
+        nesse caso a tabela fica vazia e o legado, quando atualizado, encontra as mesmas colunas.
+    -->
+
+    <changeSet id="016-tb-estacao-saude" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="TB_ESTACAO_SAUDE"/>
+            </not>
+        </preConditions>
+        <createTable tableName="TB_ESTACAO_SAUDE">
+            <column name="ID_ESTACAO_SAUDE" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="REMOVIDO" type="BIT(1)"/>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+            <column name="ID_ESTACAO" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="NOME_ESTACAO" type="VARCHAR(120)"/>
+            <column name="DATA_BATIMENTO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CORE_ONLINE" type="BIT(1)"/>
+            <column name="TOPDATA_ONLINE" type="BIT(1)"/>
+            <column name="CATRACAS" type="VARCHAR(2000)"/>
+            <column name="SYNC_PEDESTRE_EPOCH" type="BIGINT"/>
+            <column name="SYNC_LOG_EPOCH" type="BIGINT"/>
+            <column name="SYNC_INTERVALO_MIN" type="INT"/>
+            <column name="ULTIMO_EVENTO_HIK_EPOCH" type="BIGINT"/>
+            <column name="QTD_NAO_GIROU" type="INT"/>
+            <column name="CRITICO" type="BIT(1)"/>
+            <column name="ALERTA_ENVIADO" type="BIT(1)"/>
+            <column name="VERSAO_CORE" type="VARCHAR(40)"/>
+            <column name="DESVIO_RELOGIO_SEG" type="BIGINT"/>
+            <column name="PEND_CADASTROS" type="BIGINT"/>
+            <column name="PEND_ACESSOS" type="BIGINT"/>
+            <column name="PEND_CONSUMO_CREDITO" type="BIGINT"/>
+            <column name="SEM_UNIQUE_ID" type="BIGINT"/>
+            <column name="TEMPO_REAL_CONECTADO" type="BIT(1)"/>
+            <column name="MOTIVO_CRITICO" type="VARCHAR(500)"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="TB_ESTACAO_SAUDE" baseColumnNames="ID_CLIENTE"
+                                 constraintName="FK_ESTACAO_SAUDE_CLIENTE"
+                                 referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+        <createIndex tableName="TB_ESTACAO_SAUDE" indexName="UK_SAUDE_ESTACAO" unique="true">
+            <column name="ID_CLIENTE"/>
+            <column name="ID_ESTACAO"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>

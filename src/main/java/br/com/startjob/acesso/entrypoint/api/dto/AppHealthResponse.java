@@ -5,6 +5,7 @@ import lombok.Builder;
 @Builder
 public record AppHealthResponse(
         String status,
+        String service,
         boolean jwtConfigured,
         boolean firebasePathConfigured,
         boolean firebaseFileExists,

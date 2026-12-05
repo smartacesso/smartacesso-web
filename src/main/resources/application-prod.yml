@@ -22,7 +22,7 @@ smartacesso:
   security:
     jwt:
       secret: ${JWT_SECRET}
-    desktop-api-mode: COMPAT
+    desktop-api-mode: REQUIRED
     password-upgrade-on-login: false
 
 logging:
@@ -30,3 +30,10 @@ logging:
     root: INFO
     br.com.startjob.acesso: INFO
     org.springframework.security: WARN
+
+# Documentação da API só fora de produção (o Swagger do legado também não é público).
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

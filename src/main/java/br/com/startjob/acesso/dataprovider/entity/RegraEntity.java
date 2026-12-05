@@ -17,15 +17,12 @@ import java.util.List;
 
 @Getter
 @Setter
-@TableGenerator(name = "regraIdGenerator", table = "TB_ID_GENERATOR",
-        pkColumnName = "GEN_NAME", valueColumnName = "GEN_VALUE", pkColumnValue = "TB_REGRA",
-        allocationSize = 50, initialValue = 0)
 @Entity
 @Table(name = "TB_REGRA")
-public class RegraEntity extends BaseEntity {
+public class RegraEntity extends BaseEntityComUniqueId {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.TABLE, generator = "regraIdGenerator")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ID_REGRA", nullable = false)
     private Long id;
 
@@ -90,7 +87,7 @@ public class RegraEntity extends BaseEntity {
     private ClienteEntity cliente;
 
     @BatchSize(size = 50)
-    @SQLRestriction("removido = 'F' or removido is null")
+    @SQLRestriction("removido = 0 or removido is null")
     @OneToMany(mappedBy = "regra", cascade = CascadeType.ALL, orphanRemoval = false, fetch = FetchType.LAZY)
     private List<HorarioEntity> horarios = new ArrayList<>();
 }

@@ -1,0 +1,9 @@
+{
+  "origem": "AppRequestService.login, senha que não confere (smart-acesso-web 875ad01)",
+  "requisicao": {
+    "metodo": "POST", "caminho": "/restful-services/app/login",
+    "corpo": { "cliente": "contrato", "login": "morador", "senha": "errada" }
+  },
+  "status": 401,
+  "corpo": { "message": "Usuário ou senha inválidos", "code": "INVALID_CREDENTIALS" }
+}

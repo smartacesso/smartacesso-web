@@ -10,8 +10,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
-import jakarta.persistence.TableGenerator;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -33,16 +33,11 @@ public class CorrespondenciaEntity extends BaseEntity {
 
     @Id
     @EqualsAndHashCode.Include
-    @GeneratedValue(strategy = GenerationType.TABLE, generator = "correspondencia_gen")
-    @TableGenerator(
-            name = "correspondencia_gen",
-            table = "TB_ID_GENERATOR",
-            pkColumnName = "GEN_NAME",
-            valueColumnName = "GEN_VALUE",
-            pkColumnValue = "TB_CORRESPONDENCIA",
-            allocationSize = 50
-    )
-    @Column(name = "ID_CORRESPONDENCIA", nullable = false)
+    // Mesmo gerador do legado. No MySQL a sequência é a tabela SEQ_CORRESPONDENCIA (next_val),
+    // compartilhada pelos dois sistemas; allocationSize precisa continuar 1 dos dois lados.
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "SEQ_CORRESPONDENCIA")
+    @SequenceGenerator(name = "SEQ_CORRESPONDENCIA", sequenceName = "SEQ_CORRESPONDENCIA", allocationSize = 1)
+    @Column(name = "id", nullable = false) // nome implícito do legado
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -76,7 +71,7 @@ public class CorrespondenciaEntity extends BaseEntity {
 
     @Lob
     @Basic(fetch = FetchType.LAZY)
-    @Column(name = "FOTO_VOLUME")
+    @Column(name = "FOTO_VOLUME", length = Integer.MAX_VALUE) // longblob; ver 014-blobs-longblob
     private byte[] fotoVolume;
 
     @Column(name = "EXTENSAO_FOTO", length = 10)

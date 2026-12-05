@@ -75,20 +75,29 @@ entrypoint/
 
 Sempre que implementar ou alterar código neste projeto, valide compilando e executando os testes com as seguintes regras:
 
-1. **JDK 25 obrigatório (`JAVA_HOME`)**: O `JAVA_HOME` padrão do terminal Windows pode apontar para uma JRE 8 sem compilador (`javac`). Sempre defina explicitamente `$env:JAVA_HOME="C:\Users\danie\.jdks\openjdk-25"` na mesma linha de comando antes de invocar o Maven Wrapper.
-2. **Usar `mvnw.cmd`**: Utilize o Maven Wrapper do projeto (`.\refactoring-project\smartacesso-web\mvnw.cmd` a partir da raiz do workspace `SmartPonto`, ou `.\mvnw.cmd` se já estiver dentro de `refactoring-project/smartacesso-web`).
-3. **Executar fora do sandbox (`BypassSandbox: true`)**: No Windows, o Maven precisa acessar `C:\Users\danie\.m2` e `C:\Users\danie\.jdks\openjdk-25` (que ficam fora do diretório do workspace). No sandbox padrão o comando trava ou falha sem acesso ao `.m2`/JDK, portanto execute comandos Maven com `BypassSandbox: true`.
+1. **JDK 25 obrigatório (`JAVA_HOME`)**: O `JAVA_HOME` padrão do terminal Windows pode apontar para uma JRE 8 sem compilador (`javac`). Sempre defina explicitamente o `JAVA_HOME` com a pasta do JDK 25 da máquina (ex.: `$env:JAVA_HOME="$env:USERPROFILE\.jdks\openjdk-25"`) na mesma linha de comando antes de invocar o Maven Wrapper.
+2. **Usar `mvnw.cmd`**: Utilize o Maven Wrapper do projeto (`.\mvnw.cmd` na raiz deste repositório).
+3. **Executar fora do sandbox (`BypassSandbox: true`)**: No Windows, o Maven precisa acessar `%USERPROFILE%\.m2` e a pasta do JDK 25 (que ficam fora do diretório do workspace). No sandbox padrão o comando trava ou falha sem acesso ao `.m2`/JDK, portanto execute comandos Maven com `BypassSandbox: true`.
 4. **Aspas em argumentos `-D` no PowerShell**: No PowerShell, argumentos do Maven contendo vírgulas ou pontos (como `-Dtest=ClasseA,ClasseB`) devem estar entre aspas duplas: `"-Dtest=ClasseATest,ClasseBTest"`.
 
-Exemplo de comando pronto (executado a partir de `c:\Users\danie\Documents\SmartPonto`):
+Exemplo de comando pronto (executado na raiz deste repositório):
 ```powershell
-$env:JAVA_HOME="C:\Users\danie\.jdks\openjdk-25"; .\refactoring-project\smartacesso-web\mvnw.cmd test -f refactoring-project\smartacesso-web\pom.xml "-Dtest=NomeDoTeste"
+$env:JAVA_HOME="$env:USERPROFILE\.jdks\openjdk-25"; .\mvnw.cmd test "-Dtest=NomeDoTeste"
+```
+
+O perfil `test` usa H2. A convivência com o legado só é testada pelo `ConvivenciaLegadoIT`, que exige
+um MySQL com o schema de produção (ver ADR 0003):
+```powershell
+$env:LEGADO_DB_URL="jdbc:mysql://127.0.0.1:3306/legado_estrutura"; $env:LEGADO_DB_USER="root"; .\mvnw.cmd test "-Dtest=ConvivenciaLegadoIT"
 ```
 
 ## Banco de dados e portabilidade
 
 - Usar JPA/Hibernate para abstrair o dialeto SQL; evitar `@Query` nativo sempre que possível — preferir JPQL/Criteria API.
-- Estratégia de geração de ID: usar `GenerationType.TABLE` com `@TableGenerator` quando for necessário suportar bancos sem sequences nativas, como MySQL. Configurar `allocationSize` para reduzir o acesso à tabela geradora. Não presumir que MySQL oferece sequences nativas.
+- Estratégia de geração de ID: `GenerationType.IDENTITY` (AUTO_INCREMENT), igual ao legado, porque os dois sistemas gravam no mesmo MySQL durante a migração. IDENTITY também existe no SQL Server. Não usar `TABLE` nem `@TableGenerator`: geraria IDs repetidos com o legado. Exceção: `TB_CORRESPONDENCIA` usa a sequência `SEQ_CORRESPONDENCIA` do legado (ADR 0003).
+- Schema: o banco do legado é a referência. Nomes e tipos de coluna das entidades seguem o legado (ex.: `REMOVIDO` é bit, `UNIQUE_ID` só em pedestre, regra e horário). Toda mudança vem com changeset Liquibase e precisa passar no `ConvivenciaLegadoIT`.
+- Contrato: endpoint que o legado também tem precisa responder igual (status, campos e valores fixos). Registrar a resposta do legado em `src/test/resources/contratos/legado/` antes de portar; o `ContratoLegadoTest` compara.
+- Efeito na estação: gravação que muda pedestre, regra ou vínculo precisa avisar as estações (`DesktopSyncGateway`) e avançar `DATA_ALTERACAO`, como o legado. Cobrir no `EfeitoNaEstacaoIntegrationTest`.
 - Não usar tipos de dados ou funções específicas do MySQL nas entidades.
 - Migrations em Liquibase (changesets), não SQL nativo direto.
 

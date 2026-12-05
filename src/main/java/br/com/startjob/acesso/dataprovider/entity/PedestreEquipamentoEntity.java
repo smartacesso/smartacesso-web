@@ -1,5 +1,8 @@
 package br.com.startjob.acesso.dataprovider.entity;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -9,7 +12,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.TableGenerator;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -31,15 +33,7 @@ public class PedestreEquipamentoEntity extends BaseEntity {
 
     @Id
     @EqualsAndHashCode.Include
-    @GeneratedValue(strategy = GenerationType.TABLE, generator = "pedestre_equip_gen")
-    @TableGenerator(
-            name = "pedestre_equip_gen",
-            table = "TB_ID_GENERATOR",
-            pkColumnName = "GEN_NAME",
-            valueColumnName = "GEN_VALUE",
-            pkColumnValue = "RE_PEDESTRE_EQUIPAMENTO",
-            allocationSize = 50
-    )
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ID_PEDESTRE_EQUIPAMENTO", nullable = false)
     private Long id;
 
@@ -51,6 +45,8 @@ public class PedestreEquipamentoEntity extends BaseEntity {
     @JoinColumn(name = "ID_PEDESTRE")
     private PedestreEntity pedestre;
 
-    @Column(name = "VALIDADE")
+    // datetime no legado (java.util.Date + TIMESTAMP)
+    @JdbcTypeCode(SqlTypes.TIMESTAMP)
+    @Column(name = "VALIDADE", secondPrecision = 6)
     private LocalDate validade;
 }

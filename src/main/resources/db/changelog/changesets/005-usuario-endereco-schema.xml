@@ -6,6 +6,11 @@
         http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
 
     <changeSet id="005-usuario-endereco-schema" author="codex">
+
+        <!-- Banco do legado: o 001 foi só registrado (MARK_RAN), então este também. -->
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM DATABASECHANGELOG WHERE ID = '001-initial-schema' AND EXECTYPE = 'MARK_RAN'</sqlCheck>
+        </preConditions>
         <addColumn tableName="TB_USUARIO">
             <column name="ID_ENDERECO" type="BIGINT"/>
         </addColumn>

@@ -66,6 +66,7 @@ public final class WebPermissaoMatriz {
                 WebPermissao.DISPOSITIVO_CAMERAS_VER,
                 WebPermissao.DISPOSITIVO_COMANDO_EXECUTAR,
                 WebPermissao.HISTORICO_ACESSO_VER,
+                WebPermissao.RELATORIO_PORTARIA_VER,
                 WebPermissao.PEDESTRE_DADOS_SENSIVEIS_VER);
     }
 
@@ -79,6 +80,7 @@ public final class WebPermissaoMatriz {
                 WebPermissao.DISPOSITIVO_CAMERAS_VER,
                 WebPermissao.DISPOSITIVO_COMANDO_EXECUTAR,
                 WebPermissao.HISTORICO_ACESSO_VER,
+                WebPermissao.RELATORIO_PORTARIA_VER,
                 WebPermissao.PEDESTRE_DADOS_SENSIVEIS_VER);
     }
 
@@ -116,6 +118,8 @@ public final class WebPermissaoMatriz {
                 WebPermissao.RELATORIO_PEDESTRE_VER,
                 WebPermissao.RELATORIO_VISITANTE_VER,
                 WebPermissao.RELATORIO_OCUPACAO_VER,
+                WebPermissao.RELATORIO_PORTARIA_VER,
+                WebPermissao.RELATORIO_SAUDE_VER,
                 WebPermissao.RELATORIO_LIBERACOES_VER,
                 WebPermissao.RELATORIO_PERMANENCIA_VER,
                 WebPermissao.RELATORIO_REFEICAO_VER,

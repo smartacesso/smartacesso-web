@@ -12,15 +12,12 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @NoArgsConstructor
-@TableGenerator(name = "cadastroExternoIdGenerator", table = "TB_ID_GENERATOR",
-        pkColumnName = "GEN_NAME", valueColumnName = "GEN_VALUE", pkColumnValue = "TB_CADASTRO_EXTERNO",
-        allocationSize = 50, initialValue = 0)
 @Entity
 @Table(name = "TB_CADASTRO_EXTERNO")
 public class CadastroExternoEntity extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.TABLE, generator = "cadastroExternoIdGenerator")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ID_CADASTRO_EXTERNO", nullable = false)
     private Long id;
 
@@ -57,19 +54,19 @@ public class CadastroExternoEntity extends BaseEntity {
     @Column(name = "CODIGO_RESULTADO_PROCESSAMENTO")
     private Integer codigoResultadoProcessamento;
 
-    @Column(name = "DESCRICAO_RESULTADO_PROCESSAMENTO", length = 255)
+    @Column(name = "DESCRICAO_RESULTADO_PROCESSAMENTO", length = 10) // varchar(10) no legado
     private String descricaoResultadoProcessamento;
 
     @Lob
-    @Column(name = "PRIMEIRA_FOTO")
+    @Column(name = "PRIMEIRA_FOTO", length = Integer.MAX_VALUE) // longblob; ver 014-blobs-longblob
     private byte[] primeiraFoto;
 
     @Lob
-    @Column(name = "SEGUNDA_FOTO")
+    @Column(name = "SEGUNDA_FOTO", length = Integer.MAX_VALUE) // longblob; ver 014-blobs-longblob
     private byte[] segundaFoto;
 
     @Lob
-    @Column(name = "TERCEIRA_FOTO")
+    @Column(name = "TERCEIRA_FOTO", length = Integer.MAX_VALUE) // longblob; ver 014-blobs-longblob
     private byte[] terceiraFoto;
 
     @Column(name = "IMAGE_WIDTH")

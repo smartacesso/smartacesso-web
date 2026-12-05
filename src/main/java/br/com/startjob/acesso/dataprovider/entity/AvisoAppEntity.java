@@ -12,7 +12,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.TableGenerator;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -36,15 +35,7 @@ public class AvisoAppEntity extends BaseEntity {
 
     @Id
     @EqualsAndHashCode.Include
-    @GeneratedValue(strategy = GenerationType.TABLE, generator = "aviso_app_gen")
-    @TableGenerator(
-            name = "aviso_app_gen",
-            table = "TB_ID_GENERATOR",
-            pkColumnName = "GEN_NAME",
-            valueColumnName = "GEN_VALUE",
-            pkColumnValue = "TB_AVISO_APP",
-            allocationSize = 50
-    )
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ID_AVISO_APP", nullable = false)
     private Long id;
 
@@ -63,6 +54,6 @@ public class AvisoAppEntity extends BaseEntity {
 
     @Lob
     @Basic(fetch = FetchType.LAZY)
-    @Column(name = "IMAGEM")
+    @Column(name = "IMAGEM", length = Integer.MAX_VALUE) // longblob; ver 014-blobs-longblob
     private byte[] imagem;
 }
