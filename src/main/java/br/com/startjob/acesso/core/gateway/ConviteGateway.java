@@ -1,0 +1,27 @@
+package br.com.startjob.acesso.core.gateway;
+
+import br.com.startjob.acesso.core.domain.convite.Convite;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+public interface ConviteGateway {
+
+    /** Visitantes do cliente com fim do agendamento a partir de {@code agora}, do que vence antes. */
+    List<Convite> vigentes(Long idCliente, LocalDateTime agora);
+
+    boolean empresaDoCliente(Long idEmpresa, Long idCliente);
+
+    /**
+     * Grava o visitante, o vínculo com a regra "Convite de visitante" (criada se faltar) e o acesso:
+     * QR estático no modo QR, ou o cadastro externo do link facial no modo FACE.
+     *
+     * @param urlPublica base da página pública do legado, terminada em "/"
+     * @param validadeLink fim da validade do link facial, em epoch ms
+     */
+    Convite criar(Long idCliente, Long idEmpresa, String nome, String documento, LocalDateTime inicio,
+                  LocalDateTime fim, boolean liberadoAgora, boolean facial, String urlPublica, long validadeLink);
+
+    /** Dias de validade do link facial do cliente, quando configurado. */
+    Integer diasValidadeLinkFacial(Long idCliente);
+}

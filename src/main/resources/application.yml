@@ -62,6 +62,9 @@ smartacesso:
     login-events: true
   totem:
     approval-base-url: ${TOTEM_APPROVAL_BASE_URL:http://localhost:5173}
+  legado:
+    # Página pública do legado para o pré-cadastro facial do convite (ex.: https://host/sistema/).
+    url-publica: ${LEGADO_URL_PUBLICA:http://localhost:8081/}
   websocket:
     # STRICT (padrão seguro): exige JWT (station/usuário) ou token desktop legado pertencente ao clienteId.
     # COMPAT: permite handshake sem token somente em transição controlada de clientes Swing antigos.

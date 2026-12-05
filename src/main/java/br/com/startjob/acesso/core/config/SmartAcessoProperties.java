@@ -15,6 +15,7 @@ public class SmartAcessoProperties {
     private Audit audit = new Audit();
     private Bootstrap bootstrap = new Bootstrap();
     private Totem totem = new Totem();
+    private Legado legado = new Legado();
     private WebSocket websocket = new WebSocket();
     private Firebase firebase = new Firebase();
     private AgendamentoLiberacao agendamentoLiberacao = new AgendamentoLiberacao();
@@ -65,6 +66,16 @@ public class SmartAcessoProperties {
         private String appLogin;
         private String appPassword;
         private String appNome;
+    }
+
+    @Getter
+    @Setter
+    public static class Legado {
+        /**
+         * Endereço público do sistema anterior, terminado em "/" (ex.: https://host/sistema/). Os links de
+         * pré-cadastro facial ainda abrem a página pública do legado (cadastroFacialPorLink.xhtml).
+         */
+        private String urlPublica = "http://localhost:8081/";
     }
 
     @Getter
