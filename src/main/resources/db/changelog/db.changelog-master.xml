@@ -41,5 +41,7 @@
              relativeToChangelogFile="true"/>
     <include file="changesets/018-local.xml"
              relativeToChangelogFile="true"/>
+    <include file="changesets/019-estacao.xml"
+             relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

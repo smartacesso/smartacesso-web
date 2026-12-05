@@ -1,0 +1,25 @@
+package br.com.startjob.acesso.core.gateway;
+
+import br.com.startjob.acesso.core.domain.estacao.EstacaoCadastro;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface EstacaoCadastroGateway {
+
+    List<EstacaoCadastro> listar(Long idCliente, String busca);
+
+    Optional<EstacaoCadastro> buscar(Long idCliente, Long id);
+
+    /** Outra estação ativa do cliente ou usuário web do cliente com o mesmo login. */
+    boolean loginEmUso(Long idCliente, String login, Long excetoId);
+
+    /**
+     * Cria ou altera. {@code senhaCifrada} e {@code senhaHikivision} nulas mantêm as atuais.
+     * {@code principalDaUnidade} grava ou limpa TB_CLIENTE.ID_ESTACAO_PRINCIPAL.
+     */
+    EstacaoCadastro salvar(Long idCliente, EstacaoCadastro dados, String senhaCifrada, String senhaHikivision);
+
+    /** Exclusão lógica; deixa de ser a principal se era. */
+    void excluir(Long idCliente, Long id);
+}

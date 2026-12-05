@@ -57,4 +57,8 @@ public class ClienteEntity extends BaseEntity {
     @JsonIgnore
     @OneToMany(mappedBy = "cliente", fetch = FetchType.LAZY)
     private List<PlanoEntity> planos = new ArrayList<>();
+
+    /** Estação que controla as catracas da unidade (legado: definirEstacaoPrincipal). */
+    @Column(name = "ID_ESTACAO_PRINCIPAL")
+    private Long idEstacaoPrincipal;
 }

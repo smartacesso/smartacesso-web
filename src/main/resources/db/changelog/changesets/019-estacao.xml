@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        TB_CONFIGURACAO_DESKTOP, TB_ESTACAO e TB_CLIENTE.ID_ESTACAO_PRINCIPAL, como o legado
+        (ConfiguracoesDesktopEntity, EstacaoEntity e ClienteEntity). Em banco do legado que já tem cada
+        um, o changeset é registrado (MARK_RAN). Legado anterior às configurações do desktop ganha a
+        tabela vazia com as mesmas colunas; o hbm2ddl do legado a encontra pronta.
+    -->
+
+    <changeSet id="019-tb-configuracao-desktop" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="TB_CONFIGURACAO_DESKTOP"/>
+            </not>
+        </preConditions>
+        <createTable tableName="TB_CONFIGURACAO_DESKTOP">
+            <column name="ID_CONFIGURACAO_DESKTOP" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="REMOVIDO" type="BIT(1)"/>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+            <column name="DEVICES" type="LONGTEXT"/>
+            <column name="PREFERENCES" type="LONGTEXT"/>
+            <column name="PRINCIPAL_MODE" type="LONGTEXT"/>
+            <column name="TOPDATA_URL" type="LONGTEXT"/>
+            <column name="HIKIVISION_BASE_URL" type="LONGTEXT"/>
+            <column name="HIKIVISION_USERNAME" type="LONGTEXT"/>
+            <column name="HIKIVISION_PASSWORD" type="LONGTEXT"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="TB_CONFIGURACAO_DESKTOP" baseColumnNames="ID_CLIENTE"
+                                 constraintName="FK_CONFIG_DESKTOP_CLIENTE"
+                                 referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+    </changeSet>
+
+    <changeSet id="019-tb-estacao" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="TB_ESTACAO"/>
+            </not>
+        </preConditions>
+        <createTable tableName="TB_ESTACAO">
+            <column name="ID_ESTACAO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="REMOVIDO" type="BIT(1)"/>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="LOGIN" type="VARCHAR(100)"/>
+            <column name="NOME" type="VARCHAR(255)"/>
+            <column name="SENHA" type="VARCHAR(255)"/>
+            <column name="STATUS" type="VARCHAR(100)"/>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+            <column name="ID_CONFIGURACAO_DESKTOP" type="BIGINT"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="TB_ESTACAO" baseColumnNames="ID_CLIENTE"
+                                 constraintName="FK_ESTACAO_CLIENTE"
+                                 referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+    </changeSet>
+
+    <changeSet id="019-cliente-estacao-principal" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="TB_CLIENTE" columnName="ID_ESTACAO_PRINCIPAL"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="TB_CLIENTE">
+            <column name="ID_ESTACAO_PRINCIPAL" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>
