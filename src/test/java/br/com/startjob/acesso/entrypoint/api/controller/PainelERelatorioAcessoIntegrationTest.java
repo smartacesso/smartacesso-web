@@ -7,6 +7,7 @@ import br.com.startjob.acesso.dataprovider.entity.AcessoEntity;
 import br.com.startjob.acesso.dataprovider.entity.ClienteEntity;
 import br.com.startjob.acesso.dataprovider.entity.EmpresaEntity;
 import br.com.startjob.acesso.dataprovider.entity.EstacaoSaudeEntity;
+import br.com.startjob.acesso.dataprovider.entity.HistoricoCotaEntity;
 import br.com.startjob.acesso.dataprovider.entity.PedestreEntity;
 import br.com.startjob.acesso.dataprovider.entity.SolicitacaoLiberacaoEntity;
 import br.com.startjob.acesso.dataprovider.entity.UsuarioEntity;
@@ -484,6 +485,39 @@ class PainelERelatorioAcessoIntegrationTest {
                 .andExpect(jsonPath("$.acessos.ultimos[0].tipo").value("INDEFINIDO"));
 
         mockMvc.perform(get("/api/v1/pedestres/" + ana + "/ficha").header("Authorization", "Bearer " + tokenSemRelatorio))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Permanência do mês: pares entrada e saída, entrada aberta até agora, cota em horas e saldo")
+    void permanencia() throws Exception {
+        PedestreEntity ana = em.createQuery("select p from PedestreEntity p where p.nome = 'Ana Pedestre'",
+                PedestreEntity.class).getSingleResult();
+        HistoricoCotaEntity cota = new HistoricoCotaEntity();
+        cota.setPedestre(ana);
+        cota.setCliente(cliente);
+        cota.setMes(2); // março, mês de 0 a 11 como o legado grava
+        cota.setAno(2026);
+        cota.setCotaMensal(10L);
+        em.persist(cota);
+        em.flush();
+
+        // 04/03 08:00-17:00 (540) + 11/03 08:10-12:00 (230) + 13:00 aberta até 15:30 (150)
+        mockMvc.perform(get("/api/v1/relatorios/permanencia").param("mes", "2026-03")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pessoas", hasSize(1)))
+                .andExpect(jsonPath("$.pessoas[0].nome").value("Ana Pedestre"))
+                .andExpect(jsonPath("$.pessoas[0].minutos").value(920))
+                .andExpect(jsonPath("$.pessoas[0].semSaida").value(1))
+                .andExpect(jsonPath("$.pessoas[0].cotaMinutos").value(600))
+                .andExpect(jsonPath("$.pessoas[0].saldoMinutos").value(-320))
+                .andExpect(jsonPath("$.ate").value("2026-03-11T15:30:00"));
+
+        mockMvc.perform(get("/api/v1/relatorios/permanencia").param("mes", "2026-04")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/relatorios/permanencia").header("Authorization", "Bearer " + tokenSemRelatorio))
                 .andExpect(status().isBadRequest());
     }
 
