@@ -36,6 +36,13 @@ legado e, se subisse, geraria IDs repetidos.
    (ex.: `-Duser.timezone=America/Sao_Paulo`). Com UTC forçado, um acesso das 08:00 gravado pelo
    legado era lido como 05:00, e a `DATA_ALTERACAO` gravada aqui ficava 3 horas à frente, que é o
    cursor do sincronismo das estações.
+9. **Senhas no formato do legado.** O legado grava senha nova em PBKDF2
+   (`PBKDF2$120000$sal$hash`, `EncryptionUtils.hashPassword`) e aceita também o SHA-256 antigo.
+   Este backend grava no mesmo PBKDF2 e verifica PBKDF2, SHA-256 e BCrypt (gravado por versões
+   anteriores daqui). Antes ele gravava BCrypt e não lia PBKDF2: quem trocava a senha num sistema
+   não entrava pelo outro. O Core da estação só confere SHA-256 localmente; para os outros formatos
+   ele pergunta à web, como já faz com o legado. `PasswordHasherTest` usa um hash gerado pela classe
+   do legado.
 
 ## Como verificar
 
