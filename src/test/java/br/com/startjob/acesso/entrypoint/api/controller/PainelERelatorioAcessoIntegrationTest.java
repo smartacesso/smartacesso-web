@@ -489,6 +489,39 @@ class PainelERelatorioAcessoIntegrationTest {
     }
 
     @Test
+    @DisplayName("Refeições: faixas da empresa, só entradas liberadas, fora do horário à parte, empresa obrigatória")
+    void refeicoes() throws Exception {
+        EmpresaEntity alvo = new EmpresaEntity();
+        alvo.setNome("ALVO Construções");
+        alvo.setStatus(Status.ATIVO);
+        alvo.setCliente(cliente);
+        em.persist(alvo);
+        PedestreEntity operario = pessoa("Operário", TipoPedestre.PEDESTRE, cliente, alvo);
+        acesso(operario, "06:35", "ENTRADA", "ATIVO", "Refeitório", null);
+        acesso(operario, "12:10", "ENTRADA", "ATIVO", "Refeitório", null);
+        acesso(operario, "12:40", "SAIDA", "ATIVO", "Refeitório", null);
+        acesso(operario, "12:50", "ENTRADA", "INATIVO", "Refeitório", "Fora do horário");
+        acesso(operario, "09:00", "ENTRADA", "ATIVO", "Refeitório", null);
+        em.flush();
+
+        mockMvc.perform(get("/api/v1/relatorios/refeicoes").param("de", "2026-03-11").param("ate", "2026-03-11")
+                        .param("empresaId", String.valueOf(alvo.getId()))
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tabela").value("ALVO"))
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.foraDoHorario").value(1))
+                .andExpect(jsonPath("$.porRefeicao[0].refeicao").value("Café da Manhã"))
+                .andExpect(jsonPath("$.porRefeicao[0].quantidade").value(1))
+                .andExpect(jsonPath("$.porRefeicao[1].quantidade").value(1))
+                .andExpect(jsonPath("$.porDia[0].quantidade").value(2));
+
+        mockMvc.perform(get("/api/v1/relatorios/refeicoes").param("de", "2026-03-11").param("ate", "2026-03-11")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     @DisplayName("Permanência do mês: pares entrada e saída, entrada aberta até agora, cota em horas e saldo")
     void permanencia() throws Exception {
         PedestreEntity ana = em.createQuery("select p from PedestreEntity p where p.nome = 'Ana Pedestre'",
