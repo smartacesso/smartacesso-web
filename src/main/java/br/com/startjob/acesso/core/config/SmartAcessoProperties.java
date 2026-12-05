@@ -17,6 +17,7 @@ public class SmartAcessoProperties {
     private Totem totem = new Totem();
     private WebSocket websocket = new WebSocket();
     private Firebase firebase = new Firebase();
+    private AgendamentoLiberacao agendamentoLiberacao = new AgendamentoLiberacao();
 
     @Getter
     @Setter
@@ -107,5 +108,12 @@ public class SmartAcessoProperties {
          * ou system property firebase.service.account.path (mesma convenção do legado).
          */
         private String serviceAccountPath;
+    }
+
+    @Getter
+    @Setter
+    public static class AgendamentoLiberacao {
+        private boolean enabled = true;
+        private long fixedDelayMs = 60_000L;
     }
 }

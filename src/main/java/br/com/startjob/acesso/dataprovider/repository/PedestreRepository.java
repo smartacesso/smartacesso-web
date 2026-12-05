@@ -1,5 +1,6 @@
 package br.com.startjob.acesso.dataprovider.repository;
 
+import br.com.startjob.acesso.core.domain.alteracaoemmassa.AgendamentoLiberacaoPendente;
 import br.com.startjob.acesso.core.domain.pedestre.PedestreResumo;
 import br.com.startjob.acesso.core.enumeration.Status;
 import br.com.startjob.acesso.core.enumeration.TipoPedestre;
@@ -7,9 +8,11 @@ import br.com.startjob.acesso.dataprovider.entity.PedestreEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -245,4 +248,175 @@ public interface PedestreRepository extends JpaRepository<PedestreEntity, Long> 
               and (p.removido = false or p.removido is null)
             """)
     List<Long> findIdsNotificaveisAppByCliente(@Param("idCliente") Long idCliente);
+
+    @Query("""
+            select p.id from PedestreEntity p
+            where p.cliente.id = :idCliente
+              and p.tipo = br.com.startjob.acesso.core.enumeration.TipoPedestre.PEDESTRE
+              and (p.removido = false or p.removido is null)
+              and p.id in :ids
+            order by p.id asc
+            """)
+    List<Long> findIdsPedestresElegiveisAlteracaoEmMassa(
+            @Param("idCliente") Long idCliente,
+            @Param("ids") List<Long> ids
+    );
+
+    @Query("""
+            select p.id
+            from PedestreEntity p
+            left join p.empresa e
+            left join p.departamento d
+            left join p.centroCusto cc
+            left join p.cargo cg
+            where p.cliente.id = :idCliente
+              and p.tipo = br.com.startjob.acesso.core.enumeration.TipoPedestre.PEDESTRE
+              and (p.removido = false or p.removido is null)
+              and (:matricula is null or lower(p.matricula) like lower(concat('%', :matricula, '%')))
+              and (:codigoCartaoAcesso is null or lower(p.codigoCartaoAcesso) like lower(concat('%', :codigoCartaoAcesso, '%')))
+              and (:nome is null or lower(p.nome) like lower(concat('%', :nome, '%')))
+              and (:contato is null
+                   or lower(p.telefone) like lower(concat('%', :contato, '%'))
+                   or lower(p.celular) like lower(concat('%', :contato, '%')))
+              and (:cpf is null or p.cpf like concat('%', :cpf, '%'))
+              and (:rg is null or lower(p.rg) like lower(concat('%', :rg, '%')))
+              and (:idEmpresa is null or e.id = :idEmpresa)
+              and (:idDepartamento is null or d.id = :idDepartamento)
+              and (:idCentroCusto is null or cc.id = :idCentroCusto)
+              and (:idCargo is null or cg.id = :idCargo)
+              and (:uuidLocal is null or p.uuidLocal = :uuidLocal)
+              and (:status is null or p.status = :status)
+              and (:possuiFoto is null
+                   or (:possuiFoto = true and p.foto is not null)
+                   or (:possuiFoto = false and p.foto is null))
+            order by p.id asc
+            """)
+    List<Long> findIdsPedestresParaAlteracaoEmMassaPorFiltro(
+            @Param("idCliente") Long idCliente,
+            @Param("matricula") String matricula,
+            @Param("codigoCartaoAcesso") String codigoCartaoAcesso,
+            @Param("nome") String nome,
+            @Param("contato") String contato,
+            @Param("cpf") String cpf,
+            @Param("rg") String rg,
+            @Param("idEmpresa") Long idEmpresa,
+            @Param("idDepartamento") Long idDepartamento,
+            @Param("idCentroCusto") Long idCentroCusto,
+            @Param("idCargo") Long idCargo,
+            @Param("uuidLocal") String uuidLocal,
+            @Param("status") Status status,
+            @Param("possuiFoto") Boolean possuiFoto
+    );
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update PedestreEntity p
+            set p.dataInicioPeriodoAgendamento = :dataInicio,
+                p.dataFimPeriodoAgendamento = :dataFim,
+                p.justificativa = :justificativa,
+                p.observacoes = :observacoes,
+                p.sempreLiberado = true,
+                p.agendamentoLiberado = true,
+                p.dataAlteracao = :agora,
+                p.versao = coalesce(p.versao, 0) + 1
+            where p.cliente.id = :idCliente
+              and p.tipo = br.com.startjob.acesso.core.enumeration.TipoPedestre.PEDESTRE
+              and (p.removido = false or p.removido is null)
+              and p.id in :ids
+            """)
+    int aplicarAgendamentoComLiberacaoEmLote(
+            @Param("idCliente") Long idCliente,
+            @Param("ids") List<Long> ids,
+            @Param("dataInicio") LocalDateTime dataInicio,
+            @Param("dataFim") LocalDateTime dataFim,
+            @Param("justificativa") String justificativa,
+            @Param("observacoes") String observacoes,
+            @Param("agora") LocalDateTime agora
+    );
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update PedestreEntity p
+            set p.dataInicioPeriodoAgendamento = :dataInicio,
+                p.dataFimPeriodoAgendamento = :dataFim,
+                p.justificativa = :justificativa,
+                p.observacoes = :observacoes,
+                p.agendamentoLiberado = false,
+                p.dataAlteracao = :agora,
+                p.versao = coalesce(p.versao, 0) + 1
+            where p.cliente.id = :idCliente
+              and p.tipo = br.com.startjob.acesso.core.enumeration.TipoPedestre.PEDESTRE
+              and (p.removido = false or p.removido is null)
+              and p.id in :ids
+            """)
+    int aplicarAgendamentoFuturoEmLote(
+            @Param("idCliente") Long idCliente,
+            @Param("ids") List<Long> ids,
+            @Param("dataInicio") LocalDateTime dataInicio,
+            @Param("dataFim") LocalDateTime dataFim,
+            @Param("justificativa") String justificativa,
+            @Param("observacoes") String observacoes,
+            @Param("agora") LocalDateTime agora
+    );
+
+    @Query("""
+            select new br.com.startjob.acesso.core.domain.alteracaoemmassa.AgendamentoLiberacaoPendente(
+                p.id,
+                p.cliente.id,
+                p.dataInicioPeriodoAgendamento,
+                p.dataFimPeriodoAgendamento,
+                p.agendamentoLiberado,
+                p.justificativa
+            )
+            from PedestreEntity p
+            where (p.removido = false or p.removido is null)
+              and p.tipo = br.com.startjob.acesso.core.enumeration.TipoPedestre.PEDESTRE
+              and p.dataInicioPeriodoAgendamento is not null
+              and p.dataFimPeriodoAgendamento is not null
+              and p.dataInicioPeriodoAgendamento <= :agora
+              and p.id > :lastId
+            order by p.id asc
+            """)
+    List<AgendamentoLiberacaoPendente> buscarAgendamentosProntosAfterId(
+            @Param("lastId") Long lastId,
+            @Param("agora") LocalDateTime agora,
+            Pageable pageable
+    );
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update PedestreEntity p
+            set p.sempreLiberado = true,
+                p.agendamentoLiberado = true,
+                p.observacoes = :observacoes,
+                p.dataAlteracao = :agora,
+                p.versao = coalesce(p.versao, 0) + 1
+            where p.id = :idPedestre
+              and (p.removido = false or p.removido is null)
+            """)
+    int ativarAgendamento(
+            @Param("idPedestre") Long idPedestre,
+            @Param("observacoes") String observacoes,
+            @Param("agora") LocalDateTime agora
+    );
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update PedestreEntity p
+            set p.sempreLiberado = false,
+                p.dataInicioPeriodoAgendamento = null,
+                p.dataFimPeriodoAgendamento = null,
+                p.agendamentoLiberado = null,
+                p.justificativa = '',
+                p.observacoes = :observacoes,
+                p.dataAlteracao = :agora,
+                p.versao = coalesce(p.versao, 0) + 1
+            where p.id in :ids
+              and (p.removido = false or p.removido is null)
+            """)
+    int expirarAgendamentosEmLote(
+            @Param("ids") List<Long> ids,
+            @Param("observacoes") String observacoes,
+            @Param("agora") LocalDateTime agora
+    );
 }

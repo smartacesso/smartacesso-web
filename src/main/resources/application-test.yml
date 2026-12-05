@@ -27,6 +27,8 @@ smartacesso:
     facial-retry-base-delay-ms: 20
     facial-totem-retry-base-delay-ms: 20
     facial-fallback-retry-base-delay-ms: 20
+  agendamento-liberacao:
+    enabled: false
 
 logging:
   level:
