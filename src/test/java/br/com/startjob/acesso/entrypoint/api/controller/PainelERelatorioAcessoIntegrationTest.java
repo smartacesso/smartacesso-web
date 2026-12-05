@@ -8,6 +8,7 @@ import br.com.startjob.acesso.dataprovider.entity.ClienteEntity;
 import br.com.startjob.acesso.dataprovider.entity.EmpresaEntity;
 import br.com.startjob.acesso.dataprovider.entity.EstacaoSaudeEntity;
 import br.com.startjob.acesso.dataprovider.entity.PedestreEntity;
+import br.com.startjob.acesso.dataprovider.entity.SolicitacaoLiberacaoEntity;
 import br.com.startjob.acesso.dataprovider.entity.UsuarioEntity;
 import br.com.startjob.acesso.entrypoint.api.security.jwt.JwtService;
 import jakarta.persistence.EntityManager;
@@ -387,6 +388,76 @@ class PainelERelatorioAcessoIntegrationTest {
         mockMvc.perform(get("/api/v1/relatorios/negacoes").param("de", "2026-03-11").param("ate", "2026-03-11")
                         .header("Authorization", "Bearer " + tokenSemRelatorio))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Liberações: manuais do operador e pedidos de exceção com quem decidiu e em quanto tempo")
+    void liberacoes() throws Exception {
+        PedestreEntity ana = em.createQuery("select p from PedestreEntity p where p.nome = 'Ana Pedestre'",
+                PedestreEntity.class).getSingleResult();
+        PedestreEntity vitor = em.createQuery("select p from PedestreEntity p where p.nome = 'Vitor Visitante'",
+                PedestreEntity.class).getSingleResult();
+        acesso(null, "12:30", "ENTRADA", "ATIVO", "Catraca 1", "Mudança");
+        em.persist(novo(null, LocalDateTime.of(2026, 3, 10, 9, 0), "ENTRADA", "ATIVO", "Catraca 1", "Entregador"));
+        EstacaoSaudeEntity norte = batimento(cliente, 1L, "Portaria Norte", AGORA, 0L);
+        em.persist(norte);
+        em.persist(pedido(ana, null, "09:00", "09:12", "APROVADA", vitor));
+        em.persist(pedido(ana, null, "10:00", "10:30", "RECUSADA", vitor));
+        em.persist(pedido(null, "777", "14:00", null, "PENDENTE", null));
+        em.flush();
+
+        mockMvc.perform(get("/api/v1/relatorios/liberacoes").param("de", "2026-03-11").param("ate", "2026-03-11")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.agrupamento").value("HORA"))
+                .andExpect(jsonPath("$.manuais").value(2))
+                .andExpect(jsonPath("$.manuaisPeriodoAnterior").value(1))
+                .andExpect(jsonPath("$.liberados").value(7))
+                .andExpect(jsonPath("$.pontos[11].liberados").value(1))
+                .andExpect(jsonPath("$.pontos[12].liberados").value(1))
+                .andExpect(jsonPath("$.motivos", hasSize(2)))
+                .andExpect(jsonPath("$.porEquipamento", hasSize(2)))
+                .andExpect(jsonPath("$.pedidosTotal").value(3))
+                .andExpect(jsonPath("$.aprovados").value(1))
+                .andExpect(jsonPath("$.recusados").value(1))
+                .andExpect(jsonPath("$.pendentes").value(1))
+                .andExpect(jsonPath("$.minutosMedioDecisao").value(21))
+                .andExpect(jsonPath("$.pedidos[0].status").value("PENDENTE"))
+                .andExpect(jsonPath("$.pedidos[0].cartao").value("777"))
+                .andExpect(jsonPath("$.pedidos[0].nome").value(nullValue()))
+                .andExpect(jsonPath("$.pedidos[2].nome").value("Ana Pedestre"))
+                .andExpect(jsonPath("$.pedidos[2].estacao").value("Portaria Norte"))
+                .andExpect(jsonPath("$.pedidos[2].aprovador").value("Vitor Visitante"))
+                .andExpect(jsonPath("$.pedidos[2].minutosDecisao").value(12));
+
+        mockMvc.perform(get("/api/v1/relatorios/liberacoes/lista").param("de", "2026-03-11").param("ate", "2026-03-11")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].origem").value("LIBERACAO_MANUAL"));
+
+        mockMvc.perform(get("/api/v1/relatorios/liberacoes").param("de", "2026-03-11").param("ate", "2026-03-11")
+                        .header("Authorization", "Bearer " + tokenSemRelatorio))
+                .andExpect(status().isBadRequest());
+    }
+
+    private SolicitacaoLiberacaoEntity pedido(PedestreEntity p, String cartao, String hora, String decisao,
+                                              String status, PedestreEntity aprovador) {
+        SolicitacaoLiberacaoEntity s = new SolicitacaoLiberacaoEntity();
+        s.setCliente(cliente);
+        s.setPedestre(p);
+        s.setCartao(cartao);
+        s.setEquipamento("Catraca 1");
+        s.setIdEstacao(1L);
+        s.setMotivo("Esqueceu o crachá");
+        s.setStatus(status);
+        s.setDataPedido(AGORA.toLocalDate().atTime(java.time.LocalTime.parse(hora)));
+        if (decisao != null) {
+            s.setDataDecisao(AGORA.toLocalDate().atTime(java.time.LocalTime.parse(decisao)));
+            s.setMotivoDecisao("Conferido pelo síndico");
+            s.setAprovador(aprovador);
+        }
+        return s;
     }
 
     @Test

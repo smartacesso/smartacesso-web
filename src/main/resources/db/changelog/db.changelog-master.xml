@@ -37,5 +37,7 @@
              relativeToChangelogFile="true"/>
     <include file="changesets/016-estacao-saude.xml"
              relativeToChangelogFile="true"/>
+    <include file="changesets/017-solicitacao-liberacao.xml"
+             relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

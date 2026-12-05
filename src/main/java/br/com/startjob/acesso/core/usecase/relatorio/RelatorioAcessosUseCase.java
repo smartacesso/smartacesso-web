@@ -127,21 +127,26 @@ public class RelatorioAcessosUseCase {
     /** Período válido, cliente do usuário e, para quem só vê visitantes, só visitantes. */
     FiltroAcessos validar(FiltroAcessos filtro) {
         ContextoRelatorio.Contexto ctx = contexto();
-        if (filtro.inicio() == null || filtro.fim() == null) {
-            throw new BusinessException("Informe o período.");
-        }
-        if (!filtro.fim().isAfter(filtro.inicio())) {
-            throw new BusinessException("O fim do período deve ser depois do início.");
-        }
-        if (Duration.between(filtro.inicio(), filtro.fim()).toDays() > MAX_DIAS) {
-            throw new BusinessException("O período pode ter no máximo " + MAX_DIAS + " dias.");
-        }
+        validarPeriodo(filtro.inicio(), filtro.fim());
         FiltroAcessos f = filtro.comCliente(ctx.idCliente());
         if (!ctx.tem(WebPermissao.RELATORIO_PEDESTRE_VER)) {
             f = new FiltroAcessos(f.idCliente(), f.inicio(), f.fim(), f.tipo(), f.sentido(), f.equipamento(),
                     OrigemAcesso.VISITANTE, f.idEmpresa(), f.nome());
         }
         return f;
+    }
+
+    /** Período [inicio, fim) obrigatório e de até {@link #MAX_DIAS} dias. */
+    static void validarPeriodo(LocalDateTime inicio, LocalDateTime fim) {
+        if (inicio == null || fim == null) {
+            throw new BusinessException("Informe o período.");
+        }
+        if (!fim.isAfter(inicio)) {
+            throw new BusinessException("O fim do período deve ser depois do início.");
+        }
+        if (Duration.between(inicio, fim).toDays() > MAX_DIAS) {
+            throw new BusinessException("O período pode ter no máximo " + MAX_DIAS + " dias.");
+        }
     }
 
     static List<Contagem> preencherHoras(List<ContagemBruta> brutas) {

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        TB_SOLICITACAO_LIBERACAO, como o SolicitacaoLiberacaoEntity do legado (pedidos de exceção da
+        portaria). No banco do legado a tabela já existe e o changeset é registrado (MARK_RAN), como o 016.
+    -->
+
+    <changeSet id="017-tb-solicitacao-liberacao" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="TB_SOLICITACAO_LIBERACAO"/>
+            </not>
+        </preConditions>
+        <createTable tableName="TB_SOLICITACAO_LIBERACAO">
+            <column name="ID_SOLICITACAO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="REMOVIDO" type="BIT(1)"/>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+            <column name="ID_PEDESTRE" type="BIGINT"/>
+            <column name="EQUIPAMENTO" type="VARCHAR(100)"/>
+            <column name="ID_ESTACAO" type="BIGINT"/>
+            <column name="MOTIVO" type="VARCHAR(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="STATUS" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ID_APROVADOR" type="BIGINT"/>
+            <column name="MOTIVO_DECISAO" type="VARCHAR(200)"/>
+            <column name="DATA_PEDIDO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_DECISAO" type="DATETIME(6)"/>
+            <column name="ID_ACESSO" type="BIGINT"/>
+            <column name="CARTAO" type="VARCHAR(40)"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="TB_SOLICITACAO_LIBERACAO" baseColumnNames="ID_CLIENTE"
+                                 constraintName="FK_SOLIC_LIB_CLIENTE"
+                                 referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+        <addForeignKeyConstraint baseTableName="TB_SOLICITACAO_LIBERACAO" baseColumnNames="ID_PEDESTRE"
+                                 constraintName="FK_SOLIC_LIB_PEDESTRE"
+                                 referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+        <addForeignKeyConstraint baseTableName="TB_SOLICITACAO_LIBERACAO" baseColumnNames="ID_APROVADOR"
+                                 constraintName="FK_SOLIC_LIB_APROVADOR"
+                                 referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+        <addForeignKeyConstraint baseTableName="TB_SOLICITACAO_LIBERACAO" baseColumnNames="ID_ACESSO"
+                                 constraintName="FK_SOLIC_LIB_ACESSO"
+                                 referencedTableName="TB_ACESSO" referencedColumnNames="ID_ACESSO"/>
+        <createIndex tableName="TB_SOLICITACAO_LIBERACAO" indexName="IDX_SOLIC_LIB_CLIENTE_DATA">
+            <column name="ID_CLIENTE"/>
+            <column name="DATA_PEDIDO"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>
