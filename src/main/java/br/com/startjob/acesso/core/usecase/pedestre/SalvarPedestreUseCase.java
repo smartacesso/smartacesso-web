@@ -762,7 +762,8 @@ public class SalvarPedestreUseCase {
         pedestre.setRegras(regras);
     }
 
-    private void aplicarEValidarCamposPedestreRegra(PedestreRegra pr, Regra regra) {
+    /** Completa e valida os campos da regra do pedestre pelo tipo da regra. Usado também na alteração em lote. */
+    static void aplicarEValidarCamposPedestreRegra(PedestreRegra pr, Regra regra) {
         TipoRegra tipo = regra.getTipo();
 
         if (TipoRegra.ACESSO_CREDITO.equals(tipo)) {
