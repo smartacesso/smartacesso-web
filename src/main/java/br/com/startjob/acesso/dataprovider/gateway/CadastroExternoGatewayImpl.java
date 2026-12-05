@@ -140,6 +140,31 @@ public class CadastroExternoGatewayImpl implements CadastroExternoGateway {
                 .map(entity -> cadastroExternoMapper.toDomain(entity, new CycleAvoidingMappingContext()));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public long countPendentesByClienteAndTipo(Long idCliente, TipoCadastroExterno tipo) {
+        return cadastroExternoRepository.countByClienteAndTipoAndStatus(idCliente, tipo,
+                StatusCadastroExterno.AGUARDANDO_APROVACAO);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<CadastroExterno> findPendentesByClienteAndTipo(Long idCliente, TipoCadastroExterno tipo, Pageable pageable) {
+        Sort ordem = Sort.by(Sort.Order.asc("dataCriacao"), Sort.Order.asc("id"));
+        Pageable p = pageable == null || pageable.isUnpaged() ? PageRequest.of(0, 50, ordem)
+                : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ordem);
+        return cadastroExternoRepository.findByClienteAndTipoAndStatus(idCliente, tipo,
+                        StatusCadastroExterno.AGUARDANDO_APROVACAO, p)
+                .map(entity -> cadastroExternoMapper.toDomain(entity, new CycleAvoidingMappingContext()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<CadastroExterno> findByIdAndClienteAndTipo(Long id, Long idCliente, TipoCadastroExterno tipo) {
+        return cadastroExternoRepository.findByIdAndClienteAndTipo(id, idCliente, tipo)
+                .map(entity -> cadastroExternoMapper.toDomain(entity, new CycleAvoidingMappingContext()));
+    }
+
     private void vincularReferencias(CadastroExternoEntity target, CadastroExterno source) {
         if (source.getCliente() != null && source.getCliente().getId() != null) {
             target.setCliente(clienteRepository.getReferenceById(source.getCliente().getId()));

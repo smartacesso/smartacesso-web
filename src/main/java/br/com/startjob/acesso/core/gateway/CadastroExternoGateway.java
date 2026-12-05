@@ -1,5 +1,7 @@
 package br.com.startjob.acesso.core.gateway;
 
+import br.com.startjob.acesso.core.enumeration.TipoCadastroExterno;
+
 import br.com.startjob.acesso.core.domain.cadastroexterno.CadastroExterno;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,4 +21,11 @@ public interface CadastroExternoGateway {
     Optional<CadastroExterno> findTotemByIdAndCliente(Long id, Long idCliente);
 
     Optional<CadastroExterno> findTotemPendenteByClienteAndToken(Long idCliente, Long token);
+
+    long countPendentesByClienteAndTipo(Long idCliente, TipoCadastroExterno tipo);
+
+    /** Pendentes do tipo, dos mais antigos para os mais novos. */
+    Page<CadastroExterno> findPendentesByClienteAndTipo(Long idCliente, TipoCadastroExterno tipo, Pageable pageable);
+
+    Optional<CadastroExterno> findByIdAndClienteAndTipo(Long id, Long idCliente, TipoCadastroExterno tipo);
 }
