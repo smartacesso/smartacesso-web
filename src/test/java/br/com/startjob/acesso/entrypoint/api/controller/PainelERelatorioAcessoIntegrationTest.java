@@ -461,6 +461,33 @@ class PainelERelatorioAcessoIntegrationTest {
     }
 
     @Test
+    @DisplayName("Ficha da pessoa: presença, frequência de 30 dias, negações e avisos da regra")
+    void fichaDaPessoa() throws Exception {
+        Long ana = em.createQuery("select p.id from PedestreEntity p where p.nome = 'Ana Pedestre'", Long.class)
+                .getSingleResult();
+        mockMvc.perform(get("/api/v1/pedestres/" + ana + "/ficha").header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Ana Pedestre"))
+                .andExpect(jsonPath("$.empresa").value("Alfa"))
+                .andExpect(jsonPath("$.regra").value(nullValue()))
+                .andExpect(jsonPath("$.avisos[0]").value("Sem regra de acesso"))
+                .andExpect(jsonPath("$.acessos.dias").value(30))
+                .andExpect(jsonPath("$.acessos.dentroDesde").value("2026-03-11T13:00:00"))
+                .andExpect(jsonPath("$.acessos.ultimaPassagem").value("2026-03-11T13:00:00"))
+                .andExpect(jsonPath("$.acessos.diasComAcesso").value(2))
+                .andExpect(jsonPath("$.acessos.liberados").value(5))
+                .andExpect(jsonPath("$.acessos.negados").value(1))
+                .andExpect(jsonPath("$.acessos.porDia", hasSize(30)))
+                .andExpect(jsonPath("$.acessos.porDia[29].chave").value("2026-03-11"))
+                .andExpect(jsonPath("$.acessos.porDia[22].liberados").value(2))
+                .andExpect(jsonPath("$.acessos.motivosNegacao[0].chave").value("Fora do horário"))
+                .andExpect(jsonPath("$.acessos.ultimos[0].tipo").value("INDEFINIDO"));
+
+        mockMvc.perform(get("/api/v1/pedestres/" + ana + "/ficha").header("Authorization", "Bearer " + tokenSemRelatorio))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     @DisplayName("Saúde das estações: crítica, sem sinal e atenção, da mais urgente para a saudável")
     void saudeDasEstacoes() throws Exception {
         long agoraMs = AGORA.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();

@@ -50,6 +50,19 @@ public interface AcessoConsultaGateway {
     /** Linhas de acesso do cliente pelos IDs. */
     List<LinhaAcesso> linhasPorId(Long idCliente, Collection<Long> ids);
 
+    /** Acessos da pessoa, do mais recente para o mais antigo. */
+    List<LinhaAcesso> ultimosDoPedestre(Long idCliente, Long idPedestre, int limite);
+
+    /** Acessos da pessoa por dia (chave yyyy-MM-dd) e TIPO no período [inicio, fim). */
+    List<ContagemBruta> porDiaDoPedestre(Long idCliente, Long idPedestre, LocalDateTime inicio, LocalDateTime fim);
+
+    /** Negações da pessoa por motivo no período [inicio, fim). */
+    List<ContagemBruta> negacoesDoPedestrePorRazao(Long idCliente, Long idPedestre, LocalDateTime inicio,
+                                                   LocalDateTime fim);
+
+    /** Passagens liberadas da pessoa no período, em ordem de data (para a regra de presença). */
+    List<EventoPresenca> passagensDoPedestre(Long idCliente, Long idPedestre, LocalDateTime inicio, LocalDateTime fim);
+
     /** Quando o último acesso do cliente chegou na web. */
     Optional<LocalDateTime> ultimoRegistroRecebido(Long idCliente);
 

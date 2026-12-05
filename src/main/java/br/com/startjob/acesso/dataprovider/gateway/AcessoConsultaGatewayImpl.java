@@ -39,6 +39,9 @@ public class AcessoConsultaGatewayImpl implements AcessoConsultaGateway {
 
     private static final int LOTE_IDS = 1000;
 
+    private static final String DO_PEDESTRE = " where a.cliente.id = :cliente and p.id = :pedestre"
+            + " and (a.removido = false or a.removido is null)";
+
     private final EntityManager em;
 
     @Override
@@ -157,6 +160,59 @@ public class AcessoConsultaGatewayImpl implements AcessoConsultaGateway {
                     .getResultList());
         }
         return linhas;
+    }
+
+    @Override
+    public List<LinhaAcesso> ultimosDoPedestre(Long idCliente, Long idPedestre, int limite) {
+        return em.createQuery(
+                        "select new br.com.startjob.acesso.core.domain.relatorio.LinhaAcesso("
+                                + "a.id, a.data, p.id, p.nome, p.tipo, p.matricula, e.nome, a.equipamento, a.local, "
+                                + "a.sentido, a.tipo, a.razao, a.cartaoAcessoRecebido)"
+                                + FROM + DO_PEDESTRE + " order by a.data desc, a.id desc", LinhaAcesso.class)
+                .setParameter("cliente", idCliente)
+                .setParameter("pedestre", idPedestre)
+                .setMaxResults(limite)
+                .getResultList();
+    }
+
+    @Override
+    public List<ContagemBruta> porDiaDoPedestre(Long idCliente, Long idPedestre, LocalDateTime inicio, LocalDateTime fim) {
+        return agruparDoPedestre(idCliente, idPedestre, inicio, fim, "cast(a.data as LocalDate)", "");
+    }
+
+    @Override
+    public List<ContagemBruta> negacoesDoPedestrePorRazao(Long idCliente, Long idPedestre, LocalDateTime inicio,
+                                                          LocalDateTime fim) {
+        return agruparDoPedestre(idCliente, idPedestre, inicio, fim, "a.razao", " and a.tipo = 'INATIVO'");
+    }
+
+    @Override
+    public List<EventoPresenca> passagensDoPedestre(Long idCliente, Long idPedestre, LocalDateTime inicio,
+                                                    LocalDateTime fim) {
+        return em.createQuery(
+                        "select new br.com.startjob.acesso.core.domain.relatorio.EventoPresenca(a.id, p.id, a.sentido, a.data)"
+                                + FROM + DO_PEDESTRE + " and a.data >= :inicio and a.data < :fim and a.tipo = 'ATIVO'"
+                                + " order by a.data asc, a.id asc", EventoPresenca.class)
+                .setParameter("cliente", idCliente)
+                .setParameter("pedestre", idPedestre)
+                .setParameter("inicio", inicio)
+                .setParameter("fim", fim)
+                .getResultList();
+    }
+
+    private List<ContagemBruta> agruparDoPedestre(Long idCliente, Long idPedestre, LocalDateTime inicio,
+                                                  LocalDateTime fim, String chave, String extra) {
+        return em.createQuery("select " + chave + ", a.tipo, count(a)" + FROM + DO_PEDESTRE
+                                + " and a.data >= :inicio and a.data < :fim" + extra
+                                + " group by " + chave + ", a.tipo", Object[].class)
+                .setParameter("cliente", idCliente)
+                .setParameter("pedestre", idPedestre)
+                .setParameter("inicio", inicio)
+                .setParameter("fim", fim)
+                .getResultList().stream()
+                .map(r -> new ContagemBruta(r[0] == null ? null : r[0].toString(),
+                        (String) r[1], ((Number) r[2]).longValue()))
+                .toList();
     }
 
     @Override
