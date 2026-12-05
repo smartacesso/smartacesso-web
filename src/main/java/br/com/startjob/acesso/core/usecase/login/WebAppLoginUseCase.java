@@ -10,12 +10,15 @@ import br.com.startjob.acesso.core.gateway.ClienteGateway;
 import br.com.startjob.acesso.core.gateway.PlanoGateway;
 import br.com.startjob.acesso.core.gateway.UsuarioGateway;
 import br.com.startjob.acesso.entrypoint.api.security.password.PasswordHasher;
+import br.com.startjob.acesso.core.enumeration.WebPermissao;
+import br.com.startjob.acesso.core.usecase.cliente.GestaoClientesUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -49,7 +52,12 @@ public class WebAppLoginUseCase {
         validateAccount(user);
         registerAccess(user, deviceType);
 
-        Set<String> permissoes = webPermissaoUseCase.resolverPermissoesWeb(user);
+        Set<String> permissoes = new HashSet<>(webPermissaoUseCase.resolverPermissoesWeb(user));
+        if (!GestaoClientesUseCase.administraPlataforma(unidade, user.getLogin())) {
+            // Gestão de clientes é da plataforma: o administrador de um condomínio não vê o menu.
+            permissoes.remove(WebPermissao.ADMIN_CLIENTES_VER.getCodigo());
+            permissoes.remove(WebPermissao.ADMIN_CLIENTES_EDITAR.getCodigo());
+        }
 
         return new WebAppLoginResult(user, permissoes);
     }
