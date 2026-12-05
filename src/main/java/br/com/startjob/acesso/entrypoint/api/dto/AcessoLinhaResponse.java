@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 /**
  * Uma linha do relatório de acessos.
  *
- * @param origem  PEDESTRE, VISITANTE ou LIBERACAO_MANUAL (acesso sem pessoa)
+ * @param origem  PEDESTRE, VISITANTE ou LIBERACAO_MANUAL (sem pessoa e liberado) ou NAO_IDENTIFICADO (sem pessoa e negado)
  * @param tipo    ATIVO (liberado), INATIVO (negado) ou INDEFINIDO (não girou), como gravado pela estação
  */
 public record AcessoLinhaResponse(
@@ -28,9 +28,8 @@ public record AcessoLinhaResponse(
         String cartao
 ) {
     public static AcessoLinhaResponse from(LinhaAcesso l) {
-        OrigemAcesso origem = l.idPedestre() == null
-                ? OrigemAcesso.LIBERACAO_MANUAL
-                : TipoPedestre.VISITANTE.equals(l.tipoPedestre()) ? OrigemAcesso.VISITANTE : OrigemAcesso.PEDESTRE;
+        OrigemAcesso origem = OrigemAcesso.de(l.idPedestre(),
+                TipoPedestre.VISITANTE.equals(l.tipoPedestre()), l.tipo());
         return new AcessoLinhaResponse(l.id(), l.data(), l.idPedestre(), l.nome(), origem, l.matricula(),
                 l.empresa(), l.equipamento(), l.local(), l.sentido(), l.tipo(), l.razao(), l.cartao());
     }

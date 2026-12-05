@@ -110,7 +110,7 @@ public class RelatorioAcessoController {
                 .body(bytes.toByteArray());
     }
 
-    private static FiltroAcessos filtro(LocalDate de, LocalDate ate, String tipo, String sentido,
+    static FiltroAcessos filtro(LocalDate de, LocalDate ate, String tipo, String sentido,
                                         String equipamento, String origem, Long empresaId, String nome) {
         if (ate.isBefore(de)) {
             throw new BusinessException("A data final deve ser igual ou depois da inicial.");
@@ -140,11 +140,13 @@ public class RelatorioAcessoController {
         AcessoLinhaResponse r = AcessoLinhaResponse.from(l);
         return String.join(";",
                 celula(l.data() == null ? null : DATA_HORA.format(l.data())),
-                celula(r.nome() == null ? "(liberação manual)" : r.nome()),
+                celula(r.nome() != null ? r.nome()
+                        : r.origem() == OrigemAcesso.NAO_IDENTIFICADO ? "(não identificado)" : "(liberação manual)"),
                 celula(switch (r.origem()) {
                     case PEDESTRE -> "Pedestre";
                     case VISITANTE -> "Visitante";
                     case LIBERACAO_MANUAL -> "Liberação manual";
+                    case NAO_IDENTIFICADO -> "Não identificado";
                 }),
                 celula(r.matricula()),
                 celula(r.empresa()),

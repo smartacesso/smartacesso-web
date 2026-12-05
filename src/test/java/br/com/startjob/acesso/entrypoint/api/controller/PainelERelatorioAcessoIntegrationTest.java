@@ -331,6 +331,65 @@ class PainelERelatorioAcessoIntegrationTest {
     }
 
     @Test
+    @DisplayName("Negações: taxa, motivos, equipamento, quem mais foi negado e cartão desconhecido")
+    void negacoes() throws Exception {
+        PedestreEntity ana = em.createQuery("select p from PedestreEntity p where p.nome = 'Ana Pedestre'",
+                PedestreEntity.class).getSingleResult();
+        acesso(ana, "09:30", "ENTRADA", "INATIVO", "Catraca 1", "Fora do horário");
+        acesso(ana, "09:40", "ENTRADA", "INATIVO", "Catraca 2", "Sem crédito");
+        for (String hora : new String[]{"10:30", "10:31"}) {
+            AcessoEntity desconhecido = novo(null, AGORA.toLocalDate().atTime(10, Integer.parseInt(hora.substring(3))),
+                    "ENTRADA", "INATIVO", "Catraca 2", "Cartão não cadastrado");
+            desconhecido.setCartaoAcessoRecebido("999");
+            em.persist(desconhecido);
+        }
+        em.persist(novo(ana, LocalDateTime.of(2026, 3, 10, 8, 0), "ENTRADA", "INATIVO", "Catraca 1", "Fora do horário"));
+        em.flush();
+
+        mockMvc.perform(get("/api/v1/relatorios/negacoes").param("de", "2026-03-11").param("ate", "2026-03-11")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.agrupamento").value("HORA"))
+                .andExpect(jsonPath("$.negados").value(5))
+                .andExpect(jsonPath("$.tentativas").value(12))
+                .andExpect(jsonPath("$.pessoas").value(1))
+                .andExpect(jsonPath("$.negadosPeriodoAnterior").value(1))
+                .andExpect(jsonPath("$.pontos", hasSize(24)))
+                .andExpect(jsonPath("$.pontos[9].negados").value(2))
+                .andExpect(jsonPath("$.motivos", hasSize(3)))
+                .andExpect(jsonPath("$.motivos[2].chave").value("Sem crédito"))
+                .andExpect(jsonPath("$.porEquipamento[0].chave").value("Catraca 2"))
+                .andExpect(jsonPath("$.porEquipamento[0].negados").value(3))
+                .andExpect(jsonPath("$.porPessoa", hasSize(2)))
+                .andExpect(jsonPath("$.porPessoa[0].nome").value("Ana Pedestre"))
+                .andExpect(jsonPath("$.porPessoa[0].total").value(3))
+                .andExpect(jsonPath("$.porPessoa[0].motivoPrincipal").value("Fora do horário"))
+                .andExpect(jsonPath("$.porPessoa[0].cartao").value(nullValue()))
+                .andExpect(jsonPath("$.porPessoa[1].idPedestre").value(nullValue()))
+                .andExpect(jsonPath("$.porPessoa[1].cartao").value("999"))
+                .andExpect(jsonPath("$.porPessoa[1].total").value(2))
+                .andExpect(jsonPath("$.porPessoa[1].motivoPrincipal").value("Cartão não cadastrado"));
+
+        // Cartão desconhecido (sem pessoa e negado) não é liberação manual
+        mockMvc.perform(get("/api/v1/relatorios/acessos").param("de", "2026-03-11").param("ate", "2026-03-11")
+                        .param("origem", "LIBERACAO_MANUAL").header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
+        mockMvc.perform(get("/api/v1/relatorios/acessos").param("de", "2026-03-11").param("ate", "2026-03-11")
+                        .param("origem", "NAO_IDENTIFICADO").header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].origem").value("NAO_IDENTIFICADO"))
+                .andExpect(jsonPath("$.content[0].cartao").value("999"));
+        mockMvc.perform(get("/api/v1/painel").header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(jsonPath("$.liberacoesManuais.valor").value(1));
+
+        mockMvc.perform(get("/api/v1/relatorios/negacoes").param("de", "2026-03-11").param("ate", "2026-03-11")
+                        .header("Authorization", "Bearer " + tokenSemRelatorio))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     @DisplayName("Saúde das estações: crítica, sem sinal e atenção, da mais urgente para a saudável")
     void saudeDasEstacoes() throws Exception {
         long agoraMs = AGORA.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();

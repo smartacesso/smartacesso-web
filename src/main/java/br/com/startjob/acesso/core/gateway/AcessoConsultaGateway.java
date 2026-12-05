@@ -4,6 +4,7 @@ import br.com.startjob.acesso.core.domain.relatorio.ContagemBruta;
 import br.com.startjob.acesso.core.domain.relatorio.EventoPresenca;
 import br.com.startjob.acesso.core.domain.relatorio.FiltroAcessos;
 import br.com.startjob.acesso.core.domain.relatorio.LinhaAcesso;
+import br.com.startjob.acesso.core.domain.relatorio.NegacaoBruta;
 import br.com.startjob.acesso.core.domain.relatorio.OrigemAcesso;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -33,6 +34,9 @@ public interface AcessoConsultaGateway {
     List<ContagemBruta> contarPorEquipamento(FiltroAcessos filtro);
 
     List<ContagemBruta> contarPorRazao(FiltroAcessos filtro);
+
+    /** Negações por pessoa (ou cartão, quando não há pessoa) e motivo. Use com tipo INATIVO. */
+    List<NegacaoBruta> contarPorPessoaERazao(FiltroAcessos filtro);
 
     /** Passagens liberadas (TIPO = ATIVO) de pessoas cadastradas, em ordem de data. */
     default List<EventoPresenca> passagensLiberadas(Long idCliente, LocalDateTime inicio, LocalDateTime fim) {

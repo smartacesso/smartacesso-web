@@ -35,8 +35,8 @@ public class ConsultarOcupacaoUseCase {
 
     public OcupacaoDia execute(LocalDate data, OrigemAcesso origem, Long idEmpresa) {
         Long cliente = contextoRelatorio.exigir(WebPermissao.RELATORIO_OCUPACAO_VER).idCliente();
-        if (origem == OrigemAcesso.LIBERACAO_MANUAL) {
-            throw new BusinessException("Liberação manual não tem pessoa: não entra na ocupação.");
+        if (origem == OrigemAcesso.LIBERACAO_MANUAL || origem == OrigemAcesso.NAO_IDENTIFICADO) {
+            throw new BusinessException("Acesso sem pessoa não entra na ocupação.");
         }
         LocalDateTime agora = LocalDateTime.now(clock);
         LocalDate dia = data == null ? agora.toLocalDate() : data;

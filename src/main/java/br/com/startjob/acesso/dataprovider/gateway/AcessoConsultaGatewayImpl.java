@@ -4,6 +4,7 @@ import br.com.startjob.acesso.core.domain.relatorio.ContagemBruta;
 import br.com.startjob.acesso.core.domain.relatorio.EventoPresenca;
 import br.com.startjob.acesso.core.domain.relatorio.FiltroAcessos;
 import br.com.startjob.acesso.core.domain.relatorio.LinhaAcesso;
+import br.com.startjob.acesso.core.domain.relatorio.NegacaoBruta;
 import br.com.startjob.acesso.core.domain.relatorio.OrigemAcesso;
 import br.com.startjob.acesso.core.enumeration.TipoPedestre;
 import br.com.startjob.acesso.core.gateway.AcessoConsultaGateway;
@@ -92,6 +93,20 @@ public class AcessoConsultaGatewayImpl implements AcessoConsultaGateway {
     @Override
     public List<ContagemBruta> contarPorRazao(FiltroAcessos filtro) {
         return agrupar(filtro, "a.razao");
+    }
+
+    @Override
+    public List<NegacaoBruta> contarPorPessoaERazao(FiltroAcessos filtro) {
+        Where w = where(filtro);
+        String cartao = "case when p.id is null then a.cartaoAcessoRecebido else null end";
+        TypedQuery<NegacaoBruta> q = em.createQuery(
+                "select new br.com.startjob.acesso.core.domain.relatorio.NegacaoBruta("
+                        + "p.id, p.nome, p.tipo, p.matricula, e.nome, " + cartao + ", a.razao, count(a))"
+                        + FROM + w.jpql
+                        + " group by p.id, p.nome, p.tipo, p.matricula, e.nome, " + cartao + ", a.razao",
+                NegacaoBruta.class);
+        w.aplicar(q);
+        return q.getResultList();
     }
 
     @Override
@@ -202,7 +217,8 @@ public class AcessoConsultaGatewayImpl implements AcessoConsultaGateway {
         }
         if (f.origem() != null) {
             switch (f.origem()) {
-                case LIBERACAO_MANUAL -> sb.append(" and a.pedestre is null");
+                case LIBERACAO_MANUAL -> sb.append(" and a.pedestre is null and (a.tipo is null or a.tipo <> 'INATIVO')");
+                case NAO_IDENTIFICADO -> sb.append(" and a.pedestre is null and a.tipo = 'INATIVO'");
                 case PEDESTRE -> {
                     sb.append(" and p.tipo = :tipoPedestre");
                     params.put("tipoPedestre", TipoPedestre.PEDESTRE);

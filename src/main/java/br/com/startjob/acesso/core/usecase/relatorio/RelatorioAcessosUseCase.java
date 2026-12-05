@@ -124,7 +124,8 @@ public class RelatorioAcessosUseCase {
         return contextoRelatorio.exigir(WebPermissao.RELATORIO_PEDESTRE_VER, WebPermissao.RELATORIO_VISITANTE_VER);
     }
 
-    private FiltroAcessos validar(FiltroAcessos filtro) {
+    /** Período válido, cliente do usuário e, para quem só vê visitantes, só visitantes. */
+    FiltroAcessos validar(FiltroAcessos filtro) {
         ContextoRelatorio.Contexto ctx = contexto();
         if (filtro.inicio() == null || filtro.fim() == null) {
             throw new BusinessException("Informe o período.");
@@ -143,7 +144,7 @@ public class RelatorioAcessosUseCase {
         return f;
     }
 
-    private static List<Contagem> preencherHoras(List<ContagemBruta> brutas) {
+    static List<Contagem> preencherHoras(List<ContagemBruta> brutas) {
         Map<String, Contagem> mapa = new LinkedHashMap<>();
         for (int h = 0; h < 24; h++) {
             mapa.put(String.valueOf(h), Contagem.vazia(String.valueOf(h)));
@@ -154,7 +155,7 @@ public class RelatorioAcessosUseCase {
         return new ArrayList<>(mapa.values());
     }
 
-    private static List<Contagem> preencherDias(List<ContagemBruta> brutas, LocalDate de, LocalDateTime ate) {
+    static List<Contagem> preencherDias(List<ContagemBruta> brutas, LocalDate de, LocalDateTime ate) {
         Map<String, Contagem> mapa = new LinkedHashMap<>();
         for (LocalDate d = de; d.atStartOfDay().isBefore(ate); d = d.plusDays(1)) {
             mapa.put(d.toString(), Contagem.vazia(d.toString()));
