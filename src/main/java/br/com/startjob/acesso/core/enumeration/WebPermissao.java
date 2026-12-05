@@ -38,6 +38,8 @@ public enum WebPermissao {
 
     EMPRESA_VER("WEB_EMPRESA_VER", "Ver empresas"),
     EMPRESA_EDITAR("WEB_EMPRESA_EDITAR", "Editar empresas"),
+    LOCAL_VER("WEB_LOCAL_VER", "Ver locais"),
+    LOCAL_EDITAR("WEB_LOCAL_EDITAR", "Editar locais"),
 
     RELATORIO_PEDESTRE_VER("WEB_RELATORIO_PEDESTRE_VER", "Relatório de pedestres"),
     RELATORIO_VISITANTE_VER("WEB_RELATORIO_VISITANTE_VER", "Relatório de visitantes"),

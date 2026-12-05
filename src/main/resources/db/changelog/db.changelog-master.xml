@@ -39,5 +39,7 @@
              relativeToChangelogFile="true"/>
     <include file="changesets/017-solicitacao-liberacao.xml"
              relativeToChangelogFile="true"/>
+    <include file="changesets/018-local.xml"
+             relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

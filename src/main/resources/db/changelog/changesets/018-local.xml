@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        TB_LOCAL e tb_hikivision_devices_name, como o LocalEntity do legado. No banco do legado as duas
+        já existem e os changesets são registrados (MARK_RAN), como o 016 e o 017.
+    -->
+
+    <changeSet id="018-tb-local" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="TB_LOCAL"/>
+            </not>
+        </preConditions>
+        <createTable tableName="TB_LOCAL">
+            <column name="ID_LOCAL" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="REMOVIDO" type="BIT(1)"/>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="NOME" type="VARCHAR(255)"/>
+            <column name="UUID" type="VARCHAR(36)">
+                <constraints unique="true" uniqueConstraintName="UK_LOCAL_UUID"/>
+            </column>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="TB_LOCAL" baseColumnNames="ID_CLIENTE"
+                                 constraintName="FK_LOCAL_CLIENTE"
+                                 referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+    </changeSet>
+
+    <changeSet id="018-tb-hikivision-devices-name" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="tb_hikivision_devices_name"/>
+            </not>
+        </preConditions>
+        <createTable tableName="tb_hikivision_devices_name">
+            <column name="ID_LOCAL" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DEVICE_NAME" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="tb_hikivision_devices_name" baseColumnNames="ID_LOCAL"
+                                 constraintName="FK_HIK_DEVICE_LOCAL"
+                                 referencedTableName="TB_LOCAL" referencedColumnNames="ID_LOCAL"/>
+    </changeSet>
+
+</databaseChangeLog>

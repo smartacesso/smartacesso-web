@@ -61,6 +61,7 @@ public final class WebPermissaoMatriz {
                 WebPermissao.APROVACAO_LOGIN_APP_VER, WebPermissao.APROVACAO_LOGIN_APP_EDITAR,
                 WebPermissao.TOTEM_AUTO_VER,
                 WebPermissao.EMPRESA_VER, WebPermissao.EMPRESA_EDITAR,
+                WebPermissao.LOCAL_VER, WebPermissao.LOCAL_EDITAR,
                 WebPermissao.CORRESPONDENCIA_VER, WebPermissao.CORRESPONDENCIA_EDITAR,
                 WebPermissao.DISPOSITIVO_EQUIPAMENTOS_VER,
                 WebPermissao.DISPOSITIVO_CAMERAS_VER,
@@ -110,7 +111,8 @@ public final class WebPermissaoMatriz {
                 WebPermissao.ALTERACAO_MASSA_VER, WebPermissao.ALTERACAO_MASSA_EDITAR,
                 WebPermissao.USUARIO_VER, WebPermissao.USUARIO_EDITAR,
                 WebPermissao.ESTACAO_VER, WebPermissao.ESTACAO_EDITAR,
-                WebPermissao.EMPRESA_VER, WebPermissao.EMPRESA_EDITAR);
+                WebPermissao.EMPRESA_VER, WebPermissao.EMPRESA_EDITAR,
+                WebPermissao.LOCAL_VER, WebPermissao.LOCAL_EDITAR);
     }
 
     private static Set<WebPermissao> permissoesRelatorios() {
