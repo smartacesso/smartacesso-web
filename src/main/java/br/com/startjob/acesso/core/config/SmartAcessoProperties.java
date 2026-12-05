@@ -19,6 +19,7 @@ public class SmartAcessoProperties {
     private WebSocket websocket = new WebSocket();
     private Firebase firebase = new Firebase();
     private AgendamentoLiberacao agendamentoLiberacao = new AgendamentoLiberacao();
+    private AlertaPermanencia alertaPermanencia = new AlertaPermanencia();
 
     @Getter
     @Setter
@@ -125,6 +126,14 @@ public class SmartAcessoProperties {
     @Setter
     public static class AgendamentoLiberacao {
         private boolean enabled = true;
+        private long fixedDelayMs = 60_000L;
+    }
+
+    /** Desligado enquanto o legado roda a mesma rotina (evita aviso duplicado). */
+    @Getter
+    @Setter
+    public static class AlertaPermanencia {
+        private boolean enabled = false;
         private long fixedDelayMs = 60_000L;
     }
 }

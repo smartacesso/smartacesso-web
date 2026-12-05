@@ -85,3 +85,7 @@ smartacesso:
   agendamento-liberacao:
     enabled: ${AGENDAMENTO_LIBERACAO_ENABLED:true}
     fixed-delay-ms: ${AGENDAMENTO_LIBERACAO_FIXED_DELAY_MS:60000}
+  # Desligado enquanto o legado estiver no ar: ele já roda o PermanenciaAlertaTask.
+  alerta-permanencia:
+    enabled: ${ALERTA_PERMANENCIA_ENABLED:false}
+    fixed-delay-ms: ${ALERTA_PERMANENCIA_FIXED_DELAY_MS:60000}

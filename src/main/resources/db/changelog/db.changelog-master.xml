@@ -44,4 +44,7 @@
     <include file="changesets/019-estacao.xml"
              relativeToChangelogFile="true"/>
 
+    <include file="changesets/020-alerta-permanencia.xml"
+             relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

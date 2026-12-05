@@ -729,6 +729,17 @@ public enum ParametroCatalogo {
             0,
             23
     ),
+    // Lido pela rotina de alerta de permanência (PortariaOperacaoService do legado). No legado não havia
+    // tela para ele; 0 ou vazio desliga o alerta.
+    MINUTOS_ALERTA_PERMANENCIA(
+            "minutosAlertaPermanencia",
+            "Avisar no app quando alguém estiver dentro há mais de (minutos; 0 desliga)",
+            SecaoParametro.ROTINAS,
+            TipoDadoParametro.INTEGER,
+            "0",
+            0,
+            1440
+    ),
     LIMPAR_VISITANTE_FIM_DO_DIA(
             "limparVisitanteFimDoDia",
             "No fim do dia, limpar cartão do visitante sem foto ou a face na Hikvision (se não houver período vigente)",

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        TB_ALERTA_PERMANENCIA, como o AlertaPermanenciaEntity do legado: um registro por entrada já avisada,
+        para o alerta de permanência não repetir. No banco do legado a tabela já existe (MARK_RAN).
+    -->
+
+    <changeSet id="020-tb-alerta-permanencia" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="TB_ALERTA_PERMANENCIA"/>
+            </not>
+        </preConditions>
+        <createTable tableName="TB_ALERTA_PERMANENCIA">
+            <column name="ID_ALERTA" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="REMOVIDO" type="BIT(1)"/>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALERTA" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+            <column name="ID_ACESSO" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="TB_ALERTA_PERMANENCIA" baseColumnNames="ID_CLIENTE"
+                                 constraintName="FK_ALERTA_PERM_CLIENTE"
+                                 referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+        <addForeignKeyConstraint baseTableName="TB_ALERTA_PERMANENCIA" baseColumnNames="ID_ACESSO"
+                                 constraintName="FK_ALERTA_PERM_ACESSO"
+                                 referencedTableName="TB_ACESSO" referencedColumnNames="ID_ACESSO"/>
+    </changeSet>
+</databaseChangeLog>
