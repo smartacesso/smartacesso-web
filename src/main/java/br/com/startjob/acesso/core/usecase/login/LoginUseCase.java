@@ -71,6 +71,14 @@ public class LoginUseCase {
     @Transactional(readOnly = true)
     public LoginExtras loadExtras(Usuario user) {
         Long clienteId = user.getCliente() != null ? user.getCliente().getId() : null;
+        LoginExtras doCliente = loadExtrasCliente(clienteId);
+        return new LoginExtras(doCliente.qtdePadraoDigitosCartao(), doCliente.chaveIntegracaoComtele(),
+                webPermissaoUseCase.resolverPermissoesWeb(user));
+    }
+
+    /** Dígitos do cartão e chave Comtele do cliente, sem permissões (login de estação). */
+    @Transactional(readOnly = true)
+    public LoginExtras loadExtrasCliente(Long clienteId) {
         Integer digitos = null;
         String comtele = null;
         if (clienteId != null) {
@@ -81,8 +89,7 @@ public class LoginUseCase {
                     .map(Parametro::getValor)
                     .orElse(null);
         }
-        Set<String> permissoes = webPermissaoUseCase.resolverPermissoesWeb(user);
-        return new LoginExtras(digitos, comtele, permissoes);
+        return new LoginExtras(digitos, comtele, null);
     }
 
     private void validateAccount(Usuario user, String accessType) {

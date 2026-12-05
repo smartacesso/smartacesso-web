@@ -33,6 +33,8 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
         return !(path.contains("/restful-services/login/do")
+                || path.contains("/restful-services/login/estacao")
+                || path.contains("/restful-services/login/station-refresh")
                 || path.contains("/restful-services/login/interno")
                 || path.contains("/restful-services/app/login")
                 || path.contains("/restful-services/pedestre/login")

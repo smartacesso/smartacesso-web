@@ -16,7 +16,7 @@ Fonte: `C:\ambiente\workspaces\smart-acesso-web` (EAR WildFly / Jakarta EE 10).
 ## Regras de negócio já portadas
 
 1. **Multi-tenant por unidade** (`ClienteEntity.nomeUnidadeOrganizacional`).
-2. **Login desktop** (regra de validação portada; o endpoint `POST /login/do` ainda não, ver Fase 4): unidade existe → exatamente 1 usuário com o login → senha confere → usuário ATIVO → plano ATIVO com `fim >= agora` → registra `TB_ACESSO_SISTEMA`. Acesso WEB exige `acessaWeb != false`.
+2. **Login das estações** (`POST /login/do`, `POST /login/estacao`, `POST /login/station-refresh`), com JWT de estação no formato do `JwtUtil` do legado (typ=station, clienteId, estacaoId, nome, login; 24 h; refresh até 30 dias da emissão). Usuário: unidade existe → exatamente 1 usuário com o login → senha confere → usuário ATIVO → plano ATIVO com `fim >= agora` → registra `TB_ACESSO_SISTEMA`. Estação: mesma unidade e login exato, senha antiga passa a PBKDF2 no login. Acesso WEB exige `acessaWeb != false`.
 3. **`GET /login/do` e `GET /login/interno` respondem 405**, como no legado atual.
 4. **WebSocket só com JWT de estação**, como o `WebSocketAuthConfigurator` do legado. O token `{timestamp}-{id}-{hashSenha}` não é mais aceito.
 5. **Matriz de permissões web** por perfil, com override por cliente; `ANALISTA` sem permissões padrão.
@@ -24,7 +24,7 @@ Fonte: `C:\ambiente\workspaces\smart-acesso-web` (EAR WildFly / Jakarta EE 10).
 
 ## Regras de negócio ainda não portadas (próximas etapas)
 
-- Login das estações: `POST /login/do`, `POST /login/estacao`, `POST /login/station-refresh` (Fase 4).
+- API da estação (`/access/*`, `/facial/*`, `/photo/*`): o filtro já exige JWT de estação; os endpoints ainda não foram portados (Fase 4).
 - Sync incremental de pedestres/empresas/regras/locais/parâmetros/planos (`/access/request*`).
 - Upload de visitantes, locais, regras, logs, biometria, fotos, backups.
 - Dedup de logs de acesso e merge INDEFINIDO (`config.tempo.dispositivo`).
@@ -39,7 +39,8 @@ Fonte: `C:\ambiente\workspaces\smart-acesso-web` (EAR WildFly / Jakarta EE 10).
 
 | Risco | Tratamento nesta etapa | Pendente |
 |-------|------------------------|----------|
-| `/access/*`, `/photo/*`, `/facial/*` sem autenticação | Exigem autenticação (`desktop-api-mode: REQUIRED`, como o `StationApiAuthFilter` do legado atual); endpoints ainda não migrados | Migrar com JWT de estação (Fase 4) |
+| `/access/*`, `/photo/*`, `/facial/*` sem autenticação | Só JWT de estação, como o `StationApiAuthFilter` do legado (inclusive `access_token` na query e conferência de `client`/`idUser` com o token). Token do app e da web nova recusados | Portar os endpoints (Fase 4) |
+| Token do app (sub = pedestre) e da web nova (sub = usuário) com o mesmo `typ=app` | Token da web nova leva `aud=web`; só ele autentica em `/api/**`. O do app continua no formato do legado | — |
 | Token desktop contém hash da senha | Preservado por contrato Swing | Trocar por JWT quando o desktop for atualizado |
 | Login GET com senha na query | Preservado em `/login/do` | Adicionar POST paralelo |
 | SHA-256 sem salt | Dual hasher SHA-256 + BCrypt; upgrade desligado | Ligar upgrade após novo token |

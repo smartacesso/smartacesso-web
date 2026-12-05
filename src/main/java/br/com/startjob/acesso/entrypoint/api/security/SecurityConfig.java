@@ -50,6 +50,8 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/restful-services/login/**",
                                 "/restful-services/access/action",
+                                "/restful-services/access/getLastVersion",
+                                "/restful-services/photo/action",
                                 "/restful-services/app/login",
                                 "/restful-services/app/health",
                                 "/api/login",

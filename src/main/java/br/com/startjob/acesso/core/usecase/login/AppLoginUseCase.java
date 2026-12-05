@@ -45,7 +45,7 @@ public class AppLoginUseCase {
             return AppLoginResult.error(400, "Sem perfil de usuario", "NO_APP_PROFILE");
         }
 
-        String token = jwtService.generate(usuario.getId(), cliente.trim(), usuario.getPerfilApp().name());
+        String token = jwtService.generateApp(usuario.getId(), cliente.trim(), usuario.getPerfilApp().name());
         auditLogger.loginSuccess("APP", unidade, loginNorm, usuario.getId(), clientIp);
 
         String nome = usuario.getNome() != null && !usuario.getNome().trim().isEmpty()
