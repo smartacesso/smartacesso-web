@@ -6,6 +6,7 @@ import br.com.startjob.acesso.core.domain.cadastroexterno.CadastroExterno;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface CadastroExternoGateway {
@@ -28,4 +29,7 @@ public interface CadastroExternoGateway {
     Page<CadastroExterno> findPendentesByClienteAndTipo(Long idCliente, TipoCadastroExterno tipo, Pageable pageable);
 
     Optional<CadastroExterno> findByIdAndClienteAndTipo(Long id, Long idCliente, TipoCadastroExterno tipo);
+
+    /** Cadastros internos em ERRO (completo e simplificado), dos mais novos para os mais antigos. */
+    List<CadastroExterno> findErrosInternosByCliente(Long idCliente);
 }

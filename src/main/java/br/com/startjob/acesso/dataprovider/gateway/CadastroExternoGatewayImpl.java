@@ -19,6 +19,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 @RequiredArgsConstructor
@@ -163,6 +164,16 @@ public class CadastroExternoGatewayImpl implements CadastroExternoGateway {
     public Optional<CadastroExterno> findByIdAndClienteAndTipo(Long id, Long idCliente, TipoCadastroExterno tipo) {
         return cadastroExternoRepository.findByIdAndClienteAndTipo(id, idCliente, tipo)
                 .map(entity -> cadastroExternoMapper.toDomain(entity, new CycleAvoidingMappingContext()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CadastroExterno> findErrosInternosByCliente(Long idCliente) {
+        return cadastroExternoRepository.findErrosInternos(idCliente, StatusCadastroExterno.ERRO,
+                        List.of(TipoCadastroExterno.CADASTRO_INTERNO_COMPLETO, TipoCadastroExterno.CADASTRO_INTERNO_SIMPLIFICADO))
+                .stream()
+                .map(entity -> cadastroExternoMapper.toDomain(entity, new CycleAvoidingMappingContext()))
+                .toList();
     }
 
     private void vincularReferencias(CadastroExternoEntity target, CadastroExterno source) {

@@ -95,4 +95,19 @@ public interface CadastroExternoRepository extends JpaRepository<CadastroExterno
             @Param("token") Long token,
             @Param("status") StatusCadastroExterno status
     );
+
+    /** Cadastros internos (completo ou simplificado) que falharam, como o CadastroErroService do legado. */
+    @Query("""
+            select c from CadastroExternoEntity c
+            left join fetch c.pedestre
+            left join fetch c.empresa
+            where c.cliente.id = :idCliente
+              and c.statusCadastroExterno = :status
+              and c.tipo in :tipos
+              and (c.removido = false or c.removido is null)
+            order by c.dataCriacao desc, c.id desc
+            """)
+    List<CadastroExternoEntity> findErrosInternos(@Param("idCliente") Long idCliente,
+                                                  @Param("status") StatusCadastroExterno status,
+                                                  @Param("tipos") List<TipoCadastroExterno> tipos);
 }
