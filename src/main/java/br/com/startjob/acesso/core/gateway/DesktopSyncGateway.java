@@ -1,5 +1,6 @@
 package br.com.startjob.acesso.core.gateway;
 
+import br.com.startjob.acesso.core.domain.acesso.LogAcessoEstacao;
 import br.com.startjob.acesso.core.domain.desktop.ComandoDesktop;
 import br.com.startjob.acesso.core.domain.desktop.ResultadoComandoDesktop;
 import br.com.startjob.acesso.core.domain.desktop.ResultadoSyncDesktop;
@@ -34,6 +35,12 @@ public interface DesktopSyncGateway {
      * a estação de origem ({@code exceptUsuarioId}) para evitar eco em uploads vindos do desktop.
      */
     void notificarFanOut(Pedestre pedestre, Long exceptUsuarioId, boolean reenvioFacialObrigatorio);
+
+    /**
+     * Espalha o último acesso do pedestre (lastAccess*) às estações conectadas do cliente, sem foto, exceto a
+     * que subiu o log ({@code exceptUsuarioId}). Fan-out do registerlog do legado.
+     */
+    void notificarAcesso(Pedestre pedestre, LogAcessoEstacao acesso, Long exceptUsuarioId);
 
     /**
      * Solicita às estações conectadas do cliente que executem sincronização incremental imediata

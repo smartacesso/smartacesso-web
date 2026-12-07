@@ -48,5 +48,7 @@
              relativeToChangelogFile="true"/>
     <include file="changesets/021-pedestre-colunas-estacao.xml"
              relativeToChangelogFile="true"/>
+    <include file="changesets/022-usuario-configuracao-desktop.xml"
+             relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

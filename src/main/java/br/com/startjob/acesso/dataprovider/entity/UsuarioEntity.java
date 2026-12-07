@@ -79,4 +79,9 @@ public class UsuarioEntity extends BaseEntity {
     @JoinColumn(name = "ID_ENDERECO")
     private EnderecoEntity endereco;
 
+    /** Configuração do desktop quando a estação entra com login de usuário (022-usuario-configuracao-desktop). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ID_CONFIGURACAO_DESKTOP")
+    private ConfiguracaoDesktopEntity configuracao;
+
 }

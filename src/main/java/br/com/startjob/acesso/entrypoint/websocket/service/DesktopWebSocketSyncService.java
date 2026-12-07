@@ -1,6 +1,7 @@
 package br.com.startjob.acesso.entrypoint.websocket.service;
 
 import br.com.startjob.acesso.core.config.SmartAcessoProperties;
+import br.com.startjob.acesso.core.domain.acesso.LogAcessoEstacao;
 import br.com.startjob.acesso.core.domain.desktop.ComandoDesktop;
 import br.com.startjob.acesso.core.domain.desktop.ResultadoComandoDesktop;
 import br.com.startjob.acesso.core.domain.desktop.ResultadoSyncDesktop;
@@ -207,6 +208,45 @@ public class DesktopWebSocketSyncService implements DesktopSyncGateway {
                 }
             } catch (Exception e) {
                 log.warn("Falha no fan-out WebSocket cadastro pedestreId={}", pedestre.getId(), e);
+            }
+        });
+    }
+
+    @Override
+    public void notificarAcesso(Pedestre pedestre, LogAcessoEstacao acesso, Long exceptUsuarioId) {
+        if (pedestre == null || pedestre.getId() == null || acesso == null
+                || pedestre.getCliente() == null || pedestre.getCliente().getId() == null) {
+            return;
+        }
+        String clienteId = String.valueOf(pedestre.getCliente().getId());
+        if (!cadastroSessions.isClienteConectado(clienteId)) {
+            return;
+        }
+        String payload;
+        try {
+            WebSocketPedestrianAccessDTO dto = WebSocketPedestrianAccessDTO.fromPedestre(pedestre, false, false, false);
+            dto.setLastAccessDirection(acesso.sentido());
+            dto.setLastAccessDateEpoch(acesso.data() == null ? null
+                    : acesso.data().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli());
+            dto.setLastAccessStatus(acesso.tipo());
+            dto.setLastAccessEquipament(acesso.equipamento());
+            dto.setLastAccessCard(acesso.cartaoAcessoRecebido());
+            dto.setLastAccessLocation(acesso.local());
+            dto.setLastAccessReason(acesso.razao());
+            payload = objectMapper.writeValueAsString(dto);
+        } catch (Exception e) {
+            log.warn("Falha ao serializar fan-out de acesso pedestreId={}", pedestre.getId(), e);
+            return;
+        }
+        executarAposCommitOuAgora(() -> {
+            try {
+                if (exceptUsuarioId != null) {
+                    cadastroSessions.broadcastExceptUsuario(clienteId, exceptUsuarioId, payload);
+                } else {
+                    cadastroSessions.broadcast(clienteId, payload);
+                }
+            } catch (Exception e) {
+                log.warn("Falha no fan-out WebSocket de acesso pedestreId={}", pedestre.getId(), e);
             }
         });
     }

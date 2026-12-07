@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        Configuração do desktop por usuário (UsuarioEntity.configuracoesDesktop do legado), lida por
+        /access/requestStationConfig quando a estação entra com login de usuário. No banco do legado a coluna
+        já existe (MARK_RAN).
+    -->
+
+    <changeSet id="022-usuario-id-configuracao-desktop" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="TB_USUARIO" columnName="ID_CONFIGURACAO_DESKTOP"/></not>
+        </preConditions>
+        <addColumn tableName="TB_USUARIO">
+            <column name="ID_CONFIGURACAO_DESKTOP" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>
