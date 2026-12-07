@@ -43,7 +43,7 @@ Fonte: `C:\ambiente\workspaces\smart-acesso-web` (EAR WildFly / Jakarta EE 10).
 | Login GET com senha na query | Preservado em `/login/do` | Adicionar POST paralelo |
 | SHA-256 sem salt | Dual hasher SHA-256 + BCrypt; upgrade desligado | Ligar upgrade após novo token |
 | Secrets hardcoded (Teknisa, TOTVS, AES) | Não copiados | Externalizar na migração de cada integração |
-| WebSockets sem auth | Handshake exige JWT de estação, de usuário ou token desktop do mesmo cliente; origens de navegador só as listadas | Migrar `/ws/liberacao` e `/ws/pendente` |
+| WebSockets sem auth | Handshake exige JWT de estação, de usuário ou token desktop do mesmo cliente; origens de navegador só as listadas | Migrar `/ws/pendente` (`/ws/liberacao` já migrado) |
 | `/app/health` vazava paths | Health sem caminho de arquivo | — |
 | Session web 7 dias | API stateless | UI futura com sessão curta |
 

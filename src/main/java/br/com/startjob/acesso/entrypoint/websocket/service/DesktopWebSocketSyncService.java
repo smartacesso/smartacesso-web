@@ -14,6 +14,7 @@ import br.com.startjob.acesso.entrypoint.websocket.dto.WebSocketComandoDTO;
 import br.com.startjob.acesso.entrypoint.websocket.dto.WebSocketComandoPayloadDTO;
 import br.com.startjob.acesso.entrypoint.websocket.dto.WebSocketPedestrianAccessDTO;
 import br.com.startjob.acesso.entrypoint.websocket.session.DesktopWebSocketSessionRegistry;
+import br.com.startjob.acesso.entrypoint.websocket.session.InventarioHikvisionRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -48,6 +49,8 @@ public class DesktopWebSocketSyncService implements DesktopSyncGateway {
 
     private final DesktopWebSocketSessionRegistry cadastroSessions;
     private final DesktopWebSocketSessionRegistry comandoSessions;
+    private final DesktopWebSocketSessionRegistry liberacaoSessions;
+    private final InventarioHikvisionRegistry inventarioHikvision;
     private final ObjectMapper objectMapper;
     private final SmartAcessoProperties properties;
 
@@ -56,13 +59,35 @@ public class DesktopWebSocketSyncService implements DesktopSyncGateway {
     public DesktopWebSocketSyncService(
             @Qualifier("cadastroSessionRegistry") DesktopWebSocketSessionRegistry cadastroSessions,
             @Qualifier("comandoSessionRegistry") DesktopWebSocketSessionRegistry comandoSessions,
+            @Qualifier("liberacaoSessionRegistry") DesktopWebSocketSessionRegistry liberacaoSessions,
+            InventarioHikvisionRegistry inventarioHikvision,
             ObjectMapper objectMapper,
             SmartAcessoProperties properties
     ) {
         this.cadastroSessions = cadastroSessions;
         this.comandoSessions = comandoSessions;
+        this.liberacaoSessions = liberacaoSessions;
+        this.inventarioHikvision = inventarioHikvision;
         this.objectMapper = objectMapper;
         this.properties = properties;
+    }
+
+    @Override
+    public boolean liberarHikivision(Long clienteId, String deviceId) {
+        if (clienteId == null || deviceId == null || deviceId.isBlank()) {
+            return false;
+        }
+        String cliente = String.valueOf(clienteId);
+        if (!liberacaoSessions.isClienteConectado(cliente)) {
+            return false;
+        }
+        Long dona = inventarioHikvision.estacaoDoDispositivo(cliente, deviceId);
+        if (dona != null) {
+            liberacaoSessions.sendToUsuario(cliente, dona, deviceId);
+        } else {
+            liberacaoSessions.sendToPrincipal(cliente, deviceId);
+        }
+        return true;
     }
 
     @Override

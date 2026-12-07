@@ -52,6 +52,12 @@ public interface DesktopSyncGateway {
                                    boolean reporAcesso);
 
     /**
+     * Manda o deviceId a liberar pelo canal /ws/liberacao: à estação que informou essa câmera ou, se nenhuma
+     * informou, à principal. False quando nenhuma estação do cliente está nesse canal.
+     */
+    boolean liberarHikivision(Long clienteId, String deviceId);
+
+    /**
      * Solicita às estações conectadas do cliente que executem sincronização incremental imediata
      * a partir da web ({@code SYNC_ALL_FROM_WEB} com {@code full=false}), sem aguardar ACK.
      */

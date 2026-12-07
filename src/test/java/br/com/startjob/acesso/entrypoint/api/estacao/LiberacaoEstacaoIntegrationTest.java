@@ -61,4 +61,22 @@ class LiberacaoEstacaoIntegrationTest {
                         .content("{}").header("Authorization", "Bearer " + token))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    @DisplayName("releaseHikivision usa devIndex se não vier deviceId; sem estação no canal é 503")
+    void liberarHikivision() throws Exception {
+        String token = jwtService.generateEstacaoToken(2L, 78L, "Secundária", "sec");
+        when(desktopSyncGateway.liberarHikivision(78L, "CAM-1")).thenReturn(true);
+
+        mockMvc.perform(post("/restful-services/access/releaseHikivision").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"devIndex\":\"CAM-1\"}").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(true));
+        mockMvc.perform(post("/restful-services/access/releaseHikivision").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"deviceId\":\"CAM-2\"}").header("Authorization", "Bearer " + token))
+                .andExpect(status().isServiceUnavailable());
+        mockMvc.perform(post("/restful-services/access/releaseHikivision").contentType(MediaType.APPLICATION_JSON)
+                        .content("{}").header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest());
+    }
 }

@@ -2,6 +2,7 @@ package br.com.startjob.acesso.entrypoint.websocket.handler;
 
 import br.com.startjob.acesso.entrypoint.websocket.dto.WebSocketComandoDTO;
 import br.com.startjob.acesso.entrypoint.websocket.session.DesktopWebSocketSessionRegistry;
+import br.com.startjob.acesso.entrypoint.websocket.session.InventarioHikvisionRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
@@ -24,13 +25,16 @@ public class ComandoWebSocketHandler extends TextWebSocketHandler {
 
     private final DesktopWebSocketSessionRegistry comandoSessionRegistry;
     private final ObjectMapper objectMapper;
+    private final InventarioHikvisionRegistry inventarioHikvision;
 
     public ComandoWebSocketHandler(
             @Qualifier("comandoSessionRegistry") DesktopWebSocketSessionRegistry comandoSessionRegistry,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            InventarioHikvisionRegistry inventarioHikvision
     ) {
         this.comandoSessionRegistry = comandoSessionRegistry;
         this.objectMapper = objectMapper;
+        this.inventarioHikvision = inventarioHikvision;
     }
 
     @Override
@@ -60,6 +64,8 @@ public class ComandoWebSocketHandler extends TextWebSocketHandler {
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         String clienteId = DesktopWebSocketSessionRegistry.clienteIdOf(session);
         comandoSessionRegistry.onClose(clienteId, session);
+        // A estação saiu: as câmeras dela deixam de receber liberação dirigida (legado: removerEstacao).
+        inventarioHikvision.removerEstacao(clienteId, DesktopWebSocketSessionRegistry.usuarioIdOf(session));
     }
 
     @Override

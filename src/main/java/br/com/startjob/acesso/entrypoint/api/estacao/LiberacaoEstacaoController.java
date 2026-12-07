@@ -60,6 +60,30 @@ public class LiberacaoEstacaoController {
         return resposta(HttpStatus.UNPROCESSABLE_CONTENT, false, r.detalhe() != null ? r.detalhe() : "Falha ao liberar.");
     }
 
+    @Operation(summary = "Pede a liberação de uma câmera Hikvision à estação dona dela",
+            description = "deviceId (ou devIndex) vai pelo canal /ws/liberacao à estação que informou a câmera, ou "
+                    + "à principal. 503 quando nenhuma estação do cliente está nesse canal.")
+    @PostMapping(value = "/releaseHikivision", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> releaseHikivision(@RequestBody(required = false) JsonNode corpo,
+                                                                 @AuthenticationPrincipal StationPrincipal estacao) {
+        String device = texto(corpo, "deviceId");
+        if (device.isEmpty()) {
+            device = texto(corpo, "devIndex");
+        }
+        if (device.isEmpty()) {
+            return resposta(HttpStatus.BAD_REQUEST, false, "deviceId e obrigatorio.");
+        }
+        if (!desktopSyncGateway.liberarHikivision(estacao.clienteId(), device)) {
+            return resposta(HttpStatus.SERVICE_UNAVAILABLE, false, "Estacao principal offline (canal liberacao).");
+        }
+        return resposta(HttpStatus.OK, true, "Liberacao Hikvision enviada a estacao principal.");
+    }
+
+    private static String texto(JsonNode corpo, String campo) {
+        JsonNode v = corpo == null ? null : corpo.get(campo);
+        return v == null || v.isNull() ? "" : v.asString().trim();
+    }
+
     private static ResponseEntity<Map<String, Object>> resposta(HttpStatus status, boolean ok, String mensagem) {
         Map<String, Object> corpo = new LinkedHashMap<>();
         corpo.put("ok", ok);

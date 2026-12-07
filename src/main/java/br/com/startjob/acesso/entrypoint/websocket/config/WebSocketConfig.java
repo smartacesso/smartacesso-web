@@ -3,6 +3,7 @@ package br.com.startjob.acesso.entrypoint.websocket.config;
 import br.com.startjob.acesso.core.config.SmartAcessoProperties;
 import br.com.startjob.acesso.entrypoint.websocket.handler.CadastroWebSocketHandler;
 import br.com.startjob.acesso.entrypoint.websocket.handler.ComandoWebSocketHandler;
+import br.com.startjob.acesso.entrypoint.websocket.handler.LiberacaoWebSocketHandler;
 import br.com.startjob.acesso.entrypoint.websocket.security.WebSocketAuthHandshakeInterceptor;
 import br.com.startjob.acesso.entrypoint.websocket.session.DesktopWebSocketSessionRegistry;
 import jakarta.websocket.server.ServerContainer;
@@ -24,6 +25,7 @@ import java.util.Arrays;
  *     <li>{@code /sistema/ws/cadastro/{clienteId}} (canal principal de cadastro)</li>
  *     <li>{@code /sistema/ws/local/{clienteId}} (alias legado utilizado pelo Desktop Core e Swing)</li>
  *     <li>{@code /sistema/ws/comando/{clienteId}} (canal de comandos operacionais e ACKs)</li>
+ *     <li>{@code /sistema/ws/liberacao/{clienteId}} (liberação Hikvision e inventário de câmeras)</li>
  * </ul>
  */
 @Configuration
@@ -32,17 +34,20 @@ public class WebSocketConfig implements WebSocketConfigurer {
 
     private final CadastroWebSocketHandler cadastroWebSocketHandler;
     private final ComandoWebSocketHandler comandoWebSocketHandler;
+    private final LiberacaoWebSocketHandler liberacaoWebSocketHandler;
     private final WebSocketAuthHandshakeInterceptor handshakeInterceptor;
     private final SmartAcessoProperties properties;
 
     public WebSocketConfig(
             @Lazy CadastroWebSocketHandler cadastroWebSocketHandler,
             @Lazy ComandoWebSocketHandler comandoWebSocketHandler,
+            @Lazy LiberacaoWebSocketHandler liberacaoWebSocketHandler,
             WebSocketAuthHandshakeInterceptor handshakeInterceptor,
             SmartAcessoProperties properties
     ) {
         this.cadastroWebSocketHandler = cadastroWebSocketHandler;
         this.comandoWebSocketHandler = comandoWebSocketHandler;
+        this.liberacaoWebSocketHandler = liberacaoWebSocketHandler;
         this.handshakeInterceptor = handshakeInterceptor;
         this.properties = properties;
     }
@@ -57,6 +62,11 @@ public class WebSocketConfig implements WebSocketConfigurer {
         return new DesktopWebSocketSessionRegistry("comando", bufferSize());
     }
 
+    @Bean(name = "liberacaoSessionRegistry")
+    public DesktopWebSocketSessionRegistry liberacaoSessionRegistry() {
+        return new DesktopWebSocketSessionRegistry("liberacao", bufferSize());
+    }
+
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         String[] allowedOriginPatterns = resolveAllowedOrigins();
@@ -66,6 +76,10 @@ public class WebSocketConfig implements WebSocketConfigurer {
                 .setAllowedOriginPatterns(allowedOriginPatterns);
 
         registry.addHandler(comandoWebSocketHandler, "/ws/comando/{clienteId}")
+                .addInterceptors(handshakeInterceptor)
+                .setAllowedOriginPatterns(allowedOriginPatterns);
+
+        registry.addHandler(liberacaoWebSocketHandler, "/ws/liberacao/{clienteId}")
                 .addInterceptors(handshakeInterceptor)
                 .setAllowedOriginPatterns(allowedOriginPatterns);
     }
