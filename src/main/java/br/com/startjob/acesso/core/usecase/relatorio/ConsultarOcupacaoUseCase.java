@@ -34,7 +34,12 @@ public class ConsultarOcupacaoUseCase {
     private final Clock clock;
 
     public OcupacaoDia execute(LocalDate data, OrigemAcesso origem, Long idEmpresa) {
-        Long cliente = contextoRelatorio.exigir(WebPermissao.RELATORIO_OCUPACAO_VER).idCliente();
+        return doCliente(contextoRelatorio.exigir(WebPermissao.RELATORIO_OCUPACAO_VER).idCliente(), data, origem,
+                idEmpresa);
+    }
+
+    /** Sem a permissão web: para o desktop da portaria, com o cliente do JWT de estação. */
+    public OcupacaoDia doCliente(Long cliente, LocalDate data, OrigemAcesso origem, Long idEmpresa) {
         if (origem == OrigemAcesso.LIBERACAO_MANUAL || origem == OrigemAcesso.NAO_IDENTIFICADO) {
             throw new BusinessException("Acesso sem pessoa não entra na ocupação.");
         }
