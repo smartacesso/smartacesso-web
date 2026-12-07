@@ -46,6 +46,19 @@ public class SalvarMatrizPermissaoWebUseCase {
             throw new BusinessException("Você não possui permissão para editar a matriz de permissões.");
         }
 
+        return salvarNoCliente(usuarioLogado.getCliente().getId(), linhas);
+    }
+
+    /**
+     * Mesma validação e gravação, sem a permissão web: para o desktop da portaria, com o cliente do JWT de estação
+     * (matriz-permissoes do legado). Quem libera o menu no desktop é o Core.
+     */
+    @Transactional
+    public List<WebPermissaoLinha> salvarNoCliente(Long idCliente, List<WebPermissaoLinha> linhas) {
+        if (linhas == null || linhas.isEmpty()) {
+            throw new BusinessException("Dados da matriz de permissões não informados.");
+        }
+
         Map<PerfilAcesso, Set<String>> matriz = new EnumMap<>(PerfilAcesso.class);
         for (PerfilAcesso perfil : PerfilAcesso.values()) {
             matriz.put(perfil, new HashSet<>());
@@ -66,7 +79,6 @@ public class SalvarMatrizPermissaoWebUseCase {
             adicionarSe(matriz, PerfilAcesso.RESPONSAVEL, linha.isResponsavel(), linha.getCodigo());
         }
 
-        Long idCliente = usuarioLogado.getCliente().getId();
         webPerfilPermissaoGateway.salvarMatrizCliente(idCliente, matriz);
         log.info("Matriz de permissões web salva com sucesso para clienteId={}", idCliente);
 

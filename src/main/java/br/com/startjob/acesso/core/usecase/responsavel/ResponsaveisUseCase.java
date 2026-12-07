@@ -38,7 +38,14 @@ public class ResponsaveisUseCase {
     }
 
     public ResponsavelCadastro salvar(ResponsavelCadastro dados, String senha) {
-        Long cliente = cliente(WebPermissao.PEDESTRE_EDITAR);
+        return salvarNoCliente(cliente(WebPermissao.PEDESTRE_EDITAR), dados, senha);
+    }
+
+    /**
+     * Mesmas validações, sem a permissão web: para o desktop da portaria, com o cliente do JWT de estação
+     * (responsaveis do legado). Quem libera o menu no desktop é o Core.
+     */
+    public ResponsavelCadastro salvarNoCliente(Long cliente, ResponsavelCadastro dados, String senha) {
         String nome = limpar(dados.nome());
         if (nome == null) {
             throw new BusinessException("Informe o nome do responsável.");

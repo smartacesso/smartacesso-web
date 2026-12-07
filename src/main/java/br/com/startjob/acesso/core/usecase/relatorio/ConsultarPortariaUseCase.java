@@ -44,7 +44,11 @@ public class ConsultarPortariaUseCase {
     private final Clock clock;
 
     public ResumoPortaria execute() {
-        Long cliente = contextoRelatorio.exigir(WebPermissao.RELATORIO_PORTARIA_VER).idCliente();
+        return resumo(contextoRelatorio.exigir(WebPermissao.RELATORIO_PORTARIA_VER).idCliente());
+    }
+
+    /** Sem a permissão web: para o desktop da portaria, com o cliente do JWT de estação. */
+    public ResumoPortaria resumo(Long cliente) {
         LocalDateTime agora = LocalDateTime.now(clock);
         LocalDateTime ate = agora.plusMinutes(1);
 

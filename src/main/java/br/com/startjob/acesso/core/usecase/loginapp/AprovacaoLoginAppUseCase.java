@@ -43,20 +43,31 @@ public class AprovacaoLoginAppUseCase {
     }
 
     public Page<Solicitacao> pendentes(Pageable pageable) {
-        Long cliente = exigir(WebPermissao.APROVACAO_LOGIN_APP_VER);
+        return pendentesNoCliente(exigir(WebPermissao.APROVACAO_LOGIN_APP_VER), pageable);
+    }
+
+    /** Sem a permissão web: para o desktop da portaria, com o cliente do JWT de estação. */
+    public Page<Solicitacao> pendentesNoCliente(Long cliente, Pageable pageable) {
         return cadastros.findPendentesByClienteAndTipo(cliente, TipoCadastroExterno.APP_LOGIN, pageable)
                 .map(c -> new Solicitacao(c.getId(), c.getNomeVisitante(), c.getEmailApp(), c.getLoginApp(),
                         c.getDataCriacao(), sugestao(cliente, c)));
     }
 
     public long contarPendentes() {
-        Long cliente = exigir(WebPermissao.APROVACAO_LOGIN_APP_VER);
+        return contarNoCliente(exigir(WebPermissao.APROVACAO_LOGIN_APP_VER));
+    }
+
+    public long contarNoCliente(Long cliente) {
         return cadastros.countPendentesByClienteAndTipo(cliente, TipoCadastroExterno.APP_LOGIN);
     }
 
     @Transactional
     public void aprovar(Long id, Long idPedestre, PerfilAcessoApp perfil) {
-        Long cliente = exigir(WebPermissao.APROVACAO_LOGIN_APP_EDITAR);
+        aprovarNoCliente(exigir(WebPermissao.APROVACAO_LOGIN_APP_EDITAR), id, idPedestre, perfil);
+    }
+
+    @Transactional
+    public void aprovarNoCliente(Long cliente, Long id, Long idPedestre, PerfilAcessoApp perfil) {
         CadastroExterno sol = pendente(id, cliente);
         if (idPedestre == null) {
             throw new BusinessException("Escolha o cadastro que vai receber o login.");
@@ -84,7 +95,11 @@ public class AprovacaoLoginAppUseCase {
 
     @Transactional
     public void recusar(Long id, String motivo) {
-        Long cliente = exigir(WebPermissao.APROVACAO_LOGIN_APP_EDITAR);
+        recusarNoCliente(exigir(WebPermissao.APROVACAO_LOGIN_APP_EDITAR), id, motivo);
+    }
+
+    @Transactional
+    public void recusarNoCliente(Long cliente, Long id, String motivo) {
         if (motivo == null || motivo.isBlank()) {
             throw new BusinessException("Informe o motivo da recusa.");
         }

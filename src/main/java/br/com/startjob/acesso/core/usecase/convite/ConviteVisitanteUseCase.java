@@ -45,7 +45,17 @@ public class ConviteVisitanteUseCase {
     @Transactional
     public Convite criar(String nome, String documento, Long idEmpresa, LocalDateTime inicio, LocalDateTime fim,
                          String modo) {
-        Long cliente = cliente(WebPermissao.VISITANTE_EDITAR);
+        return criarNoCliente(cliente(WebPermissao.VISITANTE_EDITAR), nome, documento, idEmpresa, inicio, fim, modo);
+    }
+
+    /** Mesmas validações, sem a permissão web: para o desktop da portaria, com o cliente do JWT de estação. */
+    public List<Convite> vigentesNoCliente(Long cliente) {
+        return convites.vigentes(cliente, LocalDateTime.now());
+    }
+
+    @Transactional
+    public Convite criarNoCliente(Long cliente, String nome, String documento, Long idEmpresa, LocalDateTime inicio,
+                                  LocalDateTime fim, String modo) {
         String n = nome == null ? "" : nome.trim();
         if (n.isEmpty()) {
             throw new BusinessException("Informe o nome do visitante.");

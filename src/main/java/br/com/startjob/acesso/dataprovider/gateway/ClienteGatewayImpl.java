@@ -31,6 +31,12 @@ public class ClienteGatewayImpl implements ClienteGateway {
     }
 
     @Override
+    public Optional<Cliente> findById(Long id) {
+        return id == null ? Optional.empty() : clienteRepository.findById(id)
+                .map(entity -> clienteMapper.toDomainResumo(entity, new CycleAvoidingMappingContext()));
+    }
+
+    @Override
     public Page<Cliente> buscarClientes(String nome, Pageable pageable) {
         return clienteRepository.buscarClientes(nome, pageable)
                 .map(entity -> clienteMapper.toDomainResumo(entity, new CycleAvoidingMappingContext()));

@@ -13,5 +13,7 @@ public interface ClienteGateway {
 
     Optional<Cliente> findByUnidadeAtiva(String unidade);
 
+    Optional<Cliente> findById(Long id);
+
     Page<Cliente> buscarClientes(String nome, Pageable pageable);
 }

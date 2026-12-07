@@ -47,7 +47,18 @@ public class SalvarParametrosUseCase {
             throw new BusinessException("Você não possui permissão para editar os parâmetros do sistema.");
         }
 
-        Long clienteId = usuarioLogado.getCliente().getId();
+        return salvarNoCliente(usuarioLogado.getCliente().getId(), entradas);
+    }
+
+    /**
+     * Mesmas validações e gravação, sem a permissão web: para o desktop da portaria, com o cliente do JWT de
+     * estação (parametros/tela do legado). Quem libera o menu no desktop é o Core.
+     */
+    @Transactional
+    public List<SecaoParametroGrupo> salvarNoCliente(Long clienteId, List<AtualizarParametroInput> entradas) {
+        if (entradas == null) {
+            throw new BusinessException("Dados dos parâmetros não informados.");
+        }
         Map<String, String> existentes = consultaParametrosUseCase.carregarMapaValoresCliente(clienteId);
 
         Map<String, String> valoresParaPersistir = new LinkedHashMap<>();
