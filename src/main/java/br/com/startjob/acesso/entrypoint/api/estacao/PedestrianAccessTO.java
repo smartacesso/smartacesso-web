@@ -6,13 +6,12 @@ import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.List;
 
-import static br.com.startjob.acesso.entrypoint.api.estacao.DatasLegado.dia;
 import static br.com.startjob.acesso.entrypoint.api.estacao.DatasLegado.instante;
 
 /**
  * JSON de /access/request com os nomes de campo do PedestrianAccessTO do legado (o Core lê como
- * PedestreFromWebTo). Colunas DATE descem como "yyyy-MM-dd" e DATETIME como instante UTC, como o Jackson
- * do legado serializava java.sql.Date e java.sql.Timestamp. Senha, login e foto sempre null.
+ * PedestreFromWebTo). As datas descem como instante UTC, como o Jackson do legado serializava os
+ * java.sql.Timestamp (no legado essas colunas do pedestre são DATETIME). Senha, login e foto sempre null.
  */
 public record PedestrianAccessTO(
         Long id, Long idTemp, Long idUsuario, String name, String cardNumber, String status,
@@ -36,7 +35,7 @@ public record PedestrianAccessTO(
         PedestreSincronismo.Endereco e = p.endereco();
         return new PedestrianAccessTO(
                 p.id(), p.idTemp(), p.idUsuario(), p.nome(), p.cartao(), p.status(),
-                dia(p.dataNascimento()), instante(p.dataCriacao()), p.tipo(), p.email(), p.cpf(), p.genero(), p.rg(),
+                instante(p.dataNascimento()), instante(p.dataCriacao()), p.tipo(), p.email(), p.cpf(), p.genero(), p.rg(),
                 p.telefone(), p.celular(), null,
                 p.responsaveis() == null ? null : p.responsaveis().stream().map(ResponsavelResumoTO::de).toList(),
                 p.observacoes(), p.matricula(), p.removido(), p.sempreLiberado(), p.acessoLivre(),
@@ -46,7 +45,7 @@ public record PedestrianAccessTO(
                 p.idRegra(), p.quantidadeCreditos(),
                 // o legado manda "hoje + DIAS_VALIDADE_CREDITO", calculado na hora do download
                 p.diasValidadeCredito() == null ? null : instante(LocalDateTime.now().plusDays(p.diasValidadeCredito())),
-                dia(p.dataInicioPeriodo()), dia(p.dataFimPeriodo()), p.tipoTurno(), instante(p.inicioTurno()),
+                instante(p.dataInicioPeriodo()), instante(p.dataFimPeriodo()), p.tipoTurno(), instante(p.inicioTurno()),
                 p.luxandIdentifier(), p.bloqueado(), p.enviaSmsAoPassarNaCatraca(), p.idLocal(),
                 p.uuidLocal(), p.uniqueId(), p.idEmpresa(), p.idCargo(), p.idCentroCusto(), p.idDepartamento(),
                 lista(p.horariosPermitidos(), AllowedTimeTO::de), lista(p.equipamentos(), PedestrianEquipamentTO::de),
@@ -76,7 +75,7 @@ public record PedestrianAccessTO(
     public record PedestrianEquipamentTO(Long id, String idEquipamento, String validadeEquipamento,
                                          String nomeEquipamento) {
         static PedestrianEquipamentTO de(PedestreSincronismo.Equipamento e) {
-            return new PedestrianEquipamentTO(e.id(), e.identificador(), dia(e.validade()), e.nome());
+            return new PedestrianEquipamentTO(e.id(), e.identificador(), instante(e.validade()), e.nome());
         }
     }
 
@@ -84,7 +83,7 @@ public record PedestrianAccessTO(
                                        String validade) {
         static PedestrianMessagesTO de(PedestreSincronismo.Mensagem m) {
             return new PedestrianMessagesTO(m.id(), m.nome(), m.status(), m.mensagem(), m.quantidade(),
-                    dia(m.validade()));
+                    instante(m.validade()));
         }
     }
 
@@ -94,9 +93,9 @@ public record PedestrianAccessTO(
                                   String dataFimPeriodo, String dataInicioEscala3_3, String tipo, String tipoEscala,
                                   String horarioInicioTurno, List<HorarioTO> horarios) {
         static PedestreRegraTO de(PedestreSincronismo.PedestreRegra r) {
-            return new PedestreRegraTO(r.id(), r.idRegra(), dia(r.validade()), r.qtdeDeCreditos(),
-                    r.qtdeTotalDeCreditos(), r.diasValidadeCredito(), dia(r.dataInicioPeriodo()),
-                    dia(r.dataFimPeriodo()), null, null, null, null, lista(r.horarios(), HorarioTO::de));
+            return new PedestreRegraTO(r.id(), r.idRegra(), instante(r.validade()), r.qtdeDeCreditos(),
+                    r.qtdeTotalDeCreditos(), r.diasValidadeCredito(), instante(r.dataInicioPeriodo()),
+                    instante(r.dataFimPeriodo()), null, null, null, null, lista(r.horarios(), HorarioTO::de));
         }
     }
 
@@ -111,7 +110,7 @@ public record PedestrianAccessTO(
 
     public record DocumentoTo(Long id, String nome, String arquivo, String validade) {
         static DocumentoTo de(PedestreSincronismo.Documento d) {
-            return new DocumentoTo(d.id(), d.nome(), null, dia(d.validade()));
+            return new DocumentoTo(d.id(), d.nome(), null, instante(d.validade()));
         }
     }
 }

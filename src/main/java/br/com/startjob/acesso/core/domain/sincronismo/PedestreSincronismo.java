@@ -1,6 +1,5 @@
 package br.com.startjob.acesso.core.domain.sincronismo;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -16,7 +15,7 @@ public record PedestreSincronismo(
         String nome,
         String cartao,
         String status,
-        LocalDate dataNascimento,
+        LocalDateTime dataNascimento,
         LocalDateTime dataCriacao,
         String tipo,
         String email,
@@ -38,8 +37,8 @@ public record PedestreSincronismo(
         Long idRegra,
         Long quantidadeCreditos,
         Long diasValidadeCredito,
-        LocalDate dataInicioPeriodo,
-        LocalDate dataFimPeriodo,
+        LocalDateTime dataInicioPeriodo,
+        LocalDateTime dataFimPeriodo,
         String tipoTurno,
         LocalDateTime inicioTurno,
         String luxandIdentifier,
@@ -75,23 +74,23 @@ public record PedestreSincronismo(
     public record HorarioPermitido(String inicio, String fim, String diasPermitidos) {
     }
 
-    public record Equipamento(Long id, String identificador, LocalDate validade, String nome) {
+    public record Equipamento(Long id, String identificador, LocalDateTime validade, String nome) {
     }
 
     public record Mensagem(Long id, String nome, String status, String mensagem, Long quantidade,
-                           LocalDate validade) {
+                           LocalDateTime validade) {
     }
 
-    public record PedestreRegra(Long id, Long idRegra, LocalDate validade, Long qtdeDeCreditos,
-                                Long qtdeTotalDeCreditos, Long diasValidadeCredito, LocalDate dataInicioPeriodo,
-                                LocalDate dataFimPeriodo, List<Horario> horarios) {
+    public record PedestreRegra(Long id, Long idRegra, LocalDateTime validade, Long qtdeDeCreditos,
+                                Long qtdeTotalDeCreditos, Long diasValidadeCredito, LocalDateTime dataInicioPeriodo,
+                                LocalDateTime dataFimPeriodo, List<Horario> horarios) {
     }
 
     public record Horario(Long id, String nome, String status, String diasSemana, LocalDateTime inicio,
                           LocalDateTime fim, Long qtdeDeCreditos, Long idPedestreRegra) {
     }
 
-    public record Documento(Long id, String nome, LocalDate validade) {
+    public record Documento(Long id, String nome, LocalDateTime validade) {
     }
 
     public record Responsavel(Long id, String nome, String cpf) {

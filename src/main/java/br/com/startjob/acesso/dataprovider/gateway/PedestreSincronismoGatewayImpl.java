@@ -122,7 +122,7 @@ public class PedestreSincronismoGatewayImpl implements PedestreSincronismoGatewa
                     c[1] == null ? "" : c[1].toString(),
                     texto(c[2]),
                     c[3] == null ? "ATIVO" : c[3].toString(),
-                    dia(c[4]), instante(c[5]),
+                    instante(c[4]), instante(c[5]),
                     c[6] == null ? "VISITANTE" : c[6].toString(),
                     texto(c[7]), texto(c[8]), texto(c[9]), texto(c[10]), texto(c[11]), texto(c[12]), texto(c[13]),
                     texto(c[21]), bool(c[22]), bool(c[23]), acessoLivre, bool(c[24]),
@@ -191,8 +191,8 @@ public class PedestreSincronismoGatewayImpl implements PedestreSincronismoGatewa
                         + "where rp.ID_PEDESTRE in (:ids) and (rp.VALIDADE IS NULL OR rp.VALIDADE >= :agora) and "
                         + NAO_REMOVIDO.formatted("rp"))
                 .setParameter("ids", ids).setParameter("agora", agora))) {
-            VinculoRegra v = new VinculoRegra(longo(c[0]), longo(c[1]), longo(c[2]), dia(c[3]), longo(c[4]),
-                    longo(c[5]), longo(c[6]), dia(c[7]), dia(c[8]), bool(c[9]), texto(c[10]), instante(c[11]));
+            VinculoRegra v = new VinculoRegra(longo(c[0]), longo(c[1]), longo(c[2]), instante(c[3]), longo(c[4]),
+                    longo(c[5]), longo(c[6]), instante(c[7]), instante(c[8]), bool(c[9]), texto(c[10]), instante(c[11]));
             porId.put(v.id, v);
         }
         if (porId.isEmpty()) {
@@ -253,7 +253,7 @@ public class PedestreSincronismoGatewayImpl implements PedestreSincronismoGatewa
                         + NAO_REMOVIDO.formatted("ep") + " and (ep.VALIDADE IS NULL OR ep.VALIDADE >= :agora) "
                         + "order by ep.ID_PEDESTRE, ep.ID_PEDESTRE_EQUIPAMENTO")
                         .setParameter("ids", ids).setParameter("agora", agora)),
-                c -> new PedestreSincronismo.Equipamento(longo(c[1]), c[2].toString().split(";")[0], dia(c[3]),
+                c -> new PedestreSincronismo.Equipamento(longo(c[1]), c[2].toString().split(";")[0], instante(c[3]),
                         texto(c[4])));
     }
 
@@ -265,7 +265,7 @@ public class PedestreSincronismoGatewayImpl implements PedestreSincronismoGatewa
                         + "order by mp.ID_PEDESTRE, mp.ID_MENSAGEM_EQUIPAMENTO")
                         .setParameter("ids", ids).setParameter("agora", agora)),
                 c -> new PedestreSincronismo.Mensagem(longo(c[1]), texto(c[2]), texto(c[3]), texto(c[4]),
-                        longo(c[5]), dia(c[6])));
+                        longo(c[5]), instante(c[6])));
     }
 
     private Map<Long, List<PedestreSincronismo.Documento>> documentos(List<Long> ids) {
@@ -273,7 +273,7 @@ public class PedestreSincronismoGatewayImpl implements PedestreSincronismoGatewa
                         + "from TB_DOCUMENTO doc where doc.ID_PEDESTRE in (:ids) and " + NAO_REMOVIDO.formatted("doc")
                         + " order by doc.ID_PEDESTRE, doc.ID_DOCUMENTO")
                         .setParameter("ids", ids)),
-                c -> new PedestreSincronismo.Documento(longo(c[1]), texto(c[2]), dia(c[3])));
+                c -> new PedestreSincronismo.Documento(longo(c[1]), texto(c[2]), instante(c[3])));
     }
 
     private Map<Long, List<PedestreSincronismo.Responsavel>> responsaveis(List<Long> ids) {
@@ -348,18 +348,6 @@ public class PedestreSincronismoGatewayImpl implements PedestreSincronismoGatewa
         };
     }
 
-    private static LocalDate dia(Object o) {
-        return switch (o) {
-            case null -> null;
-            case LocalDate d -> d;
-            case java.sql.Date d -> d.toLocalDate();
-            default -> {
-                LocalDateTime l = instante(o);
-                yield l == null ? null : l.toLocalDate();
-            }
-        };
-    }
-
     private static String hora(Object o) {
         LocalDateTime l = instante(o);
         if (l != null) {
@@ -386,21 +374,21 @@ public class PedestreSincronismoGatewayImpl implements PedestreSincronismoGatewa
         final Long idPedestre;
         final Long id;
         final Long idRegra;
-        final LocalDate validade;
+        final LocalDateTime validade;
         final Long qtdeCreditos;
         final Long qtdeTotalCreditos;
         final Long diasValidadeCredito;
-        final LocalDate dataInicioPeriodo;
-        final LocalDate dataFimPeriodo;
+        final LocalDateTime dataInicioPeriodo;
+        final LocalDateTime dataFimPeriodo;
         final boolean bloqueado;
         final String tipoEscala;
         final LocalDateTime horarioInicioTurno;
         final List<PedestreSincronismo.Horario> horarios = new ArrayList<>();
         final List<Object[]> horariosDaRegra = new ArrayList<>();
 
-        VinculoRegra(Long idPedestre, Long id, Long idRegra, LocalDate validade, Long qtdeCreditos,
-                     Long qtdeTotalCreditos, Long diasValidadeCredito, LocalDate dataInicioPeriodo,
-                     LocalDate dataFimPeriodo, boolean bloqueado, String tipoEscala, LocalDateTime horarioInicioTurno) {
+        VinculoRegra(Long idPedestre, Long id, Long idRegra, LocalDateTime validade, Long qtdeCreditos,
+                     Long qtdeTotalCreditos, Long diasValidadeCredito, LocalDateTime dataInicioPeriodo,
+                     LocalDateTime dataFimPeriodo, boolean bloqueado, String tipoEscala, LocalDateTime horarioInicioTurno) {
             this.idPedestre = idPedestre;
             this.id = id;
             this.idRegra = idRegra;
