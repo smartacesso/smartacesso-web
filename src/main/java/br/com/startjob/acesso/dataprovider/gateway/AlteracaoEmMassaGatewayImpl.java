@@ -52,6 +52,26 @@ public class AlteracaoEmMassaGatewayImpl implements AlteracaoEmMassaGateway {
     private final EntityManager entityManager;
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public java.util.List<PedestreMassa> pedestresParaMassa(Long idCliente, String nome, Long idEmpresa, int limite) {
+        String filtro = nome == null ? "" : nome.trim().toLowerCase();
+        return entityManager.createQuery("""
+                        select p.id, p.nome, e.nome, p.sempreLiberado from PedestreEntity p left join p.empresa e
+                        where p.cliente.id = :c and p.tipo = :t and (p.removido = false or p.removido is null)
+                          and (:n = '' or lower(p.nome) like :like)
+                          and (:e is null or e.id = :e)
+                        order by p.nome, p.id""", Object[].class)
+                .setParameter("c", idCliente)
+                .setParameter("t", br.com.startjob.acesso.core.enumeration.TipoPedestre.PEDESTRE)
+                .setParameter("n", filtro).setParameter("like", "%" + filtro + "%")
+                .setParameter("e", idEmpresa)
+                .setMaxResults(limite).getResultList().stream()
+                .map(c -> new PedestreMassa((Long) c[0], (String) c[1], c[2] == null ? "" : (String) c[2],
+                        Boolean.TRUE.equals(c[3])))
+                .toList();
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<Long> findIdsPedestresElegiveis(Long idCliente, List<Long> idsCandidatos) {
         if (idCliente == null || idsCandidatos == null || idsCandidatos.isEmpty()) {

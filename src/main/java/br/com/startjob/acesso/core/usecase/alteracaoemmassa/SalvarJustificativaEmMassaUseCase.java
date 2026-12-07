@@ -59,6 +59,17 @@ public class SalvarJustificativaEmMassaUseCase {
             throw new BusinessException("Você não possui permissão para executar alterações em massa.");
         }
 
+        return salvarNoCliente(idCliente, input, agora);
+    }
+
+    /** Sem a permissão web: para o desktop da portaria, com o cliente do JWT de estação. */
+    @Transactional
+    public ResultadoJustificativaEmMassa salvarNoCliente(Long idCliente, SalvarJustificativaEmMassaInput input,
+                                                         LocalDateTime agora) {
+        if (input == null) {
+            throw new BusinessException("Dados da justificativa não informados.");
+        }
+
         LocalDateTime dataInicio = input.getDataInicio();
         LocalDateTime dataFim = input.getDataFim();
 

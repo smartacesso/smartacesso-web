@@ -65,17 +65,27 @@ public class CadastrosComErroUseCase {
     }
 
     public List<CadastroComErro> listar() {
-        Long cliente = exigirVer();
+        return listarNoCliente(exigirVer());
+    }
+
+    /** Variantes "no cliente": sem a permissão web, para o desktop da portaria (cadastros-erro do legado). */
+    public List<CadastroComErro> listarNoCliente(Long cliente) {
         return cadastros.findErrosInternosByCliente(cliente).stream().map(CadastrosComErroUseCase::paraLinha).toList();
     }
 
     public long contar() {
-        Long cliente = exigirVer();
+        return contarNoCliente(exigirVer());
+    }
+
+    public long contarNoCliente(Long cliente) {
         return cadastros.findErrosInternosByCliente(cliente).size();
     }
 
     public ResultadoReprocessamento reprocessar() {
-        Long cliente = exigirVer();
+        return reprocessarNoCliente(exigirVer());
+    }
+
+    public ResultadoReprocessamento reprocessarNoCliente(Long cliente) {
         List<CadastroExterno> erros = cadastros.findErrosInternosByCliente(cliente);
         if (erros.isEmpty()) {
             return new ResultadoReprocessamento(0, 0, 0, 0, 0);
@@ -120,7 +130,11 @@ public class CadastrosComErroUseCase {
 
     @Transactional
     public void descartar(Long id) {
-        Long cliente = exigirVer();
+        descartarNoCliente(exigirVer(), id);
+    }
+
+    @Transactional
+    public void descartarNoCliente(Long cliente, Long id) {
         CadastroExterno erro = buscar(id, cliente);
         Long idPedestre = erro.getPedestre() == null ? null : erro.getPedestre().getId();
         if (idPedestre != null && pedestres.findById(idPedestre).filter(p -> !Boolean.TRUE.equals(p.getRemovido())).isPresent()) {

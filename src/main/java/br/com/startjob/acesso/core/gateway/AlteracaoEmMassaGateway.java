@@ -12,6 +12,16 @@ import java.util.List;
  */
 public interface AlteracaoEmMassaGateway {
 
+    /** Pedestre como a tela de alteração em massa do desktop mostra. */
+    record PedestreMassa(Long id, String nome, String empresa, boolean sempreLiberado) {
+    }
+
+    /**
+     * Pedestres (tipo PEDESTRE) não removidos do cliente, por nome, filtrando por parte do nome e pela empresa,
+     * até {@code limite}.
+     */
+    java.util.List<PedestreMassa> pedestresParaMassa(Long idCliente, String nome, Long idEmpresa, int limite);
+
     /**
      * Filtra a lista de IDs mantendo apenas pedestres ativos do tipo {@code PEDESTRE}
      * pertencentes ao cliente informado.

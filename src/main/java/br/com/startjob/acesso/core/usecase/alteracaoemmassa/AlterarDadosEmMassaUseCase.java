@@ -70,6 +70,19 @@ public class AlterarDadosEmMassaUseCase {
             throw new BusinessException("Você não possui permissão para alterar 'Sempre liberado' em massa.");
         }
 
+        return aplicarNoCliente(idCliente, input);
+    }
+
+    /**
+     * Mesmas validações e gravação, sem a permissão web: para o desktop da portaria, com o cliente do JWT de
+     * estação (alteracao-massa do legado). Quem libera o menu no desktop é o Core.
+     */
+    @Transactional
+    public ResultadoAlteracaoEmMassa aplicarNoCliente(Long idCliente, AlterarDadosEmMassaInput input) {
+        if (input == null) {
+            throw new BusinessException("Dados da alteração em massa não informados.");
+        }
+
         boolean temEmpresa = input.getIdEmpresa() != null;
         boolean temSubOrganizacaoSemEmpresa = !temEmpresa && (
                 input.getIdDepartamento() != null
