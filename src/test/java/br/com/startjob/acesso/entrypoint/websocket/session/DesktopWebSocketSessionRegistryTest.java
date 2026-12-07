@@ -7,6 +7,7 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -78,13 +79,14 @@ class DesktopWebSocketSessionRegistryTest {
     @DisplayName("Deve correlacionar multiplos ACKs concorrentes por requestId na mesma sessao")
     void deveCorrelacionarMultiplosAcksPorRequestId() throws Exception {
         DesktopWebSocketSessionRegistry registry = new DesktopWebSocketSessionRegistry("comando", 1024 * 1024);
-        WebSocketSession principal = fakeSession("p1", "10", 100L, true, new ArrayList<>());
+        List<String> enviados = Collections.synchronizedList(new ArrayList<>());
+        WebSocketSession principal = fakeSession("p1", "10", 100L, true, enviados);
         registry.onOpen("10", principal);
 
         CompletableFuture<String> wait1 = CompletableFuture.supplyAsync(() -> {
             try {
                 return registry.sendToPrincipalAndWait(
-                        "10", "{\"action\":\"SYNC_ONE_FACE\",\"requestId\":\"req-1\"}", 5);
+                        "10", "{\"action\":\"SYNC_ONE_FACE\",\"requestId\":\"req-1\"}", 30);
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
@@ -92,41 +94,53 @@ class DesktopWebSocketSessionRegistryTest {
         CompletableFuture<String> wait2 = CompletableFuture.supplyAsync(() -> {
             try {
                 return registry.sendToPrincipalAndWait(
-                        "10", "{\"action\":\"GET_STATUS\",\"requestId\":\"req-2\"}", 5);
+                        "10", "{\"action\":\"GET_STATUS\",\"requestId\":\"req-2\"}", 30);
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
         });
 
-        Thread.sleep(60);
+        // A espera e registrada antes do envio: ver as duas mensagens enviadas garante que ambas estao pendentes
+        aguardarEnvios(enviados, 2);
         // Responde fora de ordem para provar correlacao independente por requestId
         registry.onMessage(principal, "{\"requestId\":\"req-2\",\"ok\":true,\"status\":\"ok\"}");
         registry.onMessage(principal, "{\"requestId\":\"req-1\",\"ok\":true,\"status\":\"ok\"}");
 
-        assertTrue(wait1.get(3, TimeUnit.SECONDS).contains("req-1"));
-        assertTrue(wait2.get(3, TimeUnit.SECONDS).contains("req-2"));
+        assertTrue(wait1.get(30, TimeUnit.SECONDS).contains("req-1"));
+        assertTrue(wait2.get(30, TimeUnit.SECONDS).contains("req-2"));
     }
 
     @Test
     @DisplayName("Fechamento da sessao deve falhar imediatamente esperas pendentes")
     void fechamentoDeveFalharEsperasPendentes() throws Exception {
         DesktopWebSocketSessionRegistry registry = new DesktopWebSocketSessionRegistry("cadastro", 1024 * 1024);
-        WebSocketSession principal = fakeSession("p1", "10", 100L, true, new ArrayList<>());
+        List<String> enviados = Collections.synchronizedList(new ArrayList<>());
+        WebSocketSession principal = fakeSession("p1", "10", 100L, true, enviados);
         registry.onOpen("10", principal);
 
         CompletableFuture<String> wait = CompletableFuture.supplyAsync(() -> {
             try {
-                return registry.sendToPrincipalAndWait("10", "{\"id\":10}", 5);
+                return registry.sendToPrincipalAndWait("10", "{\"id\":10}", 30);
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
         });
 
-        Thread.sleep(50);
+        aguardarEnvios(enviados, 1);
         registry.onClose("10", principal);
 
-        assertThrows(Exception.class, () -> wait.get(3, TimeUnit.SECONDS));
+        assertThrows(Exception.class, () -> wait.get(30, TimeUnit.SECONDS));
         assertFalse(registry.isClienteConectado("10"));
+    }
+
+    private static void aguardarEnvios(List<String> enviados, int quantidade) throws InterruptedException {
+        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+        while (enviados.size() < quantidade) {
+            if (System.nanoTime() > limite) {
+                fail("Esperava " + quantidade + " envios, houve " + enviados.size());
+            }
+            Thread.sleep(5);
+        }
     }
 
     private WebSocketSession fakeSession(
