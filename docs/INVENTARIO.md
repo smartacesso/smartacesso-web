@@ -24,9 +24,8 @@ Fonte: `C:\ambiente\workspaces\smart-acesso-web` (EAR WildFly / Jakarta EE 10).
 
 ## Regras de negócio ainda não portadas (próximas etapas)
 
-- API da estação (`/access/*`, `/facial/*`, `/photo/*`): já portados o sincronismo `requestAll*` (usuários, matriz, locais, empresas, regras, parâmetros, planos) e `/access/request` (pedestres, com paginação `afterId`/`limit`). Faltam os demais endpoints (Fase 4).
-- Upload de visitantes, locais, regras, logs, biometria, fotos, backups.
-- Dedup de logs de acesso e merge INDEFINIDO (`config.tempo.dispositivo`).
+- API da estação (`/access/*`, `/facial/*`, `/photo/*`): já portados o sincronismo `requestAll*` (usuários, matriz, locais, empresas, regras, parâmetros, planos), `/access/request` (pedestres, com paginação `afterId`/`limit`), `registerlog` (dedup e merge do INDEFINIDO), `heartbeat`, `requestStationConfig`/`updateStationConfig`, `saveBackupByUser` e `uploadVisitantes`. Faltam os demais endpoints que o Core chama (Fase 4).
+- Upload de locais, regras, biometria (`saveBiometry`/`deleteOneBiometry`), fotos (`/photo/*`).
 - Visitante, créditos, escalas, QR, totem, facial por link.
 - Correspondência, avisos, responsáveis.
 - Relatórios.

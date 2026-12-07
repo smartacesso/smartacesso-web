@@ -66,6 +66,13 @@ public class PedestreRegraEntity extends BaseEntity {
     @Column(name = "DATA_INICIO_ESCALA_3_3", secondPrecision = 6)
     private LocalDate dataInicioEscala3_3;
 
+    /** Último lote de consumo de crédito aplicado (UUID que a estação manda no upload). 023-pedestre-regra-lote. */
+    @Column(name = "ULTIMO_LOTE_CONSUMO")
+    private String ultimoLoteConsumo;
+
+    @Column(name = "QTDE_LOTE_CONSUMO")
+    private Long qtdeLoteConsumo;
+
     @BatchSize(size = 50)
     @SQLRestriction("removido = 0 or removido is null")
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = false, fetch = FetchType.LAZY)

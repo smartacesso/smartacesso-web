@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        Lote de consumo de crédito do vínculo de regra (PedestreRegraEntity.aplicarLoteConsumo do legado): a
+        estação manda quantos créditos descontou em cada lote, e a web desconta só o que ainda não aplicou.
+        No banco do legado as colunas já existem (MARK_RAN).
+    -->
+
+    <changeSet id="023-pedestre-regra-ultimo-lote-consumo" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="RE_PEDESTRE_REGRA" columnName="ULTIMO_LOTE_CONSUMO"/></not>
+        </preConditions>
+        <addColumn tableName="RE_PEDESTRE_REGRA">
+            <column name="ULTIMO_LOTE_CONSUMO" type="VARCHAR(255)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="023-pedestre-regra-qtde-lote-consumo" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="RE_PEDESTRE_REGRA" columnName="QTDE_LOTE_CONSUMO"/></not>
+        </preConditions>
+        <addColumn tableName="RE_PEDESTRE_REGRA">
+            <column name="QTDE_LOTE_CONSUMO" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

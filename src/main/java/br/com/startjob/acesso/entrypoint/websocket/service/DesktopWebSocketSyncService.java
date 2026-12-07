@@ -213,6 +213,38 @@ public class DesktopWebSocketSyncService implements DesktopSyncGateway {
     }
 
     @Override
+    public void espalharCadastroDaEstacao(Pedestre pedestre, boolean clienteTemFacial, Long origemUsuarioId,
+                                          boolean reporAcesso) {
+        try {
+            if (pedestre == null || pedestre.getId() == null
+                    || pedestre.getCliente() == null || pedestre.getCliente().getId() == null) {
+                return;
+            }
+            String clienteId = String.valueOf(pedestre.getCliente().getId());
+            notificarFanOut(pedestre, origemUsuarioId, reporAcesso);
+            if (!clienteTemFacial || !cadastroSessions.isClienteConectado(clienteId)) {
+                return;
+            }
+            if (origemUsuarioId != null && cadastroSessions.isPrincipalUsuario(clienteId, origemUsuarioId)) {
+                log.info("Facial ja tratado na origem principal. usuarioId={} pedestreId={}",
+                        origemUsuarioId, pedestre.getId());
+                return;
+            }
+            if (!temFoto(pedestre)) {
+                log.info("Facial ignorado: cadastro sem foto. pedestreId={}", pedestre.getId());
+                return;
+            }
+            String facialPayload = serializarCadastro(pedestre, true, reporAcesso, true);
+            Long pedestreId = pedestre.getId();
+            executarAposCommitOuAgora(() -> enfileirarFacial(clienteId,
+                    new TrabalhoFacial(pedestreId, facialPayload, false, null, reporAcesso)));
+        } catch (Exception e) {
+            log.warn("Falha ao espalhar cadastro vindo da estacao pedestreId={}",
+                    pedestre != null ? pedestre.getId() : null, e);
+        }
+    }
+
+    @Override
     public void notificarAcesso(Pedestre pedestre, LogAcessoEstacao acesso, Long exceptUsuarioId) {
         if (pedestre == null || pedestre.getId() == null || acesso == null
                 || pedestre.getCliente() == null || pedestre.getCliente().getId() == null) {

@@ -43,6 +43,15 @@ public interface DesktopSyncGateway {
     void notificarAcesso(Pedestre pedestre, LogAcessoEstacao acesso, Long exceptUsuarioId);
 
     /**
+     * Cadastro que veio de uma estação (uploadVisitantes): espalha às outras estações, sem eco para a de
+     * origem, e, com facial, manda a face para a principal, a não ser que a origem seja a própria principal
+     * (ela já tratou a Hikvision). {@code reporAcesso} repõe o crédito de entrada e obriga o reenvio da face
+     * (salvamento do visitante na portaria). FacialWebSocketHelper.espalharCadastroGarantindoFacial do legado.
+     */
+    void espalharCadastroDaEstacao(Pedestre pedestre, boolean clienteTemFacial, Long origemUsuarioId,
+                                   boolean reporAcesso);
+
+    /**
      * Solicita às estações conectadas do cliente que executem sincronização incremental imediata
      * a partir da web ({@code SYNC_ALL_FROM_WEB} com {@code full=false}), sem aguardar ACK.
      */

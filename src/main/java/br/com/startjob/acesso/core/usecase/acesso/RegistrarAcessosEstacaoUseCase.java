@@ -34,7 +34,7 @@ import java.util.Set;
 public class RegistrarAcessosEstacaoUseCase {
 
     /** config.tempo.dispositivo do legado: janela em que o giro completa um INDEFINIDO. */
-    static final long SEGUNDOS_INDEFINIDO = 10;
+    public static final long SEGUNDOS_INDEFINIDO = 10;
 
     private final RegistroAcessoGateway gateway;
     private final PedestreGateway pedestreGateway;
