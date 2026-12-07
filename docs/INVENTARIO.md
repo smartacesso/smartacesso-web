@@ -22,22 +22,35 @@ Fonte: `C:\ambiente\workspaces\smart-acesso-web` (EAR WildFly / Jakarta EE 10).
 5. **Matriz de permissões web** por perfil, com override por cliente; `ANALISTA` sem permissões padrão.
 6. **Login app**: `login` e `cliente` em minúsculas, `removido is null` (não `false`), JWT 8h, exige `perfilApp`. Erro no formato `{message, code}` e a mesma resposta `INVALID_CREDENTIALS` para usuário inexistente e senha errada.
 
+## API da estação (Fase 4): concluída
+
+Tudo o que o Core (`smartAcesso`) e o desktop Electron chamam em `/restful-services/access`, `/photo` e `/ws/liberacao` existe na web nova, com o cliente sempre vindo do JWT de estação (os acessos cruzados por id do legado foram fechados):
+
+- Sincronismo: `requestAll*`, `/access/request`, `registerlog`, `heartbeat`, `requestAccessHistory`, `requestStationConfig`/`updateStationConfig`, `saveBackupByUser`.
+- Cadastros da estação: `uploadVisitantes`, `uploadLocais`, `uploadRegras`, `saveBiometry`/`deleteOneBiometry`, `/photo/*`, `checkDuplicates`, `garantirUniqueId`, `preencherUniqueIds`, `solicitarExcecao` (com push aos gerenciais).
+- Liberação: `releaseTurnstile`, `releaseHikivision` e o canal `/ws/liberacao/{clienteId}`.
+- Telas do desktop (DesktopParidadeApi e DesktopModulosApi): correspondências, avisos, totem, regras, usuários, estações, parâmetros, matriz, empresas, componentes, responsáveis, portaria, convites, login do app, relatórios (com Excel), ocupação, alteração em massa, cadastros com erro, configuração RHID, exportação de pedestres e fotos, link facial.
+
+Não portados porque só o Swing legado chamava: `getLastVersion`, `uploadPhotos`, `downloadBackedUpPhotos`, `deleteFacialPhotos`, `deleteBiometry`, `saveBackup`, `getBackup`, `getBackupByUser`.
+
+Lacunas conhecidas:
+
+- A web nova não envia e-mail (SMTP): o link facial por e-mail responde 400 com orientação, e o aviso de correspondência por e-mail não sai.
+- `/pedestres/importar` (CSV) vem com a importação da Etapa 5.
+- `/ws/pendente` não migrado; o inventário de câmeras não é atualizado pelo ACK de `GET_STATUS`.
+- Na lista de login do app, `documento` vai vazio.
+
 ## Regras de negócio ainda não portadas (próximas etapas)
 
-- API da estação (`/access/*`, `/facial/*`, `/photo/*`): já portados o sincronismo `requestAll*` (usuários, matriz, locais, empresas, regras, parâmetros, planos), `/access/request` (pedestres, com paginação `afterId`/`limit`), `registerlog` (dedup e merge do INDEFINIDO), `heartbeat`, `requestStationConfig`/`updateStationConfig`, `saveBackupByUser` e `uploadVisitantes`. Faltam os demais endpoints que o Core chama (Fase 4).
-- Upload de locais, regras, biometria (`saveBiometry`/`deleteOneBiometry`), fotos (`/photo/*`).
-- Visitante, créditos, escalas, QR, totem, facial por link.
-- Correspondência, avisos, responsáveis.
-- Relatórios.
-- Integrações RHID, Senior, TOTVS, SOC, AD, Sponte, Teknisa.
-- WebSockets `/ws/liberacao` e `/ws/pendente/{clienteId}` (cadastro/local e comando já existem).
-- Telas JSF.
+- Etapa 4: API do app (`/restful-services/app`), integrações RHID (exportação e AFD agendados) e TOTVS. Senior, SOC, AD, Sponte e Teknisa depois.
+- Etapa 5: edição curta, importação de pedestres, alertas.
+- Telas JSF restantes.
 
 ## Riscos críticos de segurança (legado)
 
 | Risco | Tratamento nesta etapa | Pendente |
 |-------|------------------------|----------|
-| `/access/*`, `/photo/*`, `/facial/*` sem autenticação | Só JWT de estação, como o `StationApiAuthFilter` do legado (inclusive `access_token` na query e conferência de `client`/`idUser` com o token). Token do app e da web nova recusados | Portar os endpoints (Fase 4) |
+| `/access/*`, `/photo/*`, `/facial/*` sem autenticação | Só JWT de estação, como o `StationApiAuthFilter` do legado (inclusive `access_token` na query e conferência de `client`/`idUser` com o token). Token do app e da web nova recusados | — |
 | Token do app (sub = pedestre) e da web nova (sub = usuário) com o mesmo `typ=app` | Token da web nova leva `aud=web`; só ele autentica em `/api/**`. O do app continua no formato do legado | — |
 | Token desktop contém hash da senha | Preservado por contrato Swing | Trocar por JWT quando o desktop for atualizado |
 | Login GET com senha na query | Preservado em `/login/do` | Adicionar POST paralelo |

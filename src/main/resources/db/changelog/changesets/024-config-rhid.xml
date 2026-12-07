@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        TB_CONFIG_RHID, como o ConfiguracaoRhidEntity do legado: configuração da integração RHID/TOTVS por
+        cliente. No banco do legado a tabela já existe (MARK_RAN).
+    -->
+
+    <changeSet id="024-tb-config-rhid" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="TB_CONFIG_RHID"/>
+            </not>
+        </preConditions>
+        <createTable tableName="TB_CONFIG_RHID">
+            <column name="ID_CONFIG_RHID" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="REMOVIDO" type="BIT(1)"/>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+            <column name="EMAIL" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="SENHA" type="VARCHAR(255)"/>
+            <column name="DOMINIO" type="VARCHAR(255)"/>
+            <column name="URL_BASE" type="VARCHAR(255)"/>
+            <column name="INTERVALO_MINUTOS" type="INT"/>
+            <column name="EXPORTACAO_AUTOMATICA" type="BIT(1)"/>
+            <column name="PERSISTIR_PEDESTRES" type="BIT(1)"/>
+            <column name="SOMENTE_QUEM_UTILIZA_PONTO" type="BIT(1)"/>
+            <column name="SEM_DOMINIO_ACAO" type="VARCHAR(20)"/>
+            <column name="ULTIMA_EXPORTACAO" type="DATE"/>
+            <column name="URL_TOTVS" type="VARCHAR(500)"/>
+            <column name="USUARIO_TOTVS" type="VARCHAR(100)"/>
+            <column name="SENHA_TOTVS" type="VARCHAR(255)"/>
+            <column name="COD_COLIGADA_TOTVS" type="VARCHAR(10)"/>
+            <column name="COD_SENTENCA_TOTVS" type="VARCHAR(50)"/>
+            <column name="COD_SISTEMA_TOTVS" type="VARCHAR(5)"/>
+            <column name="DATA_INICIO_COMPLETA" type="DATE"/>
+            <column name="HORA_EXECUCAO_AUTOMATICA" type="INT"/>
+            <column name="HORAS_EXECUCAO_AUTOMATICA" type="VARCHAR(100)"/>
+            <column name="AFD_EXPORTACAO_AUTOMATICA" type="BIT(1)"/>
+            <column name="AFD_HORAS_EXECUCAO" type="VARCHAR(100)"/>
+            <column name="AFD_TIPO" type="VARCHAR(20)"/>
+            <column name="AFD_CAMINHO_DESTINO" type="VARCHAR(500)"/>
+            <column name="AFD_NOME_ARQUIVO" type="VARCHAR(255)"/>
+            <column name="AFD_MODO_ESCRITA" type="VARCHAR(20)"/>
+            <column name="AFD_IDS_EMPRESAS" type="VARCHAR(500)"/>
+            <column name="AFD_ID_COMPANY" type="INT"/>
+            <column name="AFD_ID_DEPARTAMENT" type="INT"/>
+            <column name="AFD_ID_COST_CENTER" type="INT"/>
+            <column name="AFD_ID_PERSON" type="INT"/>
+            <column name="ULTIMA_EXPORTACAO_AFD" type="DATE"/>
+            <column name="MAPA_IDS_RHID" type="LONGTEXT"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="TB_CONFIG_RHID" baseColumnNames="ID_CLIENTE"
+                                 constraintName="FK_CONFIG_RHID_CLIENTE"
+                                 referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+    </changeSet>
+</databaseChangeLog>

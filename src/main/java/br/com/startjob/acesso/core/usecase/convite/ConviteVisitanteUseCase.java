@@ -99,6 +99,41 @@ public class ConviteVisitanteUseCase {
         return criado;
     }
 
+    /** Link de pré-cadastro facial de um pedestre já cadastrado, com a URL do legado. */
+    public record LinkFacial(String url, String nome, String celular, String email, long validadeDias) {
+    }
+
+    /**
+     * Gera (ou renova) o link de cadastro facial do pedestre do cliente, como o /pedestres/{id}/link-facial do
+     * legado: exige celular ou e-mail no cadastro, para o operador ter por onde mandar o link.
+     */
+    public LinkFacial linkPrecadastroNoCliente(Long cliente, Long idPedestre) {
+        ConviteGateway.ContatoPedestre p = convites.pedestreDoCliente(cliente, idPedestre)
+                .orElseThrow(() -> new BusinessException("Pedestre não encontrado."));
+        if (semValor(p.celular()) && semValor(p.email())) {
+            throw new BusinessException("Informe o celular ou o e-mail no cadastro para gerar o link.");
+        }
+        Integer dias = convites.diasValidadeLinkFacial(cliente);
+        int validadeDias = dias == null || dias < 1 ? DIAS_VALIDADE_LINK_PADRAO : dias;
+        long validade = LocalDateTime.now().plusDays(validadeDias).atZone(ZoneId.systemDefault()).toInstant()
+                .toEpochMilli();
+        convites.gravarLinkPrecadastro(cliente, p.id(), validade);
+        String base = properties.getLegado().getUrlPublica();
+        if (base == null) {
+            base = "";
+        } else if (!base.endsWith("/")) {
+            base = base + "/";
+        }
+        String url = base + "cadastroFacialPorLink.xhtml?cliente=" + cliente + "&idPedestre=" + p.id() + "&token="
+                + validade;
+        return new LinkFacial(url, p.nome(), semValor(p.celular()) ? null : p.celular().trim(),
+                semValor(p.email()) ? null : p.email().trim(), validadeDias);
+    }
+
+    private static boolean semValor(String v) {
+        return v == null || v.isBlank();
+    }
+
     private Long cliente(WebPermissao permissao) {
         Usuario usuario = usuarioGateway.findLoggedUser()
                 .orElseThrow(() -> new BusinessException("Usuário não está logado."));

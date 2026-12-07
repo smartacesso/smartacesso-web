@@ -79,6 +79,43 @@ public class ConviteGatewayImpl implements ConviteGateway {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<ContatoPedestre> pedestreDoCliente(Long idCliente, Long idPedestre) {
+        return em.createQuery("""
+                        select p from PedestreEntity p
+                        where p.id = :id and p.cliente.id = :c and (p.removido = false or p.removido is null)""",
+                        PedestreEntity.class)
+                .setParameter("id", idPedestre).setParameter("c", idCliente)
+                .getResultList().stream().findFirst()
+                .map(p -> new ContatoPedestre(p.getId(), p.getNome(), p.getCelular(), p.getEmail()));
+    }
+
+    @Override
+    @Transactional
+    public void gravarLinkPrecadastro(Long idCliente, Long idPedestre, long validadeLink) {
+        List<CadastroExternoEntity> ativos = em.createQuery("""
+                        select c from CadastroExternoEntity c
+                        where c.pedestre.id = :p and c.statusCadastroExterno = :s and c.tipo = :t and c.token > :agora
+                        order by c.id""", CadastroExternoEntity.class)
+                .setParameter("p", idPedestre)
+                .setParameter("s", StatusCadastroExterno.AGUARDANDO_CADASTRO)
+                .setParameter("t", TipoCadastroExterno.FACIAL_LINK_PRECADASTRO)
+                .setParameter("agora", System.currentTimeMillis())
+                .setMaxResults(1).getResultList();
+        if (!ativos.isEmpty()) {
+            ativos.getFirst().setToken(validadeLink);
+            return;
+        }
+        CadastroExternoEntity link = new CadastroExternoEntity();
+        link.setCliente(em.getReference(ClienteEntity.class, idCliente));
+        link.setPedestre(em.getReference(PedestreEntity.class, idPedestre));
+        link.setToken(validadeLink);
+        link.setTipo(TipoCadastroExterno.FACIAL_LINK_PRECADASTRO);
+        link.setStatusCadastroExterno(StatusCadastroExterno.AGUARDANDO_CADASTRO);
+        em.persist(link);
+    }
+
+    @Override
     @Transactional
     public Convite criar(Long idCliente, Long idEmpresa, String nome, String documento, LocalDateTime inicio,
                          LocalDateTime fim, boolean liberadoAgora, boolean facial, String urlPublica,

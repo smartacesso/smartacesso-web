@@ -2,6 +2,9 @@ package br.com.startjob.acesso.dataprovider.gateway;
 
 import br.com.startjob.acesso.core.domain.relatorio.PedidoExcecao;
 import br.com.startjob.acesso.core.gateway.SolicitacaoLiberacaoGateway;
+import br.com.startjob.acesso.dataprovider.entity.ClienteEntity;
+import br.com.startjob.acesso.dataprovider.entity.PedestreEntity;
+import br.com.startjob.acesso.dataprovider.entity.SolicitacaoLiberacaoEntity;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import lombok.RequiredArgsConstructor;
@@ -38,5 +41,27 @@ public class SolicitacaoLiberacaoGatewayImpl implements SolicitacaoLiberacaoGate
             q.setParameter("equipamento", equipamento);
         }
         return q.getResultList();
+    }
+
+    @Override
+    @Transactional
+    public PedidoCriado criar(Long idCliente, Long idPedestre, String equipamento, Long idEstacao, String motivo,
+                              String cartao, LocalDateTime quando) {
+        SolicitacaoLiberacaoEntity pedido = new SolicitacaoLiberacaoEntity();
+        pedido.setCliente(em.getReference(ClienteEntity.class, idCliente));
+        if (idPedestre != null) {
+            PedestreEntity p = em.find(PedestreEntity.class, idPedestre);
+            if (p != null && p.getCliente() != null && idCliente.equals(p.getCliente().getId())) {
+                pedido.setPedestre(p);
+            }
+        }
+        pedido.setEquipamento(equipamento);
+        pedido.setIdEstacao(idEstacao);
+        pedido.setMotivo(motivo);
+        pedido.setStatus("PENDENTE");
+        pedido.setDataPedido(quando);
+        pedido.setCartao(cartao);
+        em.persist(pedido);
+        return new PedidoCriado(pedido.getId(), pedido.getPedestre() == null ? null : pedido.getPedestre().getNome());
     }
 }

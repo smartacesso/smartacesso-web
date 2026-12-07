@@ -52,5 +52,7 @@
              relativeToChangelogFile="true"/>
     <include file="changesets/023-pedestre-regra-lote-consumo.xml"
              relativeToChangelogFile="true"/>
+    <include file="changesets/024-config-rhid.xml"
+             relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

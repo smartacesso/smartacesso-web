@@ -24,4 +24,16 @@ public interface ConviteGateway {
 
     /** Dias de validade do link facial do cliente, quando configurado. */
     Integer diasValidadeLinkFacial(Long idCliente);
+
+    /** Nome e contatos do pedestre, se ele for do cliente e não estiver removido. */
+    java.util.Optional<ContatoPedestre> pedestreDoCliente(Long idCliente, Long idPedestre);
+
+    /**
+     * Grava o link de pré-cadastro facial do pedestre (CadastroFacialLinkService.gravarCadastroExternoPrecadastro
+     * do legado): renova o token de um link ainda aguardando cadastro ou cria um novo.
+     */
+    void gravarLinkPrecadastro(Long idCliente, Long idPedestre, long validadeLink);
+
+    record ContatoPedestre(Long id, String nome, String celular, String email) {
+    }
 }
