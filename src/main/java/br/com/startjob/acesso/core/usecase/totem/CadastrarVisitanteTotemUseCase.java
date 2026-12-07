@@ -9,6 +9,7 @@ import br.com.startjob.acesso.core.domain.pedestre.PedestreRegra;
 import br.com.startjob.acesso.core.domain.regra.Regra;
 import br.com.startjob.acesso.core.domain.totem.CadastroTotemInput;
 import br.com.startjob.acesso.core.domain.totem.ResultadoCadastroTotem;
+import br.com.startjob.acesso.core.domain.cliente.Cliente;
 import br.com.startjob.acesso.core.domain.usuario.Usuario;
 import br.com.startjob.acesso.core.enumeration.ParametroCatalogo;
 import br.com.startjob.acesso.core.enumeration.Status;
@@ -88,6 +89,32 @@ public class CadastrarVisitanteTotemUseCase {
         if (!permissoes.contains(WebPermissao.TOTEM_AUTO_VER.getCodigo())) {
             throw new BusinessException("Você não possui permissão para cadastrar visitantes pelo totem.");
         }
+
+        return cadastrar(usuarioLogado, input);
+    }
+
+    /**
+     * Totem do desktop da portaria (/access/totem/autoatendimento): o cliente vem do JWT de estação e quem
+     * libera o menu é o Core. {@code operador} é o usuário da web informado pela estação, se for do cliente;
+     * sem ele, o visitante fica sem usuário responsável, como no legado.
+     */
+    @Transactional
+    public ResultadoCadastroTotem executeNaEstacao(Long idCliente, Long idOperador, CadastroTotemInput input) {
+        if (input == null) {
+            throw new BusinessException("Dados do visitante não informados.");
+        }
+        Usuario operador = idOperador == null ? null : usuarioGateway.findById(idOperador)
+                .filter(u -> u.getCliente() != null && idCliente.equals(u.getCliente().getId()))
+                .orElse(null);
+        if (operador == null) {
+            operador = new Usuario();
+            operador.setCliente(Cliente.builder().id(idCliente).build());
+        }
+        return cadastrar(operador, input);
+    }
+
+    private ResultadoCadastroTotem cadastrar(Usuario usuarioLogado, CadastroTotemInput input) {
+        Long idClienteLogado = usuarioLogado.getCliente().getId();
 
         String cpfLimpo = input.getCpf() != null ? input.getCpf().replaceAll("\\D", "") : "";
         if (cpfLimpo.length() != 11) {
@@ -211,7 +238,7 @@ public class CadastrarVisitanteTotemUseCase {
 
         visitante.setTipo(TipoPedestre.VISITANTE);
         visitante.setCliente(usuarioLogado.getCliente());
-        visitante.setUsuario(usuarioLogado);
+        visitante.setUsuario(usuarioLogado.getId() != null ? usuarioLogado : null);
         visitante.setCpf(cpfLimpo);
         visitante.setNome(nomeLimpo);
         visitante.setObservacoes(observacoesLimpas);

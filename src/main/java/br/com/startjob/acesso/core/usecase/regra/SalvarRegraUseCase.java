@@ -3,6 +3,7 @@ package br.com.startjob.acesso.core.usecase.regra;
 import br.com.startjob.acesso.core.domain.empresa.Empresa;
 import br.com.startjob.acesso.core.domain.regra.Horario;
 import br.com.startjob.acesso.core.domain.regra.Regra;
+import br.com.startjob.acesso.core.domain.cliente.Cliente;
 import br.com.startjob.acesso.core.domain.usuario.Usuario;
 import br.com.startjob.acesso.core.enumeration.TipoRegra;
 import br.com.startjob.acesso.core.enumeration.WebPermissao;
@@ -48,14 +49,26 @@ public class SalvarRegraUseCase {
         if (usuarioLogado.getCliente() == null || usuarioLogado.getCliente().getId() == null) {
             throw new BusinessException("Usuário logado não possui cliente associado.");
         }
-        Long idClienteLogado = usuarioLogado.getCliente().getId();
+        return salvarNoCliente(regra, usuarioLogado.getCliente());
+    }
+
+    /**
+     * Mesmas validações, sem a permissão web: para o desktop da portaria, com o cliente do JWT de estação
+     * (saveRegra do legado). Quem libera o menu no desktop é o Core.
+     */
+    @Transactional
+    public Regra salvarNoCliente(Regra regra, Cliente cliente) {
+        if (regra == null) {
+            throw new BusinessException("Dados da regra não informados.");
+        }
+        Long idClienteLogado = cliente.getId();
 
         validarCamposBasicos(regra);
         tratarEmpresa(regra, idClienteLogado);
 
         boolean novaRegra = (regra.getId() == null);
         if (novaRegra) {
-            regra.setCliente(usuarioLogado.getCliente());
+            regra.setCliente(cliente);
             regra.setRemovido(false);
             validarNovosHorarios(regra);
         } else {

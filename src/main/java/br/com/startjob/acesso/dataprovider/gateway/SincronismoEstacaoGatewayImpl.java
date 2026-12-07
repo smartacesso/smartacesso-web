@@ -24,6 +24,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -99,6 +100,35 @@ public class SincronismoEstacaoGatewayImpl implements SincronismoEstacaoGateway 
                         select distinct r from RegraEntity r left join fetch r.empresa
                         where r.cliente.id = :c and r.dataAlteracao >= :d order by r.id asc""", RegraEntity.class)
                 .setParameter("c", clienteId).setParameter("d", desde).getResultList();
+        return mapearRegras(regras);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<DadosSincronismo.Regra> regra(Long clienteId, Long id, String uniqueId) {
+        UUID u = null;
+        try {
+            u = uniqueId == null || uniqueId.isBlank() ? null : UUID.fromString(uniqueId.trim());
+        } catch (IllegalArgumentException e) {
+            u = null;
+        }
+        if (u == null && id == null) {
+            return Optional.empty();
+        }
+        List<RegraEntity> regras = em.createQuery("""
+                        select r from RegraEntity r left join fetch r.empresa where r.cliente.id = :c
+                          and (r.removido = false or r.removido is null)
+                          and """ + (u != null ? " r.uniqueId = :u" : " r.id = :id") + " order by r.id", RegraEntity.class)
+                .setParameter("c", clienteId)
+                .setParameter(u != null ? "u" : "id", u != null ? u : id)
+                .setMaxResults(1).getResultList();
+        if (regras.isEmpty() && u != null && id != null) {
+            return regra(clienteId, id, null);
+        }
+        return mapearRegras(regras).stream().findFirst();
+    }
+
+    private List<DadosSincronismo.Regra> mapearRegras(List<RegraEntity> regras) {
         if (regras.isEmpty()) {
             return List.of();
         }
