@@ -46,5 +46,7 @@
 
     <include file="changesets/020-alerta-permanencia.xml"
              relativeToChangelogFile="true"/>
+    <include file="changesets/021-pedestre-colunas-estacao.xml"
+             relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

@@ -173,6 +173,19 @@ public class PedestreEntity extends BaseEntityComUniqueId {
     @Column(name = "QUANTIDADE_ACESSO_ANTES_SINC")
     private Integer qtdAcessoAntesSinc;
 
+    /** Id provisório que a estação deu ao criar o pedestre offline (021-pedestre-colunas-estacao). */
+    @Column(name = "ID_TEMP")
+    private Long idTemp;
+
+    @Column(name = "LUXAND_IDENTIFIER")
+    private String luxandIdentifier;
+
+    @Column(name = "DATA_CADASTRO_FOTO_HIKIVISION")
+    private LocalDateTime dataCadastroFotoNaHikivision;
+
+    @Column(name = "ID_LOCAL")
+    private Long idLocal;
+
     @BatchSize(size = 50)
     @SQLRestriction("removido = 0 or removido is null")
     @OneToMany(mappedBy = "pedestre", cascade = CascadeType.ALL, orphanRemoval = false, fetch = FetchType.LAZY)

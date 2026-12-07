@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        Colunas de TB_PEDESTRE que o sincronismo da estação (/access/request) lê e que o schema novo ainda não
+        tinha. No banco do legado todas já existem (MARK_RAN).
+    -->
+
+    <changeSet id="021-pedestre-id-temp" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="TB_PEDESTRE" columnName="ID_TEMP"/></not>
+        </preConditions>
+        <addColumn tableName="TB_PEDESTRE">
+            <column name="ID_TEMP" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="021-pedestre-luxand-identifier" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="TB_PEDESTRE" columnName="LUXAND_IDENTIFIER"/></not>
+        </preConditions>
+        <addColumn tableName="TB_PEDESTRE">
+            <column name="LUXAND_IDENTIFIER" type="VARCHAR(255)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="021-pedestre-data-cadastro-foto-hikivision" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="TB_PEDESTRE" columnName="DATA_CADASTRO_FOTO_HIKIVISION"/></not>
+        </preConditions>
+        <addColumn tableName="TB_PEDESTRE">
+            <column name="DATA_CADASTRO_FOTO_HIKIVISION" type="DATETIME"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="021-pedestre-id-local" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="TB_PEDESTRE" columnName="ID_LOCAL"/></not>
+        </preConditions>
+        <addColumn tableName="TB_PEDESTRE">
+            <column name="ID_LOCAL" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

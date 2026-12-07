@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -88,6 +89,53 @@ public class SincronismoEstacaoController {
                                               @RequestParam(value = "lastsync", required = false) Long lastSync,
                                               @AuthenticationPrincipal StationPrincipal estacao) {
         return responder(client, () -> useCase.planos(estacao.clienteId(), lastSync), SincronismoDtos.PlanoTO::de);
+    }
+
+    @Operation(summary = "Pedestres alterados desde lastsync, com digitais, regras, horários e equipamentos",
+            description = "Com limit > 0 pagina por id (afterId), até 200 por página. version >= 3.09 traz todas "
+                    + "as digitais; antes, só as alteradas desde lastsync.")
+    @GetMapping("/request")
+    public ResponseEntity<?> request(@RequestParam(value = "client", required = false) Long client,
+                                     @RequestParam(value = "lastsync", required = false) Long lastSync,
+                                     @RequestParam(value = "version", required = false) String version,
+                                     @RequestParam(value = "tipo", required = false) String tipo,
+                                     @RequestParam(value = "afterId", required = false) Long afterId,
+                                     @RequestParam(value = "limit", required = false) Integer limit,
+                                     @AuthenticationPrincipal StationPrincipal estacao) {
+        if (client == null) {
+            return ResponseEntity.badRequest().body(List.of());
+        }
+        try {
+            double versao = Double.parseDouble(version);
+            return ResponseEntity.ok(useCase.pedestres(estacao.clienteId(), lastSync, versao, tipo, afterId, limit)
+                    .stream().map(PedestrianAccessTO::de).toList());
+        } catch (RuntimeException e) {
+            log.error("Erro em /access/request", e);
+            return ResponseEntity.status(falhaDeBanco(e) ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("erro", mensagemRaiz(e)));
+        }
+    }
+
+    /** Como o legado: sem conexão com o banco é 503, para a estação tentar de novo no próximo ciclo. */
+    private static boolean falhaDeBanco(Throwable t) {
+        for (Throwable atual = t; atual != null; atual = atual.getCause()) {
+            if (atual instanceof org.springframework.dao.DataAccessResourceFailureException
+                    || atual instanceof org.springframework.transaction.CannotCreateTransactionException
+                    || atual instanceof java.sql.SQLTransientConnectionException
+                    || (atual instanceof java.sql.SQLException s && s.getSQLState() != null
+                    && s.getSQLState().startsWith("08"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String mensagemRaiz(Throwable t) {
+        Throwable raiz = t;
+        while (raiz.getCause() != null) {
+            raiz = raiz.getCause();
+        }
+        return raiz.getMessage() != null ? raiz.getMessage() : raiz.getClass().getSimpleName();
     }
 
     private static <T, R> ResponseEntity<?> responder(Long client, Supplier<List<T>> busca, Function<T, R> paraJson) {
