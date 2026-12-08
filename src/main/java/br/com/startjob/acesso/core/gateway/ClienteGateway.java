@@ -13,6 +13,9 @@ public interface ClienteGateway {
 
     Optional<Cliente> findByUnidadeAtiva(String unidade);
 
+    /** Id do cliente ativo da unidade (nome da organização, sem diferença de maiúsculas). */
+    Optional<Long> idPorUnidade(String unidade);
+
     Optional<Cliente> findById(Long id);
 
     Page<Cliente> buscarClientes(String nome, Pageable pageable);

@@ -1,5 +1,6 @@
 package br.com.startjob.acesso.dataprovider.gateway;
 
+import br.com.startjob.acesso.dataprovider.entity.ClienteEntity;
 import br.com.startjob.acesso.core.domain.cliente.Cliente;
 import br.com.startjob.acesso.core.gateway.ClienteGateway;
 import br.com.startjob.acesso.dataprovider.mapper.ClienteMapper;
@@ -28,6 +29,12 @@ public class ClienteGatewayImpl implements ClienteGateway {
     public Optional<Cliente> findByUnidadeAtiva(String unidade) {
         return clienteRepository.findByUnidadeAtiva(unidade)
                 .map(entity -> clienteMapper.toDomainComPlanos(entity, new CycleAvoidingMappingContext()));
+    }
+
+    @Override
+    public Optional<Long> idPorUnidade(String unidade) {
+        return unidade == null ? Optional.empty()
+                : clienteRepository.findByUnidadeAtiva(unidade.trim()).map(ClienteEntity::getId);
     }
 
     @Override

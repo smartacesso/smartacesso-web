@@ -2,6 +2,7 @@ package br.com.startjob.acesso.dataprovider.gateway;
 
 import br.com.startjob.acesso.core.domain.relatorio.PedidoExcecao;
 import br.com.startjob.acesso.core.gateway.SolicitacaoLiberacaoGateway;
+import br.com.startjob.acesso.dataprovider.entity.AcessoEntity;
 import br.com.startjob.acesso.dataprovider.entity.ClienteEntity;
 import br.com.startjob.acesso.dataprovider.entity.PedestreEntity;
 import br.com.startjob.acesso.dataprovider.entity.SolicitacaoLiberacaoEntity;
@@ -63,5 +64,60 @@ public class SolicitacaoLiberacaoGatewayImpl implements SolicitacaoLiberacaoGate
         pedido.setCartao(cartao);
         em.persist(pedido);
         return new PedidoCriado(pedido.getId(), pedido.getPedestre() == null ? null : pedido.getPedestre().getNome());
+    }
+
+    @Override
+    public List<PedidoPendente> pendentes(Long idCliente) {
+        return em.createQuery("select s from SolicitacaoLiberacaoEntity s left join fetch s.pedestre "
+                        + "where s.cliente.id = :c and s.status = 'PENDENTE' "
+                        + "and (s.removido = false or s.removido is null) order by s.dataPedido desc",
+                        SolicitacaoLiberacaoEntity.class)
+                .setParameter("c", idCliente).getResultList().stream()
+                .map(s -> new PedidoPendente(s.getId(), s.getPedestre() != null ? s.getPedestre().getNome() : s.getCartao(),
+                        s.getEquipamento(), s.getMotivo(), s.getDataPedido()))
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public java.util.Optional<Decisao> decidir(Long idCliente, Long id, Long idAprovador, boolean aprovar,
+                                               String motivo, LocalDateTime quando) {
+        SolicitacaoLiberacaoEntity s = em.createQuery("select s from SolicitacaoLiberacaoEntity s "
+                        + "where s.id = :id and s.cliente.id = :c", SolicitacaoLiberacaoEntity.class)
+                .setParameter("id", id).setParameter("c", idCliente)
+                .getResultStream().findFirst().orElse(null);
+        if (s == null) {
+            return java.util.Optional.empty();
+        }
+        if (!"PENDENTE".equals(s.getStatus())) {
+            return java.util.Optional.of(new Decisao(s.getId(), s.getStatus(), s.getEquipamento(), s.getIdEstacao(),
+                    false));
+        }
+        s.setMotivoDecisao(motivo);
+        s.setDataDecisao(quando);
+        if (idAprovador != null) {
+            PedestreEntity aprovador = em.find(PedestreEntity.class, idAprovador);
+            if (aprovador != null && aprovador.getCliente() != null
+                    && idCliente.equals(aprovador.getCliente().getId())) {
+                s.setAprovador(aprovador);
+            }
+        }
+        if (!aprovar) {
+            s.setStatus("RECUSADA");
+        } else {
+            AcessoEntity a = new AcessoEntity();
+            a.setCliente(s.getCliente());
+            a.setPedestre(s.getPedestre());
+            a.setData(quando);
+            a.setTipo("ATIVO");
+            a.setEquipamento(s.getEquipamento());
+            String razao = "Excecao " + s.getId() + ": " + motivo;
+            a.setRazao(razao.length() > 100 ? razao.substring(0, 100) : razao);
+            a.setSentido("ENTRADA");
+            em.persist(a);
+            s.setAcesso(a);
+            s.setStatus("APROVADA");
+        }
+        return java.util.Optional.of(new Decisao(s.getId(), s.getStatus(), s.getEquipamento(), s.getIdEstacao(), true));
     }
 }

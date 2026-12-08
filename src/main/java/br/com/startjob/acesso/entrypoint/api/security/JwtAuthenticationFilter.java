@@ -1,5 +1,6 @@
 package br.com.startjob.acesso.entrypoint.api.security;
 
+import br.com.startjob.acesso.core.gateway.ClienteGateway;
 import br.com.startjob.acesso.entrypoint.api.security.jwt.JwtService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -37,10 +38,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final Set<String> ESTACAO_PUBLICOS = Set.of("access/action", "access/getlastversion", "photo/action");
     private static final String NAO_AUTORIZADO = "{\"erro\":\"nao autorizado\"}";
 
-    private final JwtService jwtService;
+    /** Rotas do app que não pedem token (login, health e o pedido de acesso). */
+    private static final Set<String> APP_PUBLICOS = Set.of("app/login", "app/health", "app/solicitar-login");
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    private final JwtService jwtService;
+    private final ClienteGateway clienteGateway;
+
+    public JwtAuthenticationFilter(JwtService jwtService, ClienteGateway clienteGateway) {
         this.jwtService = jwtService;
+        this.clienteGateway = clienteGateway;
     }
 
     @Override
@@ -49,6 +55,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String caminho = caminhoRestful(request);
         if (caminho != null && exigeJwtDeEstacao(caminho)) {
             if (!autenticarEstacao(request, response)) {
+                return;
+            }
+            filterChain.doFilter(request, response);
+            return;
+        }
+        if (caminho != null && exigeTokenDoApp(caminho)) {
+            if (!autenticarApp(request, response)) {
                 return;
             }
             filterChain.doFilter(request, response);
@@ -113,10 +126,55 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         return true;
     }
 
+    /**
+     * Token do app mobile (typ=app sem audiência web), como o resolveAuth do AppRequestService do legado: o
+     * cliente vem do claim "cliente" (nome da organização). Erros no formato {message, code} do app.
+     */
+    private boolean autenticarApp(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (header == null || !header.startsWith("Bearer ")) {
+            return negar(response, HttpServletResponse.SC_UNAUTHORIZED,
+                    "{\"message\":\"Token não fornecido\",\"code\":\"TOKEN_MISSING\"}");
+        }
+        String invalido = "{\"message\":\"Token inválido\",\"code\":\"TOKEN_INVALID\"}";
+        if (!jwtService.isConfigured()) {
+            return negar(response, HttpServletResponse.SC_UNAUTHORIZED, invalido);
+        }
+        Claims claims;
+        try {
+            claims = jwtService.parse(header.substring(7).trim());
+        } catch (JwtException | IllegalArgumentException e) {
+            return negar(response, HttpServletResponse.SC_UNAUTHORIZED, invalido);
+        }
+        if (!JwtService.TYPE_APP.equals(claims.get("typ", String.class)) || JwtService.isWebToken(claims)) {
+            return negar(response, HttpServletResponse.SC_UNAUTHORIZED, invalido);
+        }
+        Long pedestreId = parseLong(claims.getSubject());
+        String perfil = claims.get("perfil", String.class);
+        Long clienteId = clienteGateway.idPorUnidade(claims.get("cliente", String.class)).orElse(null);
+        if (pedestreId == null || perfil == null || clienteId == null) {
+            return negar(response, HttpServletResponse.SC_UNAUTHORIZED, invalido);
+        }
+        var principal = new AppPrincipal(pedestreId, clienteId, perfil);
+        var authentication = new UsernamePasswordAuthenticationToken(principal, null,
+                List.of(new SimpleGrantedAuthority("ROLE_APP")));
+        authentication.setDetails(claims);
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        return true;
+    }
+
+    static boolean exigeTokenDoApp(String caminho) {
+        String c = caminho.toLowerCase(Locale.ROOT);
+        while (c.endsWith("/")) {
+            c = c.substring(0, c.length() - 1);
+        }
+        return c.startsWith("app/") && !APP_PUBLICOS.contains(c);
+    }
+
     private static boolean negar(HttpServletResponse response, int status, String corpo) throws IOException {
         SecurityContextHolder.clearContext();
         response.setStatus(status);
-        response.setContentType("application/json");
+        response.setContentType("application/json;charset=UTF-8");
         response.getWriter().write(corpo);
         return false;
     }

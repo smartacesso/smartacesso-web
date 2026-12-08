@@ -19,4 +19,23 @@ public interface SolicitacaoLiberacaoGateway {
 
     record PedidoCriado(Long id, String nomePedestre) {
     }
+
+    /** Pedidos PENDENTE do cliente, do mais novo para o mais antigo (findPendentes do legado). */
+    List<PedidoPendente> pendentes(Long idCliente);
+
+    /**
+     * Decide um pedido do cliente (PortariaOperacaoService.decidir do legado). Aprovado grava o acesso ATIVO de
+     * ENTRADA ligado ao pedido. Pedido já decidido volta como está, sem mudar nada.
+     *
+     * @return vazio se o pedido não for do cliente
+     */
+    java.util.Optional<Decisao> decidir(Long idCliente, Long id, Long idAprovador, boolean aprovar, String motivo,
+                                        LocalDateTime quando);
+
+    record PedidoPendente(Long id, String nome, String equipamento, String motivo, LocalDateTime data) {
+    }
+
+    /** @param mudou false quando o pedido já estava decidido */
+    record Decisao(Long id, String status, String equipamento, Long idEstacao, boolean mudou) {
+    }
 }

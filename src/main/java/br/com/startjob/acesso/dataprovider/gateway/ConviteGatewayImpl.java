@@ -92,6 +92,65 @@ public class ConviteGatewayImpl implements ConviteGateway {
 
     @Override
     @Transactional
+    public VisitanteCadastrado cadastrarVisitante(Long idCliente, String nome, String cpf, String celular,
+                                                  String observacoes) {
+        PedestreEntity v = new PedestreEntity();
+        v.setTipo(TipoPedestre.VISITANTE);
+        v.setCliente(em.getReference(ClienteEntity.class, idCliente));
+        v.setNome(nome);
+        v.setCpf(cpf);
+        v.setCelular(celular);
+        v.setObservacoes(observacoes);
+        v.setStatus(Status.ATIVO);
+        v.setCodigoCartaoAcesso(cpf);
+        em.persist(v);
+        return new VisitanteCadastrado(v.getId(), v.getNome(), v.getCpf(), v.getCelular());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<EmpresaResumo> empresaDoPedestre(Long idPedestre, Long idCliente) {
+        return em.createQuery("""
+                        select new br.com.startjob.acesso.core.gateway.ConviteGateway$EmpresaResumo(e.id, e.nome)
+                        from PedestreEntity p join p.empresa e where p.id = :p and p.cliente.id = :c""",
+                        EmpresaResumo.class)
+                .setParameter("p", idPedestre).setParameter("c", idCliente)
+                .getResultStream().findFirst();
+    }
+
+    @Override
+    @Transactional
+    public void gravarLinkConvite(Long idCliente, Long idEmpresa, Long idGerador, long validadeLink) {
+        List<CadastroExternoEntity> ativos = em.createQuery("""
+                        select c from CadastroExternoEntity c
+                        where c.cliente.id = :c and c.empresa.id = :e and c.statusCadastroExterno = :s
+                          and c.tipo = :t and c.token > :agora
+                        order by c.id""", CadastroExternoEntity.class)
+                .setParameter("c", idCliente).setParameter("e", idEmpresa)
+                .setParameter("s", StatusCadastroExterno.AGUARDANDO_CADASTRO)
+                .setParameter("t", TipoCadastroExterno.FACIAL_LINK_CONVITE)
+                .setParameter("agora", System.currentTimeMillis())
+                .setMaxResults(1).getResultList();
+        PedestreEntity gerador = idGerador == null ? null : em.getReference(PedestreEntity.class, idGerador);
+        if (!ativos.isEmpty()) {
+            ativos.getFirst().setToken(validadeLink);
+            if (gerador != null) {
+                ativos.getFirst().setPedestreGerador(gerador);
+            }
+            return;
+        }
+        CadastroExternoEntity link = new CadastroExternoEntity();
+        link.setCliente(em.getReference(ClienteEntity.class, idCliente));
+        link.setEmpresa(em.getReference(EmpresaEntity.class, idEmpresa));
+        link.setPedestreGerador(gerador);
+        link.setToken(validadeLink);
+        link.setTipo(TipoCadastroExterno.FACIAL_LINK_CONVITE);
+        link.setStatusCadastroExterno(StatusCadastroExterno.AGUARDANDO_CADASTRO);
+        em.persist(link);
+    }
+
+    @Override
+    @Transactional
     public void gravarLinkPrecadastro(Long idCliente, Long idPedestre, long validadeLink) {
         List<CadastroExternoEntity> ativos = em.createQuery("""
                         select c from CadastroExternoEntity c

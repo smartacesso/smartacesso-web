@@ -54,6 +54,7 @@ public class SecurityConfig {
                                 "/restful-services/photo/action",
                                 "/restful-services/app/login",
                                 "/restful-services/app/health",
+                                "/restful-services/app/solicitar-login",
                                 "/api/login",
                                 "/actuator/health",
                                 "/actuator/health/**",
