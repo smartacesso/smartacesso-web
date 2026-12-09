@@ -129,6 +129,35 @@ public class NotificacaoEmailUseCase {
         return mascarar(para.trim());
     }
 
+    public boolean servidorConfigurado() {
+        return email.configurado();
+    }
+
+    public static boolean emailValido(String e) {
+        return valido(e);
+    }
+
+    /** Link de troca de senha do painel. Falha de SMTP só vai ao log: a resposta ao pedido não muda. */
+    public void enviarRedefinicaoSenha(String para, String nome, String login, String cliente, String url) {
+        if (!valido(para)) {
+            return;
+        }
+        String html = saudacao(nome)
+                + "<p>Recebemos um pedido para criar uma nova senha de acesso ao painel"
+                + (cliente == null || cliente.isBlank() ? "" : " de <b>" + esc(cliente.trim()) + "</b>") + ".</p>"
+                + "<p>Login: <b>" + esc(vazio(login, "-")) + "</b></p>"
+                + "<p style=\"margin:20px 0\"><a href=\"" + esc(url) + "\" style=\"background:#2563eb;color:#fff;"
+                + "padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block\">"
+                + "Criar nova senha</a></p>"
+                + "<p style=\"color:#64748b;font-size:13px\">O link vale por 1 hora. Se você não pediu a troca, "
+                + "ignore este e-mail: sua senha continua a mesma.</p>";
+        try {
+            email.enviarHtml(para.trim(), "Troca de senha do painel", pagina(html));
+        } catch (RuntimeException e) {
+            log.warn("E-mail de troca de senha não enviado: {}", e.getMessage());
+        }
+    }
+
     private void avisar(String oQue, Runnable envio) {
         if (!email.configurado()) {
             return;

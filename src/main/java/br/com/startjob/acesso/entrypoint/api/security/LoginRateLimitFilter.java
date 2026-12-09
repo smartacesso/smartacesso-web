@@ -39,7 +39,8 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
                 || path.contains("/restful-services/app/login")
                 || path.contains("/restful-services/pedestre/login")
                 || path.contains("/restful-services/responsible/login")
-                || path.contains("/api/login"));
+                || path.contains("/api/login")
+                || path.contains("/api/v1/public/senha/"));
     }
 
     @Override

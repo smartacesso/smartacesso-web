@@ -78,7 +78,9 @@ public class SecurityConfig {
                                 "/api/v1/public/cadastro-facial/**",
                                 // Links antigos do legado: só redirecionam ao painel
                                 "/cadastroFacialPorLink.xhtml",
-                                "/cadastroAutoatendimento.xhtml"
+                                "/cadastroAutoatendimento.xhtml",
+                                // Esqueci minha senha: pedido e troca pelo token enviado por e-mail
+                                "/api/v1/public/senha/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
