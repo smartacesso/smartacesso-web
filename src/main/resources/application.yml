@@ -107,5 +107,8 @@ smartacesso:
   # Desligado enquanto o legado estiver no ar: ele já roda as rotinas RHID (exportação e AFD).
   rhid:
     enabled: ${RHID_ROTINAS_ENABLED:false}
+  cadastros-erro:
+    # Reenvio automático a cada 5 min dos cadastros que falharam na estação. Ligar quando o legado sair.
+    reprocessar-automatico: ${REPROCESSAR_CADASTROS_ERRO_ENABLED:false}
   totvs-educacional:
     token: ${TOTVS_EDUCACIONAL_TOKEN:}

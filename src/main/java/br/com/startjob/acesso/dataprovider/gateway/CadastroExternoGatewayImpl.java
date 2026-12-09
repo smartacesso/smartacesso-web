@@ -188,6 +188,13 @@ public class CadastroExternoGatewayImpl implements CadastroExternoGateway {
 
     @Override
     @Transactional(readOnly = true)
+    public List<Long> findClientesComErrosInternos() {
+        return cadastroExternoRepository.findClientesComErrosInternos(StatusCadastroExterno.ERRO,
+                List.of(TipoCadastroExterno.CADASTRO_INTERNO_COMPLETO, TipoCadastroExterno.CADASTRO_INTERNO_SIMPLIFICADO));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<CadastroExterno> findErrosInternosByCliente(Long idCliente) {
         return cadastroExternoRepository.findErrosInternos(idCliente, StatusCadastroExterno.ERRO,
                         List.of(TipoCadastroExterno.CADASTRO_INTERNO_COMPLETO, TipoCadastroExterno.CADASTRO_INTERNO_SIMPLIFICADO))

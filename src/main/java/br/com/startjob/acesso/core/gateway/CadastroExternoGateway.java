@@ -38,4 +38,7 @@ public interface CadastroExternoGateway {
 
     /** Cadastros internos em ERRO (completo e simplificado), dos mais novos para os mais antigos. */
     List<CadastroExterno> findErrosInternosByCliente(Long idCliente);
+
+    /** Clientes com cadastro interno em erro que tem pessoa (o que dá para reenviar). */
+    List<Long> findClientesComErrosInternos();
 }

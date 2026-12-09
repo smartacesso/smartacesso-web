@@ -110,4 +110,14 @@ public interface CadastroExternoRepository extends JpaRepository<CadastroExterno
     List<CadastroExternoEntity> findErrosInternos(@Param("idCliente") Long idCliente,
                                                   @Param("status") StatusCadastroExterno status,
                                                   @Param("tipos") List<TipoCadastroExterno> tipos);
+
+    @Query("""
+            select distinct c.cliente.id from CadastroExternoEntity c
+            where c.statusCadastroExterno = :status
+              and c.tipo in :tipos
+              and c.pedestre is not null
+              and (c.removido = false or c.removido is null)
+            """)
+    List<Long> findClientesComErrosInternos(@Param("status") StatusCadastroExterno status,
+                                            @Param("tipos") List<TipoCadastroExterno> tipos);
 }
