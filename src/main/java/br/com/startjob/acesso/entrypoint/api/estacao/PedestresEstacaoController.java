@@ -30,7 +30,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Pedestres pelo desktop (exportar, exportar-fotos e link-facial do DesktopParidadeApi), com o cliente do JWT de
+ * Pedestres pelo desktop (exportar, exportar-fotos, importar e link-facial do DesktopParidadeApi), com o cliente do JWT de
  * estação. O envio do link por e-mail depende do SMTP, que a web nova ainda não tem.
  */
 @Slf4j
@@ -45,8 +45,13 @@ public class PedestresEstacaoController {
 
     private final ExportacaoPedestreGateway exportacao;
     private final ConviteVisitanteUseCase convites;
+    private final br.com.startjob.acesso.core.usecase.importacao.ImportarPessoasUseCase importacao;
 
     public record IdsRequest(List<Long> ids) {
+    }
+
+    /** separador fica por compatibilidade: a leitura descobre o separador pelo cabeçalho. */
+    public record ImportarRequest(String conteudoBase64, String separador) {
     }
 
     public record ArquivoItem(String nomeArquivo, String base64) {
@@ -96,6 +101,27 @@ public class PedestresEstacaoController {
                 throw new UncheckedIOException(e);
             }
             return new ArquivoItem("fotos-pedestres.zip", Base64.getEncoder().encodeToString(buffer.toByteArray()));
+        });
+    }
+
+    @Operation(summary = "Importa pessoas de uma planilha CSV com cabeçalho (Base64)")
+    @PostMapping("/importar")
+    public ResponseEntity<?> importar(@RequestBody(required = false) ImportarRequest b,
+                                      @AuthenticationPrincipal StationPrincipal estacao) {
+        if (b == null || b.conteudoBase64() == null || b.conteudoBase64().isBlank()) {
+            return erro("Arquivo é obrigatório.");
+        }
+        return executar("Não foi possível importar o arquivo.", () -> {
+            byte[] arquivo;
+            try {
+                arquivo = Base64.getMimeDecoder().decode(b.conteudoBase64());
+            } catch (IllegalArgumentException e) {
+                throw new BusinessException("Arquivo inválido.");
+            }
+            var r = importacao.importarNoCliente(estacao.clienteId(), arquivo);
+            String msg = "Importação concluída: " + r.criar() + " criada(s), " + r.atualizar() + " atualizada(s)"
+                    + (r.erros() > 0 ? ", " + r.erros() + " linha(s) com erro" : "") + ".";
+            return Map.of("status", "OK", "message", msg);
         });
     }
 

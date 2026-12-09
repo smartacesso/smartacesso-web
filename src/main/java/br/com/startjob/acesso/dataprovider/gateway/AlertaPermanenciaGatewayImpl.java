@@ -46,6 +46,16 @@ public class AlertaPermanenciaGatewayImpl implements AlertaPermanenciaGateway {
     @Override
     @Transactional(readOnly = true)
     public List<EntradaAberta> entradasAbertasSemAlerta(Long idCliente, LocalDateTime desde, LocalDateTime ate) {
+        return abertas(idCliente, desde, ate, true);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<EntradaAberta> entradasAbertas(Long idCliente, LocalDateTime desde, LocalDateTime ate) {
+        return abertas(idCliente, desde, ate, false);
+    }
+
+    private List<EntradaAberta> abertas(Long idCliente, LocalDateTime desde, LocalDateTime ate, boolean semAlerta) {
         return em.createQuery("""
                         select new br.com.startjob.acesso.core.domain.permanencia.EntradaAberta(
                             a.id, p.id, p.nome, a.data)
@@ -58,9 +68,10 @@ public class AlertaPermanenciaGatewayImpl implements AlertaPermanenciaGateway {
                           and a.data = (select max(e.data) from AcessoEntity e
                               where e.pedestre.id = p.id and e.cliente.id = :c
                                 and e.sentido = 'ENTRADA' and e.tipo = 'ATIVO')
+                        """ + (semAlerta ? """
                           and not exists (select al.id from AlertaPermanenciaEntity al
                               where al.acesso.id = a.id and (al.removido = false or al.removido is null))
-                        order by a.data""", EntradaAberta.class)
+                        """ : "") + "order by a.data", EntradaAberta.class)
                 .setParameter("c", idCliente)
                 .setParameter("desde", desde)
                 .setParameter("ate", ate)
