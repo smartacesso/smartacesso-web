@@ -66,6 +66,12 @@ public interface AcessoConsultaGateway {
     /** Quando o último acesso do cliente chegou na web. */
     Optional<LocalDateTime> ultimoRegistroRecebido(Long idCliente);
 
+    /** Último giro (acesso liberado) de cada equipamento do cliente desde a data. */
+    java.util.Map<String, LocalDateTime> ultimoGiroPorEquipamento(Long idCliente, LocalDateTime desde);
+
+    /** Giros (acessos liberados) de cada equipamento do cliente desde a data. */
+    java.util.Map<String, Long> girosPorEquipamento(Long idCliente, LocalDateTime desde);
+
     /** Nomes de equipamento que aparecem nos acessos do cliente desde a data. */
     List<String> equipamentos(Long idCliente, LocalDateTime desde);
 }
