@@ -54,5 +54,7 @@
              relativeToChangelogFile="true"/>
     <include file="changesets/024-config-rhid.xml"
              relativeToChangelogFile="true"/>
+    <include file="changesets/025-rhid-dominio-mapa.xml"
+             relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

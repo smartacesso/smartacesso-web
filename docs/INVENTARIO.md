@@ -40,9 +40,16 @@ Lacunas conhecidas:
 - `/ws/pendente` não migrado; o inventário de câmeras não é atualizado pelo ACK de `GET_STATUS`.
 - Na lista de login do app, `documento` vai vazio.
 
+## API do app e integrações (Etapa 4)
+
+- API do app (`/restful-services/app`): todas as rotas que o `smartacessomobile` chama, só com o token do app (typ=app sem audiência web; o da web e o da estação são recusados), erros no formato `{message, code}` do legado. Sem token: `login`, `health` e `solicitar-login`. A senha nova (credenciais e pedido de acesso) sai em PBKDF2, que o legado também confere.
+- Integração RHID/TOTVS: configuração pela web (`/api/v1/rhid`, permissões `WEB_CONFIG_RHID_*`), importação completa, incremental e parcial (TOTVS wsConsultaSQL → RHID, com mapa em `TB_CONFIG_RHID_MAPA`, preservação de cartão no PUT e pedestres opcionais) e exportação de AFD para disco. As rotinas automáticas existem, mas ficam desligadas (`RHID_ROTINAS_ENABLED=false`) enquanto o legado roda as dele.
+- TOTVS Educacional (`POST /restful-services/educacional/alunos`): confere o token `TOTVS_EDUCACIONAL_TOKEN` e confirma; o processamento continua desligado, como no legado.
+- Lacunas: e-mails do app (aprovação de login, retirada de encomenda) dependem do SMTP, que a web nova ainda não tem.
+
 ## Regras de negócio ainda não portadas (próximas etapas)
 
-- Etapa 4: API do app (`/restful-services/app`), integrações RHID (exportação e AFD agendados) e TOTVS. Senior, SOC, AD, Sponte e Teknisa depois.
+- Integrações Senior, SOC, AD, Sponte e Teknisa.
 - Etapa 5: edição curta, importação de pedestres, alertas.
 - Telas JSF restantes.
 

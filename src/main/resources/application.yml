@@ -89,3 +89,8 @@ smartacesso:
   alerta-permanencia:
     enabled: ${ALERTA_PERMANENCIA_ENABLED:false}
     fixed-delay-ms: ${ALERTA_PERMANENCIA_FIXED_DELAY_MS:60000}
+  # Desligado enquanto o legado estiver no ar: ele já roda as rotinas RHID (exportação e AFD).
+  rhid:
+    enabled: ${RHID_ROTINAS_ENABLED:false}
+  totvs-educacional:
+    token: ${TOTVS_EDUCACIONAL_TOKEN:}

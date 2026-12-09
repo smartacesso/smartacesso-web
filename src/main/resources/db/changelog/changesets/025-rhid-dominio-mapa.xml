@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        Domínios da configuração RHID (TB_DOMINIO_RHID) e o mapa id externo → id RHID (TB_CONFIG_RHID_MAPA),
+        como DominioRhidEntity e MapaIdRhidEntity do legado. No banco do legado as tabelas já existem (MARK_RAN).
+    -->
+
+    <changeSet id="025-tb-dominio-rhid" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="TB_DOMINIO_RHID"/></not>
+        </preConditions>
+        <createTable tableName="TB_DOMINIO_RHID">
+            <column name="ID_DOMINIO_RHID" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)"><constraints nullable="false"/></column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)"><constraints nullable="false"/></column>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="REMOVIDO" type="BIT(1)"/>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="ID_CONFIG_RHID" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="NOME_DOMINIO" type="VARCHAR(255)"><constraints nullable="false"/></column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="TB_DOMINIO_RHID" baseColumnNames="ID_CONFIG_RHID"
+                                 constraintName="FK_DOMINIO_RHID_CONFIG"
+                                 referencedTableName="TB_CONFIG_RHID" referencedColumnNames="ID_CONFIG_RHID"/>
+    </changeSet>
+
+    <changeSet id="025-tb-config-rhid-mapa" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="TB_CONFIG_RHID_MAPA"/></not>
+        </preConditions>
+        <createTable tableName="TB_CONFIG_RHID_MAPA">
+            <column name="ID_MAPA_RHID" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)"><constraints nullable="false"/></column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)"><constraints nullable="false"/></column>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="REMOVIDO" type="BIT(1)"/>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="ID_CONFIG_RHID" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="NOME_DOMINIO" type="VARCHAR(255)"><constraints nullable="false"/></column>
+            <column name="ID_EXTERNO" type="VARCHAR(50)"><constraints nullable="false"/></column>
+            <column name="ID_RHID" type="INT"><constraints nullable="false"/></column>
+        </createTable>
+        <addUniqueConstraint tableName="TB_CONFIG_RHID_MAPA" constraintName="UK_CONFIG_RHID_MAPA"
+                             columnNames="ID_CONFIG_RHID, NOME_DOMINIO, ID_EXTERNO"/>
+        <addForeignKeyConstraint baseTableName="TB_CONFIG_RHID_MAPA" baseColumnNames="ID_CONFIG_RHID"
+                                 constraintName="FK_CONFIG_RHID_MAPA_CONFIG"
+                                 referencedTableName="TB_CONFIG_RHID" referencedColumnNames="ID_CONFIG_RHID"/>
+    </changeSet>
+    <changeSet id="025-pedestre-codigo-externo" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="TB_PEDESTRE" columnName="CODIGO_EXTERNO"/></not>
+        </preConditions>
+        <addColumn tableName="TB_PEDESTRE">
+            <column name="CODIGO_EXTERNO" type="VARCHAR(100)"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

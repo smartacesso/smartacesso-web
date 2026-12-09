@@ -1,5 +1,6 @@
 package br.com.startjob.acesso.dataprovider.entity;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -8,6 +9,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -16,13 +19,15 @@ import lombok.Setter;
 import lombok.ToString;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * TB_CONFIG_RHID, com as colunas e os padrões do ConfiguracaoRhidEntity do legado. Os padrões ficam no Java
  * (não no banco) também lá: uma linha gravada por aqui precisa sair completa para o agendador do legado.
  * Enums do legado ficam como texto (EnumType.STRING).
  */
-@ToString(exclude = {"cliente", "senha", "senhaTotvs", "mapaIdsRhid"})
+@ToString(exclude = {"cliente", "dominios", "senha", "senhaTotvs", "mapaIdsRhid"})
 @EqualsAndHashCode(callSuper = false, onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @Setter
@@ -42,6 +47,10 @@ public class ConfiguracaoRhidEntity extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ID_CLIENTE")
     private ClienteEntity cliente;
+
+    @OneToMany(mappedBy = "configuracao", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    private List<DominioRhidEntity> dominios = new ArrayList<>();
 
     @Column(name = "EMAIL", nullable = false, length = 255)
     private String email;

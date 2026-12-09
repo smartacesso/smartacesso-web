@@ -97,6 +97,10 @@ public class PedestreEntity extends BaseEntityComUniqueId {
     @Column(name = "DATA_NASCIMENTO", secondPrecision = 6)
     private LocalDate dataNascimento;
 
+    /** Id do funcionário na fonte externa (RHID/TOTVS), como no legado. */
+    @Column(name = "CODIGO_EXTERNO", length = 100)
+    private String codigoExterno;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "TIPO_PEDESTRE", length = 15)
     private TipoPedestre tipo;

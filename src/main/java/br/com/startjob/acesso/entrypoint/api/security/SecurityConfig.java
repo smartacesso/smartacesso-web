@@ -55,6 +55,8 @@ public class SecurityConfig {
                                 "/restful-services/app/login",
                                 "/restful-services/app/health",
                                 "/restful-services/app/solicitar-login",
+                                // Token fixo da integração, conferido no controller
+                                "/restful-services/educacional/alunos",
                                 "/api/login",
                                 "/actuator/health",
                                 "/actuator/health/**",

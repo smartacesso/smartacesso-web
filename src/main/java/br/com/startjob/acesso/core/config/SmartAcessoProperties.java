@@ -20,6 +20,8 @@ public class SmartAcessoProperties {
     private Firebase firebase = new Firebase();
     private AgendamentoLiberacao agendamentoLiberacao = new AgendamentoLiberacao();
     private AlertaPermanencia alertaPermanencia = new AlertaPermanencia();
+    private Rhid rhid = new Rhid();
+    private TotvsEducacional totvsEducacional = new TotvsEducacional();
 
     @Getter
     @Setter
@@ -135,5 +137,19 @@ public class SmartAcessoProperties {
     public static class AlertaPermanencia {
         private boolean enabled = false;
         private long fixedDelayMs = 60_000L;
+    }
+
+    @Getter
+    @Setter
+    public static class Rhid {
+        /** Rotinas automáticas RHID; desligadas enquanto o legado roda as dele. */
+        private boolean enabled = false;
+    }
+
+    @Getter
+    @Setter
+    public static class TotvsEducacional {
+        /** Token fixo da integração (TOTVS_EDUCACIONAL_TOKEN); sem ele, o endpoint recusa tudo. */
+        private String token;
     }
 }
