@@ -23,6 +23,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.ArrayDeque;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -349,7 +350,9 @@ public class DesktopWebSocketSyncService implements DesktopSyncGateway {
         int timeout = timeoutSegundos(dto.getAction());
         try {
             String resposta = comandoSessions.sendToPrincipalAndWait(id, objectMapper.writeValueAsString(dto), timeout);
-            return interpretarAck(dto, resposta, id, "principal");
+            ResultadoComandoDesktop r = interpretarAck(dto, resposta, id, "principal");
+            guardarInventarioDaPrincipal(id, r);
+            return r;
         } catch (TimeoutException e) {
             log.warn("Timeout WebSocket comando principal action={} clienteId={}", dto.getAction(), id);
             return ResultadoComandoDesktop.falha("timeout");
@@ -654,6 +657,8 @@ public class DesktopWebSocketSyncService implements DesktopSyncGateway {
         payload.setUsuario(comando.usuario());
         payload.setJobId(comando.jobId());
         payload.setDevicesToSync(comando.devicesToSync());
+        payload.setDataInicio(comando.dataInicio());
+        payload.setDataFim(comando.dataFim());
 
         WebSocketComandoDTO dto = new WebSocketComandoDTO();
         dto.setAction(comando.action());
@@ -696,6 +701,12 @@ public class DesktopWebSocketSyncService implements DesktopSyncGateway {
                     .build();
         }
         if (ack != null && ack.isOk()) {
+            List<ResultadoComandoDesktop.Camera> cameras = cameras(ack);
+            if (cameras != null && ack.getUsuarioId() != null) {
+                inventarioHikvision.definir(clienteId, ack.getUsuarioId(), cameras.stream()
+                        .map(c -> new InventarioHikvisionRegistry.Dispositivo(c.nome(), c.devIndex(), null))
+                        .toList());
+            }
             return ResultadoComandoDesktop.builder()
                     .tipo(TipoResultadoComandoDesktop.OK)
                     .detalhe(ack.getMessage())
@@ -706,6 +717,9 @@ public class DesktopWebSocketSyncService implements DesktopSyncGateway {
                     .percent(ack.getPercent())
                     .jobStatus(ack.getJobStatus())
                     .usuarioId(ack.getUsuarioId())
+                    .hikivisionOnline(ack.getHikivisionOnline())
+                    .cameraCount(ack.getCameraCount())
+                    .cameras(cameras)
                     .build();
         }
         String detalhe = ack != null && ack.getMessage() != null ? ack.getMessage() : resposta;
@@ -720,6 +734,34 @@ public class DesktopWebSocketSyncService implements DesktopSyncGateway {
                 .jobStatus(ack != null ? ack.getJobStatus() : null)
                 .usuarioId(ack != null ? ack.getUsuarioId() : null)
                 .build();
+    }
+
+    /** O ACK do Core não traz usuarioId: as câmeras de um comando à principal são da estação principal. */
+    private void guardarInventarioDaPrincipal(String clienteId, ResultadoComandoDesktop r) {
+        if (r == null || !r.isOk() || r.cameras() == null || r.usuarioId() != null) {
+            return;
+        }
+        comandoSessions.usuarioIds(clienteId).stream()
+                .filter(u -> comandoSessions.isPrincipalUsuario(clienteId, u))
+                .findFirst()
+                .ifPresent(u -> inventarioHikvision.definir(clienteId, u, r.cameras().stream()
+                        .map(c -> new InventarioHikvisionRegistry.Dispositivo(c.nome(), c.devIndex(), null))
+                        .toList()));
+    }
+
+    /** Lista de câmeras do ACK (devName/devIndex), ou nulo se o ACK não trouxe lista. */
+    static List<ResultadoComandoDesktop.Camera> cameras(WebSocketComandoAckDTO ack) {
+        if (ack.getDevices() == null) {
+            return null;
+        }
+        return ack.getDevices().stream().filter(java.util.Objects::nonNull)
+                .map(d -> new ResultadoComandoDesktop.Camera(texto(d.get("devName")), texto(d.get("devIndex"))))
+                .filter(c -> c.devIndex() != null && !c.devIndex().isBlank())
+                .toList();
+    }
+
+    private static String texto(Object o) {
+        return o == null ? null : String.valueOf(o);
     }
 
     int timeoutSegundos(String action) {

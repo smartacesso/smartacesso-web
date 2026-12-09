@@ -18,7 +18,10 @@ public record ComandoDesktop(
         Long usuarioId,
         String usuario,
         String jobId,
-        List<String> devicesToSync
+        List<String> devicesToSync,
+        /** Período do SYNC_FACES (dd/MM/yyyy HH:mm), opcional. */
+        String dataInicio,
+        String dataFim
 ) {
 
     public static final String SYNC_ONE_FACE = "SYNC_ONE_FACE";
@@ -37,5 +40,10 @@ public record ComandoDesktop(
     public static final String APPLY_WEB_PREFERENCES = "APPLY_WEB_PREFERENCES";
     public static final String APPLY_STATION_CONFIG = "APPLY_STATION_CONFIG";
     public static final String CONNECT_ALL_TURNSTILES = "CONNECT_ALL_TURNSTILES";
+    public static final String SYNC_LISTENERS = "SYNC_LISTENERS";
+    public static final String SYNC_LISTENER = "SYNC_LISTENER";
+    public static final String TEST_CAMERA = "TEST_CAMERA";
+    public static final String SYNC_PHOTOS_FROM_WEB = "SYNC_PHOTOS_FROM_WEB";
+    public static final String CLEAR_HIK_ERRORS = "CLEAR_HIK_ERRORS";
     public static final String ACCESS_NOTIFICATION = "ACCESS_NOTIFICATION";
 }
