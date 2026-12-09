@@ -75,10 +75,11 @@ public class SmartAcessoProperties {
     @Setter
     public static class Legado {
         /**
-         * Endereço público do sistema anterior, terminado em "/" (ex.: https://host/sistema/). Os links de
-         * pré-cadastro facial ainda abrem a página pública do legado (cadastroFacialPorLink.xhtml).
+         * Endereço público do painel web (front), terminado em "/" (ex.: https://painel.host/). Os links de
+         * cadastro facial apontam para {url}cadastroFacialPorLink.xhtml, que o front atende; o caminho antigo
+         * /sistema/cadastroFacialPorLink.xhtml redireciona para cá (links enviados antes da migração).
          */
-        private String urlPublica = "http://localhost:8081/";
+        private String urlPublica = "http://localhost:5180/";
     }
 
     @Getter

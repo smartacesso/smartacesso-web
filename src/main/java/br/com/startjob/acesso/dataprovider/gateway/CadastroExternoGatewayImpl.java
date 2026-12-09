@@ -130,6 +130,26 @@ public class CadastroExternoGatewayImpl implements CadastroExternoGateway {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<CadastroExterno> findLinkConviteAtivo(Long idCliente, Long token) {
+        return cadastroExternoRepository.findByClienteAndTipoAndTokenAndStatus(idCliente,
+                        TipoCadastroExterno.FACIAL_LINK_CONVITE, token, StatusCadastroExterno.AGUARDANDO_CADASTRO)
+                .stream().findFirst()
+                .map(entity -> cadastroExternoMapper.toDomain(entity, new CycleAvoidingMappingContext()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<CadastroExterno> findLinkPrecadastroAtivo(Long idCliente, Long idPedestre, Long token) {
+        return cadastroExternoRepository.findByClienteAndTipoAndTokenAndStatus(idCliente,
+                        TipoCadastroExterno.FACIAL_LINK_PRECADASTRO, token, StatusCadastroExterno.AGUARDANDO_CADASTRO)
+                .stream()
+                .filter(c -> c.getPedestre() != null && idPedestre.equals(c.getPedestre().getId()))
+                .findFirst()
+                .map(entity -> cadastroExternoMapper.toDomain(entity, new CycleAvoidingMappingContext()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<CadastroExterno> findTotemPendenteByClienteAndToken(Long idCliente, Long token) {
         return cadastroExternoRepository.findByClienteAndTipoAndTokenAndStatus(
                         idCliente,

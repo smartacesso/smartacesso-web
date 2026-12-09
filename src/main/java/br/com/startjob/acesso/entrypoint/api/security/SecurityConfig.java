@@ -72,7 +72,13 @@ public class SecurityConfig {
                                 "/ws/comando/**",
                                 // Aprovação pública do totem: autenticada por cliente + token válido
                                 "/api/v1/public/aprovacoes-totem",
-                                "/api/v1/public/aprovacoes-totem/**"
+                                "/api/v1/public/aprovacoes-totem/**",
+                                // Link de cadastro facial: autenticado pelo cliente + token do link
+                                "/api/v1/public/cadastro-facial",
+                                "/api/v1/public/cadastro-facial/**",
+                                // Links antigos do legado: só redirecionam ao painel
+                                "/cadastroFacialPorLink.xhtml",
+                                "/cadastroAutoatendimento.xhtml"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

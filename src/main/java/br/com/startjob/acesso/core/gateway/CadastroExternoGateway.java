@@ -23,6 +23,12 @@ public interface CadastroExternoGateway {
 
     Optional<CadastroExterno> findTotemPendenteByClienteAndToken(Long idCliente, Long token);
 
+    /** Link de convite facial ainda válido para cadastro (AGUARDANDO_CADASTRO), pelo token do link. */
+    Optional<CadastroExterno> findLinkConviteAtivo(Long idCliente, Long token);
+
+    /** Link de pré-cadastro facial do pedestre ainda válido para cadastro, pelo token do link. */
+    Optional<CadastroExterno> findLinkPrecadastroAtivo(Long idCliente, Long idPedestre, Long token);
+
     long countPendentesByClienteAndTipo(Long idCliente, TipoCadastroExterno tipo);
 
     /** Pendentes do tipo, dos mais antigos para os mais novos. */
