@@ -11,6 +11,7 @@ import br.com.startjob.acesso.core.gateway.AvisoAppGateway;
 import br.com.startjob.acesso.core.gateway.CorrespondenciaGateway;
 import br.com.startjob.acesso.core.gateway.PedestreGateway;
 import br.com.startjob.acesso.core.gateway.UsuarioGateway;
+import br.com.startjob.acesso.core.usecase.email.NotificacaoEmailUseCase;
 import br.com.startjob.acesso.core.usecase.notificacao.AppPushNotificationUseCase;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,6 +45,7 @@ public class PortariaEstacaoUseCase {
     private final PedestreGateway pedestreGateway;
     private final UsuarioGateway usuarioGateway;
     private final AppPushNotificationUseCase push;
+    private final NotificacaoEmailUseCase emails;
 
     /** Não removidas, mais recentes primeiro; {@code retirada} "S"/"N" e {@code dia} filtram. */
     public List<Correspondencia> correspondencias(Long idCliente, String retirada, LocalDate dia) {
@@ -99,6 +101,7 @@ public class PortariaEstacaoUseCase {
         Correspondencia salva = correspondenciaGateway.save(c);
         if (nova) {
             avisarEncomenda(salva);
+            emails.correspondenciaRecebida(salva.getId());
         }
         return salva;
     }
@@ -113,7 +116,9 @@ public class PortariaEstacaoUseCase {
         c.setDataRetirada(LocalDateTime.now());
         c.setNomeQuemRetirou(nome.trim());
         c.setDocumentoQuemRetirou(aparar(documento));
-        return correspondenciaGateway.save(c);
+        Correspondencia salva = correspondenciaGateway.save(c);
+        emails.correspondenciaRetirada(salva.getId());
+        return salva;
     }
 
     public void excluirCorrespondencia(Long idCliente, Long id) {

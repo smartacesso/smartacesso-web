@@ -1,6 +1,18 @@
 spring:
   application:
     name: smartacesso-web
+  # SMTP (antes java:jboss/mail/suporte no WildFly). Sem SMTP_HOST os e-mails ficam desligados.
+  mail:
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:true}
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 15000
+      mail.smtp.writetimeout: 15000
   jpa:
     open-in-view: false
     hibernate:
@@ -45,6 +57,9 @@ springdoc:
     path: /v3/api-docs
 
 smartacesso:
+  email:
+    # Remetente (From). Padrão: o usuário do SMTP.
+    remetente: ${SMTP_REMETENTE:${SMTP_USERNAME:}}
   security:
     jwt:
       secret: ${JWT_SECRET:}
@@ -64,7 +79,7 @@ smartacesso:
     approval-base-url: ${TOTEM_APPROVAL_BASE_URL:http://localhost:5173}
   legado:
     # Página pública do legado para o pré-cadastro facial do convite (ex.: https://host/sistema/).
-    url-publica: ${LEGADO_URL_PUBLICA:http://localhost:8081/}
+    url-publica: ${LINKS_URL_PUBLICA:${LEGADO_URL_PUBLICA:http://localhost:5180/}}
   websocket:
     # STRICT (padrão seguro): exige JWT (station/usuário) ou token desktop legado pertencente ao clienteId.
     # COMPAT: permite handshake sem token somente em transição controlada de clientes Swing antigos.

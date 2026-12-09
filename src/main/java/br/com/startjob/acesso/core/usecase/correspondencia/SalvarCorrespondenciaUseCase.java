@@ -8,6 +8,7 @@ import br.com.startjob.acesso.core.exception.BusinessException;
 import br.com.startjob.acesso.core.gateway.CorrespondenciaGateway;
 import br.com.startjob.acesso.core.gateway.PedestreGateway;
 import br.com.startjob.acesso.core.gateway.UsuarioGateway;
+import br.com.startjob.acesso.core.usecase.email.NotificacaoEmailUseCase;
 import br.com.startjob.acesso.core.usecase.login.WebPermissaoUseCase;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +30,7 @@ public class SalvarCorrespondenciaUseCase {
     private final PedestreGateway pedestreGateway;
     private final UsuarioGateway usuarioGateway;
     private final WebPermissaoUseCase webPermissaoUseCase;
+    private final NotificacaoEmailUseCase emails;
 
     @Transactional
     public Correspondencia execute(Correspondencia correspondencia) {
@@ -147,6 +149,9 @@ public class SalvarCorrespondenciaUseCase {
 
         Correspondencia salva = correspondenciaGateway.save(correspondencia);
         log.info("Correspondência id={} salva com sucesso.", salva.getId());
+        if (novoRegistro) {
+            emails.correspondenciaRecebida(salva.getId());
+        }
         return salva;
     }
 

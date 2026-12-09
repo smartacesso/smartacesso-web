@@ -6,6 +6,7 @@ import br.com.startjob.acesso.core.enumeration.WebPermissao;
 import br.com.startjob.acesso.core.exception.BusinessException;
 import br.com.startjob.acesso.core.gateway.CorrespondenciaGateway;
 import br.com.startjob.acesso.core.gateway.UsuarioGateway;
+import br.com.startjob.acesso.core.usecase.email.NotificacaoEmailUseCase;
 import br.com.startjob.acesso.core.usecase.login.WebPermissaoUseCase;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +24,7 @@ public class ConfirmarRetiradaCorrespondenciaUseCase {
     private final CorrespondenciaGateway correspondenciaGateway;
     private final UsuarioGateway usuarioGateway;
     private final WebPermissaoUseCase webPermissaoUseCase;
+    private final NotificacaoEmailUseCase emails;
 
     @Transactional
     public Correspondencia execute(Long idCorrespondencia, String nomeQuemRetirou, String documentoQuemRetirou) {
@@ -70,6 +72,7 @@ public class ConfirmarRetiradaCorrespondenciaUseCase {
 
         Correspondencia salva = correspondenciaGateway.save(correspondenciaExistente);
         log.info("Retirada da correspondência id={} confirmada com sucesso.", idCorrespondencia);
+        emails.correspondenciaRetirada(salva.getId());
         return salva;
     }
 }

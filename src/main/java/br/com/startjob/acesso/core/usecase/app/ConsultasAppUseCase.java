@@ -6,6 +6,7 @@ import br.com.startjob.acesso.core.domain.app.ConsultasApp.EncomendaApp;
 import br.com.startjob.acesso.core.domain.app.ConsultasApp.Pagina;
 import br.com.startjob.acesso.core.exception.AppApiException;
 import br.com.startjob.acesso.core.gateway.ConsultaAppGateway;
+import br.com.startjob.acesso.core.usecase.email.NotificacaoEmailUseCase;
 import br.com.startjob.acesso.core.usecase.notificacao.AppPushNotificationUseCase;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +33,7 @@ public class ConsultasAppUseCase {
 
     private final ConsultaAppGateway consultas;
     private final AppPushNotificationUseCase push;
+    private final NotificacaoEmailUseCase emails;
 
     public record Resumo(long acessosHoje, long encomendasPendentes) {
     }
@@ -77,6 +79,7 @@ public class ConsultasAppUseCase {
         }
         EncomendaApp salva = consultas.registrarRetirada(id, nome.trim(), documento.trim(), LocalDateTime.now());
         avisarRetirada(salva);
+        emails.correspondenciaRetirada(salva.id());
         return salva;
     }
 

@@ -45,6 +45,8 @@ public class PedestresEstacaoController {
 
     private final ExportacaoPedestreGateway exportacao;
     private final ConviteVisitanteUseCase convites;
+    private final br.com.startjob.acesso.core.usecase.email.NotificacaoEmailUseCase emails;
+    private final br.com.startjob.acesso.core.gateway.ClienteGateway clientes;
     private final br.com.startjob.acesso.core.usecase.importacao.ImportarPessoasUseCase importacao;
 
     public record IdsRequest(List<Long> ids) {
@@ -134,10 +136,16 @@ public class PedestresEstacaoController {
         });
     }
 
-    @Operation(summary = "Envio do link facial por e-mail (ainda sem SMTP na web nova)")
+    @Operation(summary = "Gera o link facial e envia para o e-mail do cadastro")
     @PostMapping("/{id}/link-facial/email")
-    public ResponseEntity<?> linkFacialPorEmail(@PathVariable Long id) {
-        return erro("O envio por e-mail ainda não está disponível neste servidor. Gere o link e envie pelo WhatsApp.");
+    public ResponseEntity<?> linkFacialPorEmail(@PathVariable Long id, @AuthenticationPrincipal StationPrincipal estacao) {
+        return executar("Não foi possível enviar o e-mail. Verifique o servidor de e-mail da web.", () -> {
+            emails.exigirServidor();
+            ConviteVisitanteUseCase.LinkFacial l = convites.linkPrecadastroNoCliente(estacao.clienteId(), id);
+            String unidade = clientes.findById(estacao.clienteId()).map(c -> c.getNome()).orElse(null);
+            String para = emails.enviarLinkFacial(l.email(), l.nome(), unidade, l.url(), l.validadeDias());
+            return new LinkItem(l.url(), l.nome(), l.celular(), l.email(), l.validadeDias(), para);
+        });
     }
 
     private static String sanitizar(String nome) {

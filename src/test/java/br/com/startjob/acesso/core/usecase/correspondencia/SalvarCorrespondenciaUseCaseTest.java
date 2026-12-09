@@ -41,6 +41,9 @@ class SalvarCorrespondenciaUseCaseTest {
     @Mock
     private WebPermissaoUseCase webPermissaoUseCase;
 
+    @Mock
+    private br.com.startjob.acesso.core.usecase.email.NotificacaoEmailUseCase emails;
+
     @InjectMocks
     private SalvarCorrespondenciaUseCase salvarCorrespondenciaUseCase;
 

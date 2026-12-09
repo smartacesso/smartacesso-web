@@ -1,5 +1,6 @@
 package br.com.startjob.acesso.core.usecase.loginapp;
 
+import br.com.startjob.acesso.core.usecase.email.NotificacaoEmailUseCase;
 import br.com.startjob.acesso.core.domain.cadastroexterno.CadastroExterno;
 import br.com.startjob.acesso.core.domain.pedestre.Pedestre;
 import br.com.startjob.acesso.core.domain.usuario.Usuario;
@@ -36,6 +37,7 @@ public class AprovacaoLoginAppUseCase {
     private final LoginAppGateway loginApp;
     private final UsuarioGateway usuarioGateway;
     private final WebPermissaoUseCase webPermissaoUseCase;
+    private final NotificacaoEmailUseCase emails;
 
     /** Solicitação pendente, com a pessoa já vinculada ou a sugerida pelo e-mail. */
     public record Solicitacao(Long id, String nome, String email, String login, LocalDateTime pedidoEm,
@@ -91,6 +93,7 @@ public class AprovacaoLoginAppUseCase {
         sol.setSenhaApp(null);
         cadastros.save(sol);
         log.info("Login do app aprovado: solicitacao={} pedestre={} cliente={}", id, idPedestre, cliente);
+        emails.loginAppAprovado(idPedestre, sol.getEmailApp(), login);
     }
 
     @Transactional
