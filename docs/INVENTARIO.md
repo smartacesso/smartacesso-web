@@ -35,7 +35,6 @@ Não portados porque só o Swing legado chamava: `getLastVersion`, `uploadPhotos
 
 Lacunas conhecidas:
 
-- A web nova não envia e-mail (SMTP): o link facial por e-mail responde 400 com orientação, e o aviso de correspondência por e-mail não sai.
 - `/pedestres/importar` (CSV) vem com a importação da Etapa 5.
 - `/ws/pendente` não migrado (no legado o recebimento estava comentado: código morto). O inventário de câmeras passa a ser atualizado pelo ACK de `GET_STATUS`/`REFRESH_INVENTORY` da estação principal.
 - Na lista de login do app, `documento` traz o CPF informado no pedido, como no legado.
