@@ -54,6 +54,13 @@ public class ClienteEntity extends BaseEntity {
     @Column(name = "UNIDADE_ORGANIZACIONAL", length = 60)
     private String nomeUnidadeOrganizacional;
 
+    /** Filial e coligada no TOTVS RM (integração Salesiano). */
+    @Column(name = "CFILIAL_TOTVS", length = 60)
+    private String codigoFilialTotvs;
+
+    @Column(name = "CCOLIGADA_TOTVS", length = 60)
+    private String codigoColigadaTotvs;
+
     @JsonIgnore
     @OneToMany(mappedBy = "cliente", fetch = FetchType.LAZY)
     private List<PlanoEntity> planos = new ArrayList<>();

@@ -107,6 +107,12 @@ smartacesso:
   # Desligado enquanto o legado estiver no ar: ele já roda as rotinas RHID (exportação e AFD).
   rhid:
     enabled: ${RHID_ROTINAS_ENABLED:false}
+  salesiano:
+    # Integração Salesiano (TOTVS RM Educacional, sentença RDC.API.002), a cada 3 min. Só na marca Salesianos.
+    enabled: ${SALESIANO_ENABLED:false}
+    url: ${SALESIANO_TOTVS_URL:}
+    usuario: ${SALESIANO_TOTVS_USUARIO:}
+    senha: ${SALESIANO_TOTVS_SENHA:}
   cadastros-erro:
     # Reenvio automático a cada 5 min dos cadastros que falharam na estação. Ligar quando o legado sair.
     reprocessar-automatico: ${REPROCESSAR_CADASTROS_ERRO_ENABLED:false}

@@ -174,6 +174,14 @@ public class PedestreEntity extends BaseEntityComUniqueId {
     @Column(name = "AGENDAMENTO_LIBERADO")
     private Boolean agendamentoLiberado;
 
+    /** Matrícula como veio do TOTVS Educacional (integração Salesiano). */
+    @Column(name = "MATRICULA_S", length = 100)
+    private String matriculaReferencia;
+
+    @Convert(converter = NumericBooleanConverter.class) // int no legado (0/1)
+    @Column(name = "IMPORTADO_EDUCACIONAL")
+    private Boolean importadoEducacional;
+
     @Column(name = "QUANTIDADE_ACESSO_ANTES_SINC")
     private Integer qtdAcessoAntesSinc;
 

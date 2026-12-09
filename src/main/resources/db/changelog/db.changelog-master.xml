@@ -56,5 +56,7 @@
              relativeToChangelogFile="true"/>
     <include file="changesets/025-rhid-dominio-mapa.xml"
              relativeToChangelogFile="true"/>
+    <include file="changesets/026-salesiano.xml"
+             relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

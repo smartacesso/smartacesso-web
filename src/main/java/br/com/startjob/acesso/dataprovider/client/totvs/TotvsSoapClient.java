@@ -23,13 +23,13 @@ public class TotvsSoapClient implements TotvsConsultaGateway {
     public String consultar(String url, String usuario, String senha, String codColigada, String codSentenca,
                             String codSistema, String parameters) {
         if (url == null || url.isBlank()) {
-            throw new IllegalStateException("Informe a URL do wsConsultaSQL TOTVS na configuração RHID.");
+            throw new IllegalStateException("Informe a URL do wsConsultaSQL TOTVS.");
         }
         if (usuario == null || usuario.isBlank()) {
-            throw new IllegalStateException("Informe o usuário TOTVS na configuração RHID.");
+            throw new IllegalStateException("Informe o usuário TOTVS.");
         }
         if (senha == null || senha.isBlank()) {
-            throw new IllegalStateException("Informe a senha TOTVS na configuração RHID.");
+            throw new IllegalStateException("Informe a senha TOTVS.");
         }
         String xml = envelope(padrao(codSentenca, "API.PTO.001"), padrao(codColigada, "1"), padrao(codSistema, "A"),
                 parameters);

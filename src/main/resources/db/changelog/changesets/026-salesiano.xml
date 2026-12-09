@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        Integração Salesiano (TOTVS RM Educacional), como no legado: coligada/filial TOTVS no cliente,
+        matrícula de referência e marca de importado na pessoa e a tabela com a data da última importação.
+        No banco do legado tudo já existe (MARK_RAN).
+    -->
+
+    <changeSet id="026-cliente-totvs" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="TB_CLIENTE" columnName="CFILIAL_TOTVS"/></not>
+        </preConditions>
+        <addColumn tableName="TB_CLIENTE">
+            <column name="CFILIAL_TOTVS" type="VARCHAR(60)"/>
+            <column name="CCOLIGADA_TOTVS" type="VARCHAR(60)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="026-pedestre-educacional" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="TB_PEDESTRE" columnName="MATRICULA_S"/></not>
+        </preConditions>
+        <addColumn tableName="TB_PEDESTRE">
+            <column name="MATRICULA_S" type="VARCHAR(100)"/>
+            <column name="IMPORTADO_EDUCACIONAL" type="INT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="026-tb-integracao-salesiano" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="TB_INTEGRACAO_SALESIANO"/></not>
+        </preConditions>
+        <createTable tableName="TB_INTEGRACAO_SALESIANO">
+            <column name="ID_IMPORTACAO_SALESIANO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)"><constraints nullable="false"/></column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)"><constraints nullable="false"/></column>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="REMOVIDO" type="BIT(1)"/>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="DATA_ULT_IMPORTACAO" type="DATETIME(6)"/>
+        </createTable>
+    </changeSet>
+</databaseChangeLog>
