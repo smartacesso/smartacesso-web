@@ -37,6 +37,10 @@ server:
   shutdown: graceful
 
 management:
+  health:
+    mail:
+      # SMTP fora (ou não configurado) não pode derrubar o health/readiness da web.
+      enabled: false
   endpoints:
     web:
       exposure:
