@@ -41,7 +41,7 @@ public class AprovacaoLoginAppUseCase {
 
     /** Solicitação pendente, com a pessoa já vinculada ou a sugerida pelo e-mail. */
     public record Solicitacao(Long id, String nome, String email, String login, LocalDateTime pedidoEm,
-                              PessoaSugerida sugestao) {
+                              PessoaSugerida sugestao, String documento) {
     }
 
     public Page<Solicitacao> pendentes(Pageable pageable) {
@@ -52,7 +52,7 @@ public class AprovacaoLoginAppUseCase {
     public Page<Solicitacao> pendentesNoCliente(Long cliente, Pageable pageable) {
         return cadastros.findPendentesByClienteAndTipo(cliente, TipoCadastroExterno.APP_LOGIN, pageable)
                 .map(c -> new Solicitacao(c.getId(), c.getNomeVisitante(), c.getEmailApp(), c.getLoginApp(),
-                        c.getDataCriacao(), sugestao(cliente, c)));
+                        c.getDataCriacao(), sugestao(cliente, c), c.getCpfVisitante()));
     }
 
     public long contarPendentes() {

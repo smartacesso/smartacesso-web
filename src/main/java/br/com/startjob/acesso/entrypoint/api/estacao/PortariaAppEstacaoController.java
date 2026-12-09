@@ -125,7 +125,8 @@ public class PortariaAppEstacaoController {
         }
         return executar(() -> loginApp.pendentesNoCliente(estacao.clienteId(), PageRequest.of(0, LIMITE_LISTA))
                 .getContent().stream()
-                .map(s -> new LoginAppItem(s.id(), vazio(s.nome()), vazio(s.login()), vazio(s.email()), ""))
+                .map(s -> new LoginAppItem(s.id(), vazio(s.nome()), vazio(s.login()), vazio(s.email()),
+                        vazio(s.documento())))
                 .toList());
     }
 
