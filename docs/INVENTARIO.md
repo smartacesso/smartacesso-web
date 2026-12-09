@@ -37,20 +37,36 @@ Lacunas conhecidas:
 
 - A web nova não envia e-mail (SMTP): o link facial por e-mail responde 400 com orientação, e o aviso de correspondência por e-mail não sai.
 - `/pedestres/importar` (CSV) vem com a importação da Etapa 5.
-- `/ws/pendente` não migrado; o inventário de câmeras não é atualizado pelo ACK de `GET_STATUS`.
-- Na lista de login do app, `documento` vai vazio.
+- `/ws/pendente` não migrado (no legado o recebimento estava comentado: código morto). O inventário de câmeras passa a ser atualizado pelo ACK de `GET_STATUS`/`REFRESH_INVENTORY` da estação principal.
+- Na lista de login do app, `documento` traz o CPF informado no pedido, como no legado.
 
 ## API do app e integrações (Etapa 4)
 
 - API do app (`/restful-services/app`): todas as rotas que o `smartacessomobile` chama, só com o token do app (typ=app sem audiência web; o da web e o da estação são recusados), erros no formato `{message, code}` do legado. Sem token: `login`, `health` e `solicitar-login`. A senha nova (credenciais e pedido de acesso) sai em PBKDF2, que o legado também confere.
 - Integração RHID/TOTVS: configuração pela web (`/api/v1/rhid`, permissões `WEB_CONFIG_RHID_*`), importação completa, incremental e parcial (TOTVS wsConsultaSQL → RHID, com mapa em `TB_CONFIG_RHID_MAPA`, preservação de cartão no PUT e pedestres opcionais) e exportação de AFD para disco. As rotinas automáticas existem, mas ficam desligadas (`RHID_ROTINAS_ENABLED=false`) enquanto o legado roda as dele.
 - TOTVS Educacional (`POST /restful-services/educacional/alunos`): confere o token `TOTVS_EDUCACIONAL_TOKEN` e confirma; o processamento continua desligado, como no legado.
-- Lacunas: e-mails do app (aprovação de login, retirada de encomenda) dependem do SMTP, que a web nova ainda não tem.
+- Salesiano (TOTVS RM Educacional, sentença RDC.API.002): importação a cada 3 min, completa na primeira vez e logo depois da meia-noite, incremental nas outras; cria o cliente da coligada/filial, pessoas, empresa/departamento/cargo/centro de custo, login do app do responsável (CPF) e o vínculo responsável → aluno. Desligada por padrão; ligar com `SALESIANO_ENABLED` e `SALESIANO_TOTVS_URL/USUARIO/SENHA` (no legado o endereço e a senha estavam fixos no código). Diferença: se a consulta falhar, a data da última importação não avança (o legado avançava e perdia as alterações).
+- "TOTVS RM" no legado = a fonte TOTVS do RHID (portada) + o TOTVS Educacional do Salesiano (portado). A integração TOTVS Protheus (`ImportarTotvsTask`) estava com o timer comentado e não foi portada.
+- E-mail (SMTP, `SMTP_HOST` etc.): chegada e retirada de correspondência, login do app aprovado, link facial pela estação e troca de senha do painel.
+
+## Telas e rotinas portadas depois da Fase 4
+
+- Cadastro facial por link (pré-cadastro e convite) em página pública do painel, com os mesmos parâmetros; `/sistema/cadastroFacialPorLink.xhtml` e `cadastroAutoatendimento.xhtml` redirecionam ao painel (`LINKS_URL_PUBLICA`).
+- Câmeras (`/cameras`): situação, inventário, sincronizar faces, listeners, horários, fotos, limpar erros, remover visitantes, liberar/testar câmera.
+- Esqueci minha senha (`/esqueci-senha`, `/redefinir-senha`), no lugar de `alterarDados.xhtml`.
+- Cadastro rápido (`/pedestres/rapido`, `/visitantes/rapido`), no lugar de `cadastroSimplificado.xhtml`.
+- Reprocessamento automático dos cadastros com erro a cada 5 min (`REPROCESSAR_CADASTROS_ERRO_ENABLED`).
+
+## Não portado de propósito
+
+- `/restful-services/facial/*`: só o servidor Luxand (facial legado opcional) usava.
+- `/restful-services/pedestre/*`: API de um app antigo do pedestre, sem consumidor hoje.
+- `/ws/pendente`: código morto no legado.
+- `cadastroFacialExterno.xhtml` (3 fotos guardadas para baixar): era do facial antigo (parâmetro de reconhecimento facial da era Luxand); o link facial novo manda a face direto às câmeras Hikvision.
 
 ## Regras de negócio ainda não portadas (próximas etapas)
 
 - Integrações Senior, SOC, AD, Sponte e Teknisa.
-- Etapa 5: edição curta, importação de pedestres, alertas.
 - Telas JSF restantes.
 
 ## Riscos críticos de segurança (legado)
