@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Smart Acesso · Implantação da web nova em produção</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  :root { --azul:#0e3271; --azul-prof:#071a3d; --azul-claro:#e7edf8; --verde:#a3cf44; --verde-txt:#557214; --verde-suave:#f0f7dc; --tinta:#0f1b33; --mudo:#5b6578; --borda:#e1e6ee; --alerta:#fff4e0; --alerta-borda:#e8b04b; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: var(--tinta); font-size: 10.2pt; line-height: 1.45; margin: 0; }
+  .capa { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; }
+  .capa .topo img { height: 46px; }
+  .capa .faixa { height: 5px; background: linear-gradient(90deg, var(--azul), var(--verde)); border-radius: 3px; margin: 18px 0 0; }
+  .capa h1 { font-size: 30pt; line-height: 1.12; color: var(--azul); margin: 0 0 12px; }
+  .capa .sub { font-size: 13pt; color: var(--mudo); max-width: 150mm; }
+  .sobretitulo { text-transform: uppercase; letter-spacing: .12em; font-size: 8.5pt; font-weight: 700; color: var(--verde-txt); margin: 0 0 6px; }
+  .capa .rodape { font-size: 9pt; color: var(--mudo); border-top: 1px solid var(--borda); padding-top: 10px; }
+  h2 { color: var(--azul); font-size: 15pt; margin: 22px 0 8px; padding-bottom: 5px; border-bottom: 3px solid; border-image: linear-gradient(90deg, var(--azul), var(--verde)) 1; page-break-after: avoid; }
+  h3 { color: var(--azul-prof); font-size: 11.5pt; margin: 14px 0 5px; page-break-after: avoid; }
+  p { margin: 5px 0 7px; }
+  ul, ol { margin: 4px 0 8px; padding-left: 20px; }
+  li { margin: 2px 0; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: var(--azul-claro); padding: 0 3px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 8.4pt; line-height: 1.35; background: #f6f8fc; border: 1px solid var(--borda); border-left: 3px solid var(--azul); padding: 8px 10px; border-radius: 6px; white-space: pre-wrap; word-break: break-word; page-break-inside: avoid; margin: 6px 0 10px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9pt; page-break-inside: auto; }
+  th { background: var(--azul); color: #fff; text-align: left; padding: 5px 7px; font-weight: 600; }
+  td { border-bottom: 1px solid var(--borda); padding: 5px 7px; vertical-align: top; }
+  tr { page-break-inside: avoid; }
+  td code { white-space: nowrap; }
+  .nota, .alerta, .ok { border-radius: 8px; padding: 8px 11px; margin: 8px 0 10px; page-break-inside: avoid; }
+  .nota { background: var(--azul-claro); border-left: 4px solid var(--azul); }
+  .alerta { background: var(--alerta); border-left: 4px solid var(--alerta-borda); }
+  .ok { background: var(--verde-suave); border-left: 4px solid var(--verde); }
+  .nota b:first-child, .alerta b:first-child, .ok b:first-child { display: block; margin-bottom: 2px; }
+  .etapas { counter-reset: etapa; list-style: none; padding-left: 0; }
+  .etapas > li { counter-increment: etapa; position: relative; padding-left: 30px; margin: 6px 0; }
+  .etapas > li::before { content: counter(etapa); position: absolute; left: 0; top: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--azul); color: #fff; font-size: 8.5pt; font-weight: 700; text-align: center; line-height: 20px; }
+  .check li { list-style: none; position: relative; padding-left: 4px; }
+  .check li::before { content: "☐"; position: absolute; left: -16px; color: var(--azul); }
+  .quebra { page-break-before: always; }
+  .mapa { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 8px 0 12px; }
+  .mapa div { border: 1px solid var(--borda); border-top: 4px solid var(--azul); border-radius: 8px; padding: 7px 9px; font-size: 9pt; }
+  .mapa div.v { border-top-color: var(--verde); }
+  .mapa b { display: block; color: var(--azul); margin-bottom: 2px; }
+</style>
+</head>
+<body>
+
+<section class="capa">
+  <div class="topo">
+    <img src="file:///C:/ambiente/workspaces/smart-acesso-web-app/public/marca/smartacesso-logo-azul.png" alt="Smart Acesso">
+    <div class="faixa"></div>
+  </div>
+  <div>
+    <p class="sobretitulo">Roteiro de implantação</p>
+    <h1>Como subir a web nova em produção</h1>
+    <p class="sub">Backend Spring Boot (<code>smartacesso-web</code>) e painel React (<code>smart-acesso-web-app</code>) no lugar do WildFly, sem trocar a URL das estações nem do aplicativo.</p>
+  </div>
+  <div class="rodape">
+    Smart Acesso · Gestão · Versão de dezembro de 2026, branch <code>migracao-legado</code><br>
+    Uso interno da equipe técnica. Não contém senhas: os valores sensíveis ficam só no servidor.
+  </div>
+</section>
+
+<h2>1. Visão geral</h2>
+<p>A web nova assume o mesmo endereço do legado: <code>https://{host}:4443/sistema</code>. Estações, aplicativo e desktop continuam apontando para a mesma URL e usando os mesmos tokens. Quem muda é o que está atrás do Nginx.</p>
+
+<div class="mapa">
+  <div><b>Nginx (porta 4443 e 443)</b>Termina o HTTPS. Manda <code>/sistema</code> para o backend e serve o painel.</div>
+  <div><b>Backend Spring Boot</b>Java 25, só em loopback (ex.: <code>127.0.0.1:8090</code>). REST, WebSocket e rotinas.</div>
+  <div class="v"><b>MySQL</b>O mesmo banco do legado. O Liquibase só registra o que já existe.</div>
+</div>
+
+<p>A implantação tem duas fases. Na <b>Fase A</b> o backend novo sobe ao lado do WildFly, no mesmo banco, e o Nginx manda para ele só o painel. Na <b>Fase B</b>, depois do piloto, todo <code>/sistema</code> vai para o backend novo e o WildFly é desligado.</p>
+
+<div class="alerta"><b>Antes de marcar a data do corte</b>Confirme que nenhum cliente usa as integrações Senior, SOC, AD, Sponte ou Teknisa. Elas ainda não foram portadas e param quando o WildFly for desligado.</div>
+
+<h2>2. O que precisa estar pronto</h2>
+<table>
+  <tr><th style="width:32%">Item</th><th>Detalhe</th></tr>
+  <tr><td>Servidor</td><td>O mesmo do WildFly ou outro na mesma rede do MySQL. 2 GB de RAM livres para o backend.</td></tr>
+  <tr><td>Java 25</td><td>JDK ou JRE 25 (ex.: Temurin 25). Só para o backend; não tem relação com o Java das estações.</td></tr>
+  <tr><td>Node 24.15 ou mais novo</td><td>Só na máquina que gera o build do painel. O servidor recebe arquivos estáticos.</td></tr>
+  <tr><td>Nginx</td><td>Com o certificado atual da porta 4443 e um certificado para o endereço do painel.</td></tr>
+  <tr><td>MySQL</td><td>Usuário próprio para a web nova, com permissão de leitura, escrita e alteração de tabela (o Liquibase precisa).</td></tr>
+  <tr><td><code>jwt.secret</code> do WildFly</td><td>O mesmo valor vai em <code>JWT_SECRET</code>. Com valores diferentes, as estações perdem o login.</td></tr>
+  <tr><td>SMTP</td><td>Servidor, porta, usuário e senha do e-mail de suporte (antes <code>java:jboss/mail/suporte</code>).</td></tr>
+  <tr><td>Firebase</td><td>Arquivo da conta de serviço do projeto <code>smartacesso-mobile</code>, para o push do aplicativo.</td></tr>
+  <tr><td>Backup</td><td>Dump completo do MySQL tirado no dia, antes de cada fase.</td></tr>
+</table>
+
+<h2>3. Teste no banco de cópia (obrigatório)</h2>
+<p>Nunca suba a web nova direto no banco de produção. Antes, rode contra uma cópia restaurada do dump de produção:</p>
+<ol class="etapas">
+  <li>Restaure o dump num MySQL de teste.</li>
+  <li>Suba o backend apontando para essa cópia (as mesmas variáveis da seção 5, trocando <code>DB_URL</code>).</li>
+  <li>Confira no log que o Liquibase terminou sem erro. No banco do legado, os changesets 001 a 013 só são registrados; o 014 alarga colunas de foto e arquivo para <code>LONGBLOB</code>.</li>
+  <li>Rode o teste de convivência com um dump só de estrutura (<code>mysqldump --no-data</code>):</li>
+</ol>
+<pre>$env:LEGADO_DB_URL="jdbc:mysql://127.0.0.1:3306/legado_estrutura"
+$env:LEGADO_DB_USER="root"
+.\mvnw.cmd test "-Dtest=ConvivenciaLegadoIT"</pre>
+<div class="nota"><b>Anote o tempo do changeset 014</b>Em <code>TB_PEDESTRE</code> o MySQL 5.7 recria a tabela. O tempo medido na cópia é o tempo que a produção vai levar; por isso a primeira subida em produção deve ser fora do horário de pico.</div>
+
+<h2>4. Gerar os pacotes</h2>
+<h3>Backend</h3>
+<pre>cd smartacesso-web
+git checkout migracao-legado
+./mvnw clean package
+# resultado: target/smartacesso-web-0.1.0-SNAPSHOT.jar</pre>
+<p>O <code>package</code> roda a suíte de testes, incluindo os testes de contrato com o legado. Só leve para o servidor um jar cuja build passou.</p>
+<h3>Painel</h3>
+<pre>cd smart-acesso-web-app
+git checkout migracao-legado
+npm ci
+npm run build
+# resultado: pasta dist/ (HTML, JS e CSS estáticos)</pre>
+<p>Deixe <code>VITE_API_BASE_URL</code> vazio: o painel chama <code>/api</code> no próprio endereço e o Nginx repassa ao backend.</p>
+
+<h2 class="quebra">5. Configuração do backend</h2>
+<p>Todas as configurações vão por variável de ambiente, num arquivo só do servidor (ex.: <code>/etc/smartacesso/web.env</code>, com permissão só para o usuário do serviço). Esse arquivo nunca vai para o Git.</p>
+<table>
+  <tr><th style="width:36%">Variável</th><th>Valor</th></tr>
+  <tr><td><code>SPRING_PROFILES_ACTIVE</code></td><td><code>prod</code>. Sem perfil a aplicação não sobe.</td></tr>
+  <tr><td><code>DB_URL</code></td><td><code>jdbc:mysql://{host}:3306/{banco}?useSSL=true&amp;requireSSL=false</code><br><b>Sem</b> <code>serverTimezone</code> nem <code>connectionTimeZone</code>: as datas ficam no horário local, como no legado.</td></tr>
+  <tr><td><code>DB_USERNAME</code>, <code>DB_PASSWORD</code></td><td>Usuário do MySQL da web nova.</td></tr>
+  <tr><td><code>DB_POOL_SIZE</code></td><td>Opcional. Padrão 20 conexões.</td></tr>
+  <tr><td><code>JWT_SECRET</code></td><td>Igual ao <code>jwt.secret</code> do WildFly, com pelo menos 32 bytes. Nunca o valor de desenvolvimento.</td></tr>
+  <tr><td><code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USERNAME</code>, <code>SMTP_PASSWORD</code></td><td>E-mail de suporte. Opcionais: <code>SMTP_REMETENTE</code>, <code>SMTP_AUTH</code>, <code>SMTP_STARTTLS</code>. Sem <code>SMTP_HOST</code> nenhum e-mail sai.</td></tr>
+  <tr><td><code>LINKS_URL_PUBLICA</code></td><td>Endereço público do painel com barra no fim (ex.: <code>https://painel.{dominio}/</code>). Vai nos links de cadastro facial e de redefinição de senha.</td></tr>
+  <tr><td><code>TOTEM_APPROVAL_BASE_URL</code></td><td>Endereço público do painel, para o link de aprovação do totem.</td></tr>
+  <tr><td><code>WEBSOCKET_ALLOWED_ORIGINS</code></td><td>Origem do painel (ex.: <code>https://painel.{dominio}</code>). Estações e Core não mandam origem e não são afetados.</td></tr>
+  <tr><td><code>FIREBASE_SERVICE_ACCOUNT_PATH</code></td><td>Caminho do JSON da conta de serviço. Sem ele, o push do aplicativo fica desligado.</td></tr>
+  <tr><td><code>WEBSOCKET_AUTH_MODE</code></td><td>Não definir (fica <code>STRICT</code>). <code>COMPAT</code> afrouxa o handshake e não deve ir para produção.</td></tr>
+</table>
+
+<h3>Rotinas: ligadas só depois do corte</h3>
+<p>Enquanto o WildFly estiver no ar, ele já roda estas rotinas. Se as duas aplicações rodarem juntas, o trabalho sai duplicado (alertas repetidos, AFD exportado duas vezes).</p>
+<table>
+  <tr><th style="width:42%">Variável</th><th style="width:18%">Fase A</th><th>Fase B (WildFly desligado)</th></tr>
+  <tr><td><code>ALERTA_PERMANENCIA_ENABLED</code></td><td><code>false</code></td><td><code>true</code></td></tr>
+  <tr><td><code>RHID_ROTINAS_ENABLED</code></td><td><code>false</code></td><td><code>true</code> se algum cliente usa RHID</td></tr>
+  <tr><td><code>REPROCESSAR_CADASTROS_ERRO_ENABLED</code></td><td><code>false</code></td><td><code>true</code></td></tr>
+  <tr><td><code>SALESIANO_ENABLED</code></td><td><code>false</code></td><td><code>true</code> só na marca Salesianos, com <code>SALESIANO_TOTVS_URL</code>, <code>SALESIANO_TOTVS_USUARIO</code> e <code>SALESIANO_TOTVS_SENHA</code></td></tr>
+  <tr><td><code>AGENDAMENTO_LIBERACAO_ENABLED</code></td><td colspan="2">Já vem ligada; não mexer.</td></tr>
+</table>
+
+<h2>6. Instalar o backend como serviço</h2>
+<p>O backend escuta só em loopback. Exemplo com systemd (Linux):</p>
+<pre>[Unit]
+Description=Smart Acesso Web
+After=network.target mysql.service
+
+[Service]
+User=smartacesso
+EnvironmentFile=/etc/smartacesso/web.env
+ExecStart=/opt/jdk-25/bin/java -Duser.timezone=America/Sao_Paulo -Xms512m -Xmx2g \
+  -jar /opt/smartacesso/smartacesso-web.jar \
+  --server.address=127.0.0.1 --server.port=8090
+SuccessExitStatus=143
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target</pre>
+<pre>sudo systemctl daemon-reload
+sudo systemctl enable --now smartacesso-web
+journalctl -u smartacesso-web -f</pre>
+<div class="nota"><b>Fuso horário</b><code>-Duser.timezone</code> precisa ser o mesmo fuso da JVM do WildFly. É ele que mantém iguais as datas gravadas pelos dois lados e o cursor de sincronismo das estações.</div>
+<p>Em servidor Windows, o equivalente é registrar o mesmo comando como serviço (por exemplo com WinSW) e carregar as variáveis no ambiente do serviço.</p>
+<p>Para conferir se subiu, chame o health direto no servidor (o Nginx bloqueia o Actuator por fora):</p>
+<pre>curl http://127.0.0.1:8090/sistema/actuator/health
+# esperado: {"status":"UP"}</pre>
+
+<h2 class="quebra">7. Fase A: painel novo ao lado do legado</h2>
+<p>O WildFly continua atendendo estações e aplicativo. O Nginx manda para o backend novo só <code>/sistema/api/</code> (API do painel) e serve o painel num endereço próprio. Use como base o arquivo <code>docs/deploy/nginx-convivencia.conf</code> do repositório <code>smartacesso-web</code>, que já tem esse roteamento.</p>
+<ol class="etapas">
+  <li>Mova o WildFly para loopback (ex.: <code>127.0.0.1:8443</code>) e deixe o Nginx assumir a porta 4443. Faça isso numa janela de manutenção.</li>
+  <li>Preencha no arquivo do Nginx as portas internas do WildFly e do backend novo, o host e os certificados.</li>
+  <li>Copie a pasta <code>dist/</code> do painel para o servidor e aponte o <code>root</code> do bloco do painel para ela.</li>
+  <li>Rode <code>nginx -t</code> e depois <code>nginx -s reload</code>.</li>
+  <li>Confira que uma estação continua logando e sincronizando: ela ainda fala com o WildFly.</li>
+  <li>Entre no painel com um usuário real e confira pedestres, regras e relatórios.</li>
+</ol>
+<div class="ok"><b>Voltar atrás na Fase A</b>Apague o bloco <code>location /sistema/api/</code> e recarregue o Nginx. Nenhum cliente muda de URL.</div>
+
+<h2>8. Piloto com uma estação</h2>
+<p>Antes do corte geral, aponte uma estação piloto para o backend novo. A forma mais simples é um segundo endereço no Nginx (ex.: porta 4444) com a configuração da Fase B, e trocar a URL só nessa estação, na engrenagem da tela de login do desktop. Confira:</p>
+<ul class="check">
+  <li>Login da máquina (organização, login e senha da estação).</li>
+  <li>Login do operador no desktop.</li>
+  <li>Sincronismo completo: pedestres, regras, empresas, planos e locais chegam.</li>
+  <li>Acesso na catraca e o registro subindo para a web.</li>
+  <li>Desligar a web e passar: o log fica offline e sobe no sincronismo seguinte.</li>
+  <li>Cadastro de pedestre pelo painel chega à estação em tempo real (WebSocket).</li>
+  <li>Liberação manual da catraca, onde o cliente usa.</li>
+  <li>Facial: cadastro de face chega à câmera Hikvision e o acesso pela câmera é liberado.</li>
+  <li>Aplicativo: login de morador ou responsável e push.</li>
+  <li>E-mail de redefinição de senha chega.</li>
+</ul>
+<div class="nota"><b>Se a estação piloto vier de outra base</b>O Core novo (branch <code>troca-de-base-local</code>) apaga sozinho a cópia local quando a máquina entra em outra web ou outro cliente. Com a mesma URL e o mesmo cliente, nada é apagado.</div>
+
+<h2 class="quebra">9. Fase B: corte e desligamento do WildFly</h2>
+<ol class="etapas">
+  <li>Escolha um horário de pouco movimento e avise os clientes.</li>
+  <li>Tire o dump completo do MySQL.</li>
+  <li>Pare o WildFly.</li>
+  <li>Troque no Nginx os <code>location /sistema/</code> e <code>/sistema/ws/</code> para o backend novo (modelo abaixo) e recarregue.</li>
+  <li>Ligue as rotinas da tabela da seção 5 e reinicie o serviço do backend.</li>
+  <li>Repita a lista do piloto em pelo menos uma estação de cada cliente grande.</li>
+  <li>Acompanhe o log do backend e a tela de saúde das estações no painel nas primeiras horas.</li>
+</ol>
+<pre>upstream smartacesso_novo { server 127.0.0.1:8090; keepalive 32; }
+map $http_upgrade $connection_upgrade { default upgrade; '' close; }
+
+server {
+    listen 4443 ssl;
+    http2 on;
+    server_name {host};
+    ssl_certificate     {caminho}/fullchain.pem;
+    ssl_certificate_key {caminho}/privkey.pem;
+    client_max_body_size 20m;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host              $host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
+
+    location /sistema/actuator/   { deny all; }
+    location /sistema/swagger-ui  { deny all; }
+    location /sistema/v3/api-docs { deny all; }
+
+    location /sistema/ws/ {
+        proxy_pass http://smartacesso_novo;
+        proxy_set_header Upgrade    $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+
+    location /sistema/ {
+        proxy_pass http://smartacesso_novo;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_read_timeout 300s;
+    }
+}</pre>
+<p>O bloco do painel (porta 443) continua o mesmo da Fase A.</p>
+<div class="ok"><b>Voltar atrás na Fase B</b>Desligue as rotinas, pare o backend, volte os dois <code>location</code> para o WildFly, suba o WildFly e recarregue o Nginx. O banco é o mesmo, então nada se perde; acessos gravados nesse intervalo continuam no MySQL.</div>
+<div class="nota"><b>Depois do corte</b>O Liquibase passa a ser o único dono do schema. Não suba o WildFly de novo contra o mesmo banco fora de um retorno planejado: o <code>hbm2ddl=update</code> dele altera tabelas.</div>
+
+<h2>10. Segurança: o que não pode acontecer</h2>
+<ul>
+  <li>Abrir para a internet a porta interna do backend (8090) ou o Actuator, o Swagger e o <code>/v3/api-docs</code>.</li>
+  <li>Usar em produção o <code>JWT_SECRET</code>, a senha do banco ou qualquer valor do <code>.env.example</code> ou do perfil <code>dev</code>.</li>
+  <li>Colocar <code>.env</code>, arquivo de conta do Firebase ou certificado no Git.</li>
+  <li>Mudar o caminho <code>/sistema</code>, o formato do token da estação ou o contrato de sincronismo só de um lado. Web, Core, desktop e aplicativo precisam continuar falando a mesma URL e os mesmos claims.</li>
+  <li>Trocar <code>desktop-api-mode</code> para <code>COMPAT</code> ou <code>WEBSOCKET_AUTH_MODE</code> para <code>COMPAT</code>.</li>
+  <li>Expor as portas 8080 e 8882 das estações. Elas são do PC da portaria e não fazem parte desta implantação.</li>
+</ul>
+
+<h2>11. Resumo para o dia</h2>
+<ul class="check">
+  <li>Dump do MySQL tirado e guardado fora do servidor.</li>
+  <li>Jar e <code>dist/</code> gerados de builds que passaram nos testes.</li>
+  <li>Arquivo de variáveis preenchido, com <code>JWT_SECRET</code> igual ao do WildFly.</li>
+  <li>Fuso da JVM igual ao do WildFly.</li>
+  <li>Health respondendo <code>UP</code> em loopback.</li>
+  <li><code>nginx -t</code> sem erro antes de cada reload.</li>
+  <li>Lista do piloto conferida.</li>
+  <li>Rotinas ligadas só depois do WildFly parado.</li>
+  <li>Caminho de volta testado na cópia.</li>
+</ul>
+
+</body>
+</html>
