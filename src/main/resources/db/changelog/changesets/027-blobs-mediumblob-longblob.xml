@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        Complemento do 014: as mesmas colunas, quando estão como MEDIUMBLOB.
+
+        O 014 só alarga TINYBLOB e BLOB. Bancos do legado com essas colunas em MEDIUMBLOB ficavam com o 014
+        marcado como executado (MARK_RAN) e a web não subia: o Hibernate valida LONGBLOB e para em
+        "wrong column type encountered in column [FOTO] in table [TB_PEDESTRE]".
+        O 014 não pode ser editado (já está registrado nos bancos), por isso este changeset novo.
+
+        Só ALARGA (MEDIUMBLOB para LONGBLOB), não perde dado, e o legado continua funcionando.
+        Em tabela grande (TB_PEDESTRE) o MySQL 5.7 recria a tabela: publicar fora do horário de pico.
+    -->
+
+    <changeSet id="027-tb-pedestre-foto" author="smartacesso" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND UPPER(table_name) = 'TB_PEDESTRE' AND column_name = 'FOTO' AND data_type IN ('tinyblob', 'blob', 'mediumblob')</sqlCheck>
+        </preConditions>
+        <modifyDataType tableName="TB_PEDESTRE" columnName="FOTO" newDataType="LONGBLOB"/>
+    </changeSet>
+
+    <changeSet id="027-tb-documento-arquivo" author="smartacesso" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND UPPER(table_name) = 'TB_DOCUMENTO' AND column_name = 'ARQUIVO' AND data_type IN ('tinyblob', 'blob', 'mediumblob')</sqlCheck>
+        </preConditions>
+        <modifyDataType tableName="TB_DOCUMENTO" columnName="ARQUIVO" newDataType="LONGBLOB"/>
+    </changeSet>
+
+    <changeSet id="027-tb-correspondencia-foto-volume" author="smartacesso" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND UPPER(table_name) = 'TB_CORRESPONDENCIA' AND column_name = 'FOTO_VOLUME' AND data_type IN ('tinyblob', 'blob', 'mediumblob')</sqlCheck>
+        </preConditions>
+        <modifyDataType tableName="TB_CORRESPONDENCIA" columnName="FOTO_VOLUME" newDataType="LONGBLOB"/>
+    </changeSet>
+
+    <changeSet id="027-tb-aviso-app-imagem" author="smartacesso" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND UPPER(table_name) = 'TB_AVISO_APP' AND column_name = 'IMAGEM' AND data_type IN ('tinyblob', 'blob', 'mediumblob')</sqlCheck>
+        </preConditions>
+        <modifyDataType tableName="TB_AVISO_APP" columnName="IMAGEM" newDataType="LONGBLOB"/>
+    </changeSet>
+
+    <changeSet id="027-tb-cadastro-externo-primeira-foto" author="smartacesso" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND UPPER(table_name) = 'TB_CADASTRO_EXTERNO' AND column_name = 'PRIMEIRA_FOTO' AND data_type IN ('tinyblob', 'blob', 'mediumblob')</sqlCheck>
+        </preConditions>
+        <modifyDataType tableName="TB_CADASTRO_EXTERNO" columnName="PRIMEIRA_FOTO" newDataType="LONGBLOB"/>
+    </changeSet>
+
+    <changeSet id="027-tb-cadastro-externo-segunda-foto" author="smartacesso" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND UPPER(table_name) = 'TB_CADASTRO_EXTERNO' AND column_name = 'SEGUNDA_FOTO' AND data_type IN ('tinyblob', 'blob', 'mediumblob')</sqlCheck>
+        </preConditions>
+        <modifyDataType tableName="TB_CADASTRO_EXTERNO" columnName="SEGUNDA_FOTO" newDataType="LONGBLOB"/>
+    </changeSet>
+
+    <changeSet id="027-tb-cadastro-externo-terceira-foto" author="smartacesso" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND UPPER(table_name) = 'TB_CADASTRO_EXTERNO' AND column_name = 'TERCEIRA_FOTO' AND data_type IN ('tinyblob', 'blob', 'mediumblob')</sqlCheck>
+        </preConditions>
+        <modifyDataType tableName="TB_CADASTRO_EXTERNO" columnName="TERCEIRA_FOTO" newDataType="LONGBLOB"/>
+    </changeSet>
+
+</databaseChangeLog>

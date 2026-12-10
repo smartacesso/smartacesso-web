@@ -94,13 +94,13 @@
 <ol class="etapas">
   <li>Restaure o dump num MySQL de teste.</li>
   <li>Suba o backend apontando para essa cópia (as mesmas variáveis da seção 5, trocando <code>DB_URL</code>).</li>
-  <li>Confira no log que o Liquibase terminou sem erro. No banco do legado, os changesets 001 a 013 só são registrados; o 014 alarga colunas de foto e arquivo para <code>LONGBLOB</code>.</li>
+  <li>Confira no log que o Liquibase terminou sem erro. No banco do legado, os changesets 001 a 013 só são registrados; o 014 e o 027 alargam colunas de foto e arquivo para <code>LONGBLOB</code> (de <code>TINYBLOB</code>, <code>BLOB</code> ou <code>MEDIUMBLOB</code>).</li>
   <li>Rode o teste de convivência com um dump só de estrutura (<code>mysqldump --no-data</code>):</li>
 </ol>
 <pre>$env:LEGADO_DB_URL="jdbc:mysql://127.0.0.1:3306/legado_estrutura"
 $env:LEGADO_DB_USER="root"
 .\mvnw.cmd test "-Dtest=ConvivenciaLegadoIT"</pre>
-<div class="nota"><b>Anote o tempo do changeset 014</b>Em <code>TB_PEDESTRE</code> o MySQL 5.7 recria a tabela. O tempo medido na cópia é o tempo que a produção vai levar; por isso a primeira subida em produção deve ser fora do horário de pico.</div>
+<div class="nota"><b>Anote o tempo dos changesets 014 e 027</b>Em <code>TB_PEDESTRE</code> o MySQL 5.7 recria a tabela. O tempo medido na cópia é o tempo que a produção vai levar; por isso a primeira subida em produção deve ser fora do horário de pico.</div>
 
 <h2>4. Gerar os pacotes</h2>
 <h3>Backend</h3>

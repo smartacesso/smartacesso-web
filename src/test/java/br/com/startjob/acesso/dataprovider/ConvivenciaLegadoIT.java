@@ -83,9 +83,9 @@ class ConvivenciaLegadoIT {
 
     @Test
     void liquibaseSoRegistraAsMigracoesNoBancoDoLegado() {
-        // Única exceção: o 014 só alarga colunas de foto/arquivo que ainda forem TINYBLOB ou BLOB.
+        // Únicas exceções: o 014 e o 027 só alargam colunas de foto/arquivo que ainda forem TINYBLOB, BLOB ou MEDIUMBLOB.
         Integer executadas = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM DATABASECHANGELOG WHERE EXECTYPE = 'EXECUTED' AND ID NOT LIKE '014-%'",
+                "SELECT COUNT(*) FROM DATABASECHANGELOG WHERE EXECTYPE = 'EXECUTED' AND ID NOT LIKE '014-%' AND ID NOT LIKE '027-%'",
                 Integer.class);
         assertThat(executadas).as("nenhuma migração pode ter alterado o schema do legado").isZero();
         Integer blobsPequenos = jdbc.queryForObject(
@@ -94,7 +94,7 @@ class ConvivenciaLegadoIT {
                         + "'TB_AVISO_APP', 'TB_CADASTRO_EXTERNO') "
                         + "AND column_name IN ('FOTO', 'ARQUIVO', 'FOTO_VOLUME', 'IMAGEM', "
                         + "'PRIMEIRA_FOTO', 'SEGUNDA_FOTO', 'TERCEIRA_FOTO') "
-                        + "AND data_type IN ('tinyblob', 'blob')", Integer.class);
+                        + "AND data_type IN ('tinyblob', 'blob', 'mediumblob')", Integer.class);
         assertThat(blobsPequenos).as("fotos e arquivos precisam caber (LONGBLOB)").isZero();
         Integer geradorDeIds = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() "

@@ -58,5 +58,7 @@
              relativeToChangelogFile="true"/>
     <include file="changesets/026-salesiano.xml"
              relativeToChangelogFile="true"/>
+    <include file="changesets/027-blobs-mediumblob-longblob.xml"
+             relativeToChangelogFile="true"/>
 
 </databaseChangeLog>
