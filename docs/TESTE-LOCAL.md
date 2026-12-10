@@ -54,9 +54,14 @@ O Vite encaminha `/api` para `{API_PROXY_TARGET}/sistema/api`. As páginas públ
 2. No desktop, em Configurações da estação (ou na tela de login, no primeiro acesso), troque a **URL do sistema**
    para `http://<ip-da-web>:8090/sistema`. O Core passa a usar `/sistema/restful-services` e
    `ws://<ip>:8090/sistema/ws/...` dessa URL.
-3. Faça o login da estação de novo (`POST /login/estacao`): o `station-web.jwt` antigo foi emitido pelo legado e
+   Em desenvolvimento também vale o endereço do painel (`http://localhost:5180/sistema`): o Vite repassa
+   `/sistema` (REST e WebSocket) ao backend, como o Nginx em produção. Antes disso só `/api` era repassado e o
+   login da estação dava 404.
+3. A conta da máquina é criada no painel em **Cadastros → Cadastro de Máquinas** (login, senha forte e se é a
+   estação principal). A Organização do login é a unidade organizacional do cliente.
+4. Faça o login da estação de novo (`POST /login/estacao`): o `station-web.jwt` antigo foi emitido pelo legado e
    não vale na web nova se o `JWT_SECRET` for outro.
-4. Confira no painel: Relatórios → Saúde das estações (batimento) e Dispositivos → Câmeras (estação principal
+5. Confira no painel: Relatórios → Saúde das estações (batimento) e Dispositivos → Câmeras (estação principal
    conectada, Hikvision online).
 
 ## 5. Aplicativo
