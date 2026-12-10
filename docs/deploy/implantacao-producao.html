@@ -57,7 +57,7 @@
     <p class="sub">Backend Spring Boot (<code>smartacesso-web</code>) e painel React (<code>smart-acesso-web-app</code>) no lugar do WildFly, sem trocar a URL das estações nem do aplicativo.</p>
   </div>
   <div class="rodape">
-    Smart Acesso · Gestão · Versão de dezembro de 2026, branch <code>migracao-legado</code><br>
+    Smart Acesso · Gestão · Versão de dezembro de 2026, branch <code>main</code><br>
     Uso interno da equipe técnica. Não contém senhas: os valores sensíveis ficam só no servidor.
   </div>
 </section>
@@ -105,13 +105,13 @@ $env:LEGADO_DB_USER="root"
 <h2>4. Gerar os pacotes</h2>
 <h3>Backend</h3>
 <pre>cd smartacesso-web
-git checkout migracao-legado
+git checkout main
 ./mvnw clean package
 # resultado: target/smartacesso-web-0.1.0-SNAPSHOT.jar</pre>
 <p>O <code>package</code> roda a suíte de testes, incluindo os testes de contrato com o legado. Só leve para o servidor um jar cuja build passou.</p>
 <h3>Painel</h3>
 <pre>cd smart-acesso-web-app
-git checkout migracao-legado
+git checkout main
 npm ci
 npm run build
 # resultado: pasta dist/ (HTML, JS e CSS estáticos)</pre>
@@ -166,7 +166,7 @@ WantedBy=multi-user.target</pre>
 sudo systemctl enable --now smartacesso-web
 journalctl -u smartacesso-web -f</pre>
 <div class="nota"><b>Fuso horário</b><code>-Duser.timezone</code> precisa ser o mesmo fuso da JVM do WildFly. É ele que mantém iguais as datas gravadas pelos dois lados e o cursor de sincronismo das estações.</div>
-<p>Em servidor Windows, o equivalente é registrar o mesmo comando como serviço (por exemplo com WinSW) e carregar as variáveis no ambiente do serviço.</p>
+<p>Em servidor Windows, siga o <b>Anexo: servidor Windows</b> no fim deste roteiro, com os arquivos prontos de <code>docs/deploy/windows</code>.</p>
 <p>Para conferir se subiu, chame o health direto no servidor (o Nginx bloqueia o Actuator por fora):</p>
 <pre>curl http://127.0.0.1:8090/sistema/actuator/health
 # esperado: {"status":"UP"}</pre>
@@ -271,6 +271,60 @@ server {
   <li>Rotinas ligadas só depois do WildFly parado.</li>
   <li>Caminho de volta testado na cópia.</li>
 </ul>
+
+<h2 class="quebra">Anexo: servidor Windows</h2>
+<p>A arquitetura é a mesma; muda só a forma de instalar. O backend e o Nginx viram serviços do Windows com o <b>WinSW 2.x</b> (<code>WinSW-x64.exe</code>, github.com/winsw/winsw), e as variáveis da seção 5 ficam no XML do serviço. Os arquivos prontos estão em <code>docs/deploy/windows</code> do repositório <code>smartacesso-web</code>:</p>
+<table>
+  <tr><th style="width:30%">Arquivo</th><th>Para quê</th></tr>
+  <tr><td><code>smartacesso-web.xml</code></td><td>Serviço do backend: Java 25, fuso, loopback 8090, variáveis e rotinas desligadas.</td></tr>
+  <tr><td><code>nginx-svc.xml</code></td><td>Serviço do Nginx. Para com <code>nginx -s quit</code>.</td></tr>
+  <tr><td><code>nginx-fase-a.conf</code></td><td><code>nginx.conf</code> completo da Fase A, com caminhos do Windows.</td></tr>
+  <tr><td><code>nginx-fase-b.conf</code></td><td><code>nginx.conf</code> completo da Fase B (WildFly desligado).</td></tr>
+  <tr><td><code>instalar.ps1</code></td><td>Confere tudo, protege as pastas, registra e sobe os serviços, espera o health e abre só 443 e 4443.</td></tr>
+</table>
+
+<h3>Pastas no servidor</h3>
+<pre>C:\SmartAcessoWeb\
+  backend\  smartacesso-web.jar  smartacesso-web.exe (WinSW renomeado)  smartacesso-web.xml
+            firebase-smartacesso-mobile.json  logs\
+  painel\   conteúdo da pasta dist\ do painel
+  certs\    fullchain.pem  privkey.pem  painel-fullchain.pem  painel-privkey.pem
+C:\nginx\   nginx.exe  conf\nginx.conf  nginx-svc.exe (WinSW renomeado)  nginx-svc.xml</pre>
+
+<h3>Passo a passo (Fase A)</h3>
+<ol class="etapas">
+  <li>Instale o Temurin 25 (MSI) e o Nginx para Windows (zip de nginx.org, em <code>C:\nginx</code>).</li>
+  <li>Copie o jar (renomeado para <code>smartacesso-web.jar</code>), a pasta <code>dist</code> e os certificados para as pastas acima. Se o WildFly usa keystore <code>.jks</code> ou <code>.pfx</code>, exporte para PEM (<code>openssl pkcs12</code>).</li>
+  <li>Copie o <code>WinSW-x64.exe</code> duas vezes: como <code>backend\smartacesso-web.exe</code> e como <code>C:\nginx\nginx-svc.exe</code>. Ao lado de cada um, o XML de mesmo nome.</li>
+  <li>Preencha todo <code>PREENCHER</code> do <code>smartacesso-web.xml</code>: caminho do <code>java.exe</code>, banco, <code>JWT_SECRET</code> igual ao do WildFly, endereço do painel e SMTP. Dentro do XML, o <code>&amp;</code> da <code>DB_URL</code> é escrito <code>&amp;amp;</code>.</li>
+  <li>Copie <code>nginx-fase-a.conf</code> para <code>C:\nginx\conf\nginx.conf</code> e preencha host, painel e a porta interna do WildFly. Caminhos no Nginx usam barra normal (<code>C:/...</code>).</li>
+  <li>Mova o WildFly para loopback (janela de manutenção), como na seção 7.</li>
+  <li>Num PowerShell como Administrador, rode o instalador:</li>
+</ol>
+<pre>powershell -ExecutionPolicy Bypass -File .\instalar.ps1</pre>
+<p>O script para com uma mensagem clara se faltar arquivo, se sobrar <code>PREENCHER</code>, se o Java não for o 25, se o <code>JWT_SECRET</code> tiver menos de 32 bytes ou se o <code>nginx -t</code> acusar erro. Ele espera até 15 minutos pelo health, porque a primeira subida roda o Liquibase. Pode ser rodado de novo sem estragar o que já foi feito. Ele não mexe no WildFly, no MySQL nem nas rotinas.</p>
+
+<h3>Operação no dia a dia</h3>
+<table>
+  <tr><th style="width:38%">Tarefa</th><th>Comando (PowerShell como Administrador)</th></tr>
+  <tr><td>Ver se o backend está de pé</td><td><code>curl.exe http://127.0.0.1:8090/sistema/actuator/health</code></td></tr>
+  <tr><td>Acompanhar o log</td><td><code>Get-Content C:\SmartAcessoWeb\backend\logs\smartacesso-web.out.log -Wait -Tail 100</code></td></tr>
+  <tr><td>Mudar uma variável</td><td>Edite o XML e rode <code>Restart-Service smartacesso-web</code> (o WinSW relê o XML a cada partida).</td></tr>
+  <tr><td>Atualizar a versão</td><td><code>Stop-Service smartacesso-web</code>, troque o jar (guarde o anterior), <code>Start-Service smartacesso-web</code> e confira o health.</td></tr>
+  <tr><td>Recarregar o Nginx</td><td><code>cd C:\nginx; .\nginx.exe -t; .\nginx.exe -s reload</code></td></tr>
+</table>
+<p>Em PowerShell 5.1, <code>curl</code> sem <code>.exe</code> é outro comando; use <code>curl.exe</code>.</p>
+
+<h3>Fase B no Windows</h3>
+<ol class="etapas">
+  <li>Dump do MySQL e <code>Stop-Service</code> do WildFly (deixe-o em início manual).</li>
+  <li>Copie <code>nginx-fase-b.conf</code> por cima de <code>C:\nginx\conf\nginx.conf</code>, com os mesmos valores da Fase A, e recarregue o Nginx.</li>
+  <li>No <code>smartacesso-web.xml</code>, mude para <code>true</code> as rotinas da tabela da seção 5 e rode <code>Restart-Service smartacesso-web</code>.</li>
+</ol>
+<div class="ok"><b>Voltar atrás no Windows</b>Rotinas de volta para <code>false</code>, <code>Restart-Service smartacesso-web</code>, Nginx de volta para o arquivo da Fase A, WildFly iniciado e <code>.\nginx.exe -s reload</code>.</div>
+
+<div class="alerta"><b>Limite do Nginx no Windows</b>No Windows o Nginx roda com um único processo e cerca de 1024 conexões simultâneas. Cada estação mantém de 3 a 4 abertas (WebSockets e sincronismo), o que dá por volta de 250 estações. Acima disso, use o IIS com ARR e URL Rewrite no lugar do Nginx.</div>
+<div class="nota"><b>Segurança no Windows</b>O instalador deixa as pastas <code>backend</code> e <code>certs</code> acessíveis só para SYSTEM e Administradores, porque o XML guarda senhas. O firewall abre só 443 e 4443; a 8090 e a porta interna do WildFly ficam em loopback e não são liberadas.</div>
 
 </body>
 </html>

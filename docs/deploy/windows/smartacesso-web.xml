@@ -1,0 +1,73 @@
+<!--
+  Serviço do backend da web nova no Windows (WinSW 2.x).
+
+  Uso: copie para C:\SmartAcessoWeb\backend\smartacesso-web.xml, ao lado do WinSW-x64.exe renomeado para
+  smartacesso-web.exe e do smartacesso-web.jar. Troque todo PREENCHER pelo valor do servidor.
+  O instalar.ps1 recusa o arquivo enquanto sobrar algum PREENCHER.
+
+  Este arquivo, depois de preenchido, guarda senhas: fica só no servidor, com acesso apenas para SYSTEM e
+  Administradores (o instalar.ps1 aplica essa permissão). Nunca volta para o Git.
+
+  O WinSW relê este XML a cada partida do serviço: para mudar uma variável basta editar e rodar
+  Restart-Service smartacesso-web.
+-->
+<service>
+  <id>smartacesso-web</id>
+  <name>Smart Acesso Web</name>
+  <description>Backend da web nova (Spring Boot). Escuta só em 127.0.0.1:8090; o Nginx publica.</description>
+
+  <!-- Caminho exato do java.exe do Temurin 25 instalado no servidor. -->
+  <executable>C:\Program Files\Eclipse Adoptium\PREENCHER-jdk-25\bin\java.exe</executable>
+  <!-- O fuso precisa ser o mesmo da JVM do WildFly: é ele que alinha as datas e o cursor de sincronismo. -->
+  <arguments>-Duser.timezone=America/Sao_Paulo -Xms512m -Xmx2g -jar "C:\SmartAcessoWeb\backend\smartacesso-web.jar" --server.address=127.0.0.1 --server.port=8090</arguments>
+  <workingdirectory>C:\SmartAcessoWeb\backend</workingdirectory>
+
+  <!-- Seção 5 do roteiro. Dentro do XML o & da URL é escrito &amp;. Sem serverTimezone. -->
+  <env name="SPRING_PROFILES_ACTIVE" value="prod"/>
+  <env name="DB_URL" value="jdbc:mysql://PREENCHER-host:3306/PREENCHER-banco?useSSL=true&amp;requireSSL=false"/>
+  <env name="DB_USERNAME" value="PREENCHER"/>
+  <env name="DB_PASSWORD" value="PREENCHER"/>
+  <!-- O MESMO jwt.secret do WildFly (32 bytes ou mais). Diferente dele, as estações perdem o login. -->
+  <env name="JWT_SECRET" value="PREENCHER"/>
+
+  <env name="LINKS_URL_PUBLICA" value="https://PREENCHER-painel/"/>
+  <env name="TOTEM_APPROVAL_BASE_URL" value="https://PREENCHER-painel"/>
+  <env name="WEBSOCKET_ALLOWED_ORIGINS" value="https://PREENCHER-painel"/>
+
+  <!-- E-mail de suporte. Sem SMTP_HOST nenhum e-mail sai (apague as linhas se não houver SMTP). -->
+  <env name="SMTP_HOST" value="PREENCHER"/>
+  <env name="SMTP_PORT" value="587"/>
+  <env name="SMTP_USERNAME" value="PREENCHER"/>
+  <env name="SMTP_PASSWORD" value="PREENCHER"/>
+
+  <!-- Push do aplicativo. Guarde o JSON nesta mesma pasta protegida. -->
+  <env name="FIREBASE_SERVICE_ACCOUNT_PATH" value="C:\SmartAcessoWeb\backend\firebase-smartacesso-mobile.json"/>
+
+  <!-- Rotinas: false na Fase A (o WildFly já roda as dele). true só com o WildFly parado (Fase B). -->
+  <env name="ALERTA_PERMANENCIA_ENABLED" value="false"/>
+  <env name="RHID_ROTINAS_ENABLED" value="false"/>
+  <env name="REPROCESSAR_CADASTROS_ERRO_ENABLED" value="false"/>
+  <env name="SALESIANO_ENABLED" value="false"/>
+  <!-- Só na marca Salesianos, junto com SALESIANO_ENABLED=true:
+  <env name="SALESIANO_TOTVS_URL" value="PREENCHER"/>
+  <env name="SALESIANO_TOTVS_USUARIO" value="PREENCHER"/>
+  <env name="SALESIANO_TOTVS_SENHA" value="PREENCHER"/>
+  -->
+  <!-- WEBSOCKET_AUTH_MODE não é definido de propósito: fica STRICT. -->
+
+  <!-- MySQL na mesma máquina: descomente com o nome real do serviço (Get-Service *mysql*). -->
+  <!-- <depend>MySQL80</depend> -->
+
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <stoptimeout>30 sec</stoptimeout>
+
+  <logpath>C:\SmartAcessoWeb\backend\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>10</keepFiles>
+  </log>
+</service>

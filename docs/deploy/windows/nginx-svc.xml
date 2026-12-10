@@ -1,0 +1,29 @@
+<!--
+  Nginx para Windows como serviço (WinSW 2.x).
+
+  Uso: copie para C:\nginx\nginx-svc.xml, ao lado do WinSW-x64.exe renomeado para nginx-svc.exe.
+  Recarregar a configuração sem derrubar conexões: cd C:\nginx; .\nginx.exe -t; .\nginx.exe -s reload
+-->
+<service>
+  <id>nginx</id>
+  <name>Nginx (Smart Acesso)</name>
+  <description>HTTPS das portas 443 (painel) e 4443 (estações e aplicativo).</description>
+
+  <executable>C:\nginx\nginx.exe</executable>
+  <!-- O Nginx no Windows usa a pasta atual como prefixo (conf\, logs\, temp\). -->
+  <workingdirectory>C:\nginx</workingdirectory>
+  <stopexecutable>C:\nginx\nginx.exe</stopexecutable>
+  <stoparguments>-s quit</stoparguments>
+
+  <!-- Sem depend do backend: na Fase A o Nginx também serve o WildFly e não pode cair junto. -->
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <onfailure action="restart" delay="10 sec"/>
+  <stoptimeout>20 sec</stoptimeout>
+
+  <logpath>C:\nginx\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>5</keepFiles>
+  </log>
+</service>
