@@ -55,7 +55,7 @@ Lacunas conhecidas:
 - Esqueci minha senha (`/esqueci-senha`, `/redefinir-senha`), no lugar de `alterarDados.xhtml`.
 - Cadastro rápido (`/pedestres/rapido`, `/visitantes/rapido`), no lugar de `cadastroSimplificado.xhtml`.
 - Reprocessamento automático dos cadastros com erro a cada 5 min (`REPROCESSAR_CADASTROS_ERRO_ENABLED`).
-- Alteração em massa (`/alteracao-em-massa`, antes `alteracoesEmMassa.xhtml`): empresa/departamento/centro de custo/cargo, sempre liberado, regra (com créditos, período e escala 3x3) e período de liberação com justificativa, para os marcados ou todos os filtrados.
+- Alteração em massa (`/alteracoes-em-massa`, antes `alteracoesEmMassa.xhtml`): empresa/departamento/centro de custo/cargo, sempre liberado, regra (com créditos, período e escala 3x3) e período de liberação com justificativa, para os marcados ou todos os filtrados.
 - Menu do painel com os mesmos lugares do legado: Cadastro de Máquinas (`/estacoes`) e Cadastro de Locais em Cadastros.
 
 ## Não portado de propósito
