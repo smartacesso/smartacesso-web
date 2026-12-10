@@ -166,7 +166,7 @@ WantedBy=multi-user.target</pre>
 sudo systemctl enable --now smartacesso-web
 journalctl -u smartacesso-web -f</pre>
 <div class="nota"><b>Fuso horário</b><code>-Duser.timezone</code> precisa ser o mesmo fuso da JVM do WildFly. É ele que mantém iguais as datas gravadas pelos dois lados e o cursor de sincronismo das estações.</div>
-<p>Em servidor Windows, siga o <b>Anexo: servidor Windows</b> no fim deste roteiro, com os arquivos prontos de <code>docs/deploy/windows</code>.</p>
+<p>Em servidor Windows, o caminho mais simples é o instalador <code>SmartAcessoWeb-Setup</code> do projeto <code>smartacesso-web-installer</code>, que faz as seções 5 a 7 por telas. Para montar à mão, siga o <b>Anexo: servidor Windows</b> no fim deste roteiro, com os arquivos prontos de <code>docs/deploy/windows</code>.</p>
 <p>Para conferir se subiu, chame o health direto no servidor (o Nginx bloqueia o Actuator por fora):</p>
 <pre>curl http://127.0.0.1:8090/sistema/actuator/health
 # esperado: {"status":"UP"}</pre>
@@ -174,7 +174,7 @@ journalctl -u smartacesso-web -f</pre>
 <h2 class="quebra">7. Fase A: painel novo ao lado do legado</h2>
 <p>O WildFly continua atendendo estações e aplicativo. O Nginx manda para o backend novo só <code>/sistema/api/</code> (API do painel) e serve o painel num endereço próprio. Use como base o arquivo <code>docs/deploy/nginx-convivencia.conf</code> do repositório <code>smartacesso-web</code>, que já tem esse roteamento.</p>
 <ol class="etapas">
-  <li>Mova o WildFly para loopback (ex.: <code>127.0.0.1:8443</code>) e deixe o Nginx assumir a porta 4443. Faça isso numa janela de manutenção.</li>
+  <li>Mova o WildFly para loopback, na porta <b>HTTP</b> interna (ex.: <code>127.0.0.1:8080</code>; não a HTTPS 8443, porque o Nginx repassa em HTTP), e deixe o Nginx assumir a porta 4443. Faça isso numa janela de manutenção.</li>
   <li>Preencha no arquivo do Nginx as portas internas do WildFly e do backend novo, o host e os certificados.</li>
   <li>Copie a pasta <code>dist/</code> do painel para o servidor e aponte o <code>root</code> do bloco do painel para ela.</li>
   <li>Rode <code>nginx -t</code> e depois <code>nginx -s reload</code>.</li>
