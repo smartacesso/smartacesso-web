@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Smart Acesso · Guia rápido: web nova em servidor Windows</title>
+<style>
+  @page { size: A4; margin: 15mm 15mm 15mm 15mm; }
+  :root { --azul:#0e3271; --azul-prof:#071a3d; --azul-claro:#e7edf8; --verde:#a3cf44; --verde-txt:#557214; --verde-suave:#f0f7dc; --tinta:#0f1b33; --mudo:#5b6578; --borda:#e1e6ee; --alerta:#fff4e0; --alerta-borda:#e8b04b; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: var(--tinta); font-size: 10.2pt; line-height: 1.45; margin: 0; }
+  header { display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 8px; border-bottom: 4px solid; border-image: linear-gradient(90deg, var(--azul), var(--verde)) 1; margin-bottom: 10px; }
+  header img { height: 34px; }
+  header .meta { font-size: 8.5pt; color: var(--mudo); text-align: right; }
+  .sobretitulo { text-transform: uppercase; letter-spacing: .12em; font-size: 8.5pt; font-weight: 700; color: var(--verde-txt); margin: 12px 0 2px; }
+  h1 { font-size: 21pt; color: var(--azul); margin: 0 0 4px; line-height: 1.15; }
+  .sub { color: var(--mudo); margin: 0 0 10px; }
+  h2 { color: var(--azul); font-size: 13pt; margin: 16px 0 6px; display: flex; align-items: center; gap: 8px; page-break-after: avoid; }
+  h2 .n { display: inline-block; min-width: 24px; height: 24px; border-radius: 50%; background: var(--azul); color: #fff; font-size: 10pt; text-align: center; line-height: 24px; }
+  h2 .onde { margin-left: auto; font-size: 8.5pt; font-weight: 600; color: var(--verde-txt); background: var(--verde-suave); border-radius: 10px; padding: 1px 9px; }
+  p { margin: 4px 0 6px; }
+  ul, ol { margin: 3px 0 6px; padding-left: 20px; }
+  li { margin: 2px 0; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: var(--azul-claro); padding: 0 3px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 8.6pt; line-height: 1.35; background: #f6f8fc; border: 1px solid var(--borda); border-left: 3px solid var(--azul); padding: 7px 10px; border-radius: 6px; white-space: pre-wrap; word-break: break-word; page-break-inside: avoid; margin: 5px 0 8px; }
+  table { width: 100%; border-collapse: collapse; margin: 5px 0 8px; font-size: 9pt; }
+  th { background: var(--azul); color: #fff; text-align: left; padding: 4px 7px; font-weight: 600; }
+  td { border-bottom: 1px solid var(--borda); padding: 4px 7px; vertical-align: top; }
+  tr { page-break-inside: avoid; }
+  .nota, .alerta, .ok { border-radius: 8px; padding: 7px 11px; margin: 7px 0 9px; page-break-inside: avoid; }
+  .nota { background: var(--azul-claro); border-left: 4px solid var(--azul); }
+  .alerta { background: var(--alerta); border-left: 4px solid var(--alerta-borda); }
+  .ok { background: var(--verde-suave); border-left: 4px solid var(--verde); }
+  .nota b:first-child, .alerta b:first-child, .ok b:first-child { display: block; margin-bottom: 1px; }
+  .bloco { }
+  .quebra { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<header>
+  <img src="file:///C:/ambiente/workspaces/smart-acesso-web-app/public/marca/smartacesso-logo-azul.png" alt="Smart Acesso">
+  <div class="meta">Guia rápido · dezembro de 2026<br>Detalhes e motivos: <b>implantacao-producao.pdf</b></div>
+</header>
+
+<p class="sobretitulo">Guia rápido</p>
+<h1>Web nova em servidor Windows, do build ao ar</h1>
+<p class="sub">Um comando gera tudo na máquina de desenvolvimento; outro instala no servidor. No meio, só copiar e preencher.</p>
+
+<div class="alerta"><b>Antes da primeira vez</b>Faça o teste no banco de cópia e confirme que nenhum cliente usa Senior, SOC, AD, Sponte ou Teknisa (seções 1 e 3 do roteiro completo). Tire um dump do MySQL no dia.</div>
+
+<div class="bloco">
+<h2><span class="n">1</span>Gerar o pacote <span class="onde">máquina de desenvolvimento</span></h2>
+<p>Precisa de JDK 25, Node 24 e Git. Com os repositórios <code>smartacesso-web</code> e <code>smart-acesso-web-app</code> lado a lado, atualizados no <code>main</code>:</p>
+<pre>cd smartacesso-web\docs\deploy\windows
+powershell -ExecutionPolicy Bypass -File .\gerar-pacote.ps1</pre>
+<p>Ele compila o backend <b>com todos os testes</b>, gera o painel e monta <code>smartacesso-web\target\pacote-producao.zip</code>. Se um teste ou build falhar, para e não gera nada. O <code>VERSAO.txt</code> do pacote diz de quais commits ele saiu. Se o <code>JAVA_HOME</code> apontar para outro Java, o script procura um JDK 25 instalado; se não achar, passe <code>-JavaHome "C:\caminho\jdk-25"</code>.</p>
+</div>
+
+<div class="bloco">
+<h2><span class="n">2</span>Preparar o servidor <span class="onde">só na primeira vez</span></h2>
+<ol>
+  <li>Instale o <b>Java 25</b> (Temurin 25, instalador MSI).</li>
+  <li>Baixe o <b>Nginx para Windows</b> (zip de nginx.org) e extraia em <code>C:\nginx</code>.</li>
+  <li>Baixe o <b>WinSW 2.x</b> (<code>WinSW-x64.exe</code>, github.com/winsw/winsw).</li>
+</ol>
+</div>
+
+<div class="bloco">
+<h2><span class="n">3</span>Copiar o pacote <span class="onde">servidor</span></h2>
+<table>
+  <tr><th style="width:44%">Do zip</th><th>Para</th></tr>
+  <tr><td><code>SmartAcessoWeb\</code></td><td><code>C:\SmartAcessoWeb\</code></td></tr>
+  <tr><td>conteúdo de <code>nginx\</code></td><td><code>C:\nginx\</code> (substitui o <code>conf\nginx.conf</code>)</td></tr>
+  <tr><td><code>WinSW-x64.exe</code></td><td><code>C:\SmartAcessoWeb\backend\smartacesso-web.exe</code><br>e <code>C:\nginx\nginx-svc.exe</code></td></tr>
+  <tr><td>certificados (PEM)</td><td><code>C:\SmartAcessoWeb\certs\</code>: <code>fullchain.pem</code>, <code>privkey.pem</code> (porta 4443) e <code>painel-fullchain.pem</code>, <code>painel-privkey.pem</code></td></tr>
+</table>
+</div>
+
+<div class="bloco">
+<h2><span class="n">4</span>Preencher <span class="onde">servidor</span></h2>
+<p>Troque todo <code>PREENCHER</code> nestes dois arquivos. O instalador recusa se sobrar algum.</p>
+<table>
+  <tr><th style="width:44%">Arquivo</th><th>O que preencher</th></tr>
+  <tr><td><code>C:\SmartAcessoWeb\backend\smartacesso-web.xml</code></td><td>Caminho do <code>java.exe</code>, host e banco do MySQL, usuário e senha, <b><code>JWT_SECRET</code> igual ao <code>jwt.secret</code> do WildFly</b>, endereço do painel, SMTP.</td></tr>
+  <tr><td><code>C:\nginx\conf\nginx.conf</code></td><td>Host das estações, endereço do painel e a porta interna do WildFly.</td></tr>
+</table>
+<p>No XML, o <code>&amp;</code> da <code>DB_URL</code> fica <code>&amp;amp;</code>. Não acrescente <code>serverTimezone</code>.</p>
+</div>
+
+<div class="bloco">
+<h2><span class="n">5</span>Instalar <span class="onde">servidor, janela de manutenção</span></h2>
+<ol>
+  <li>Mude o WildFly para escutar só em <code>127.0.0.1</code>, na porta interna que você pôs no <code>nginx.conf</code>, e reinicie-o.</li>
+  <li>Num PowerShell <b>como Administrador</b>:</li>
+</ol>
+<pre>cd C:\SmartAcessoWeb
+powershell -ExecutionPolicy Bypass -File .\instalar.ps1</pre>
+<p>Ele confere tudo, protege as pastas com senhas, cria e sobe os serviços <code>smartacesso-web</code> e <code>nginx</code>, espera o backend responder (até 15 min na primeira vez) e abre só as portas 443 e 4443. Se algo estiver errado, para e diz o quê.</p>
+</div>
+
+<div class="bloco">
+<h2><span class="n">6</span>Conferir</h2>
+<ul>
+  <li>O painel abre em <code>https://{painel}</code> e um usuário real vê pedestres, regras e relatórios.</li>
+  <li>Uma estação continua logando e sincronizando (nesta fase ela ainda fala com o WildFly).</li>
+</ul>
+<div class="ok"><b>Voltar atrás</b><code>Stop-Service nginx</code>, devolva o WildFly para a porta 4443 e reinicie-o. Nada no banco precisa ser desfeito.</div>
+</div>
+
+<div class="bloco">
+<h2><span class="n">7</span>Dia do corte (Fase B) <span class="onde">depois do piloto</span></h2>
+<ol>
+  <li>Dump do MySQL. Pare o WildFly e deixe-o em início manual.</li>
+  <li>Copie <code>C:\nginx\nginx-fase-b.conf</code> por cima de <code>C:\nginx\conf\nginx.conf</code>, com os mesmos valores, e rode <code>cd C:\nginx; .\nginx.exe -t; .\nginx.exe -s reload</code>.</li>
+  <li>No <code>smartacesso-web.xml</code>, ponha <code>true</code> em <code>ALERTA_PERMANENCIA_ENABLED</code> e <code>REPROCESSAR_CADASTROS_ERRO_ENABLED</code> (e em <code>RHID_ROTINAS_ENABLED</code> / <code>SALESIANO_ENABLED</code> se o cliente usa). Rode <code>Restart-Service smartacesso-web</code>.</li>
+  <li>Confira uma estação de cada cliente grande: login, sincronismo, catraca, facial e aplicativo.</li>
+</ol>
+<div class="ok"><b>Voltar atrás</b>Rotinas em <code>false</code> e <code>Restart-Service smartacesso-web</code>; <code>nginx.conf</code> da Fase A e reload; suba o WildFly.</div>
+</div>
+
+<div class="bloco">
+<h2><span class="n">8</span>Atualizar para uma versão nova</h2>
+<ol>
+  <li>Gere o pacote de novo (etapa 1).</li>
+  <li>No servidor: <code>Stop-Service smartacesso-web</code>, guarde o jar e a pasta <code>painel</code> atuais, copie os novos por cima. <b>Não</b> substitua o <code>smartacesso-web.xml</code> nem o <code>nginx.conf</code> já preenchidos.</li>
+  <li><code>Start-Service smartacesso-web</code> e confira: <code>curl.exe http://127.0.0.1:8090/sistema/actuator/health</code> deve responder <code>UP</code>.</li>
+</ol>
+</div>
+
+<div class="nota"><b>Onde olhar quando algo der errado</b>Log do backend: <code>C:\SmartAcessoWeb\backend\logs\</code>. Log do Nginx: <code>C:\nginx\logs\</code>. Nunca abra a porta 8090 no firewall nem para a internet.</div>
+
+</body>
+</html>
