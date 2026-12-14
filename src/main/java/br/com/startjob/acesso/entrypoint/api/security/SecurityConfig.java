@@ -80,7 +80,9 @@ public class SecurityConfig {
                                 "/cadastroFacialPorLink.xhtml",
                                 "/cadastroAutoatendimento.xhtml",
                                 // Esqueci minha senha: pedido e troca pelo token enviado por e-mail
-                                "/api/v1/public/senha/**"
+                                "/api/v1/public/senha/**",
+                                // Fale conosco da página inicial: limite por IP no controller, campo oculto contra robô
+                                "/api/v1/public/contato"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

@@ -64,6 +64,8 @@ smartacesso:
   email:
     # Remetente (From). Padrão: o usuário do SMTP.
     remetente: ${SMTP_REMETENTE:${SMTP_USERNAME:}}
+    # Destino do formulário "Fale conosco" da página inicial pública.
+    contato: ${CONTATO_EMAIL:contato@smartempresarial.com.br}
   security:
     jwt:
       secret: ${JWT_SECRET:}
