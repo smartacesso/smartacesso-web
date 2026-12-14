@@ -79,6 +79,13 @@ public class EstacoesUseCase {
         estacoes.excluir(cliente, id);
     }
 
+    /** Backup de equipamentos que a estação enviou; quem vê estações pode baixar. */
+    public EstacaoCadastroGateway.BackupEquipamentos backupEquipamentos(Long id) {
+        Long cliente = cliente(WebPermissao.ESTACAO_VER);
+        return estacoes.backupEquipamentos(cliente, id)
+                .orElseThrow(() -> new BusinessException("Máquina não encontrada."));
+    }
+
     private static String limpar(String v) {
         return v == null || v.isBlank() ? null : v.trim();
     }

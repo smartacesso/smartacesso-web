@@ -132,6 +132,41 @@ class EstacaoIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    @DisplayName("Backup de equipamentos que a estação enviou fica disponível para quem vê estações")
+    void backupEquipamentos() throws Exception {
+        Integer id = JsonPath.read(salvar("{\"nome\":\"Portaria\",\"login\":\"portaria02\",\"senha\":\"%s\"}"), "$.id");
+
+        // Antes do primeiro envio: lista vazia, sem data.
+        mockMvc.perform(get("/api/v1/estacoes/" + id + "/backup-equipamentos").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estacao").value("Portaria"))
+                .andExpect(jsonPath("$.quantidade").value(0))
+                .andExpect(jsonPath("$.gravadoEm").doesNotExist());
+
+        // O Core envia com o token da estação, como no sincronismo.
+        String tokenEstacao = jwtService.generateEstacaoToken(id.longValue(), cliente.getId(), "Portaria", "portaria02");
+        String dispositivos = "[{\\\"identifier\\\":\\\"TOPDATA_1\\\",\\\"manufacturer\\\":\\\"TOPDATA\\\","
+                + "\\\"name\\\":\\\"Catraca entrada\\\",\\\"location\\\":\\\"Portaria\\\",\\\"innerNumber\\\":1}]";
+        mockMvc.perform(post("/restful-services/access/saveBackupByUser").param("idUser", id.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"backupPreferences\":\"\",\"backupDevices\":\"" + dispositivos + "\"}")
+                        .header("Authorization", "Bearer " + tokenEstacao))
+                .andExpect(status().isOk());
+        em.flush();
+        em.clear();
+
+        mockMvc.perform(get("/api/v1/estacoes/" + id + "/backup-equipamentos").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantidade").value(1))
+                .andExpect(jsonPath("$.gravadoEm").exists())
+                .andExpect(jsonPath("$.equipamentos[0].identifier").value("TOPDATA_1"))
+                .andExpect(jsonPath("$.equipamentos[0].innerNumber").value(1));
+
+        mockMvc.perform(get("/api/v1/estacoes/999999/backup-equipamentos").header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest());
+    }
+
     private String salvar(String json) throws Exception {
         return mockMvc.perform(post("/api/v1/estacoes").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON).content(json.replace("%s", SENHA_OK)))

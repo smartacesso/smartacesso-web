@@ -1,5 +1,10 @@
 package br.com.startjob.acesso.entrypoint.api.controller;
 
+import br.com.startjob.acesso.core.gateway.EstacaoCadastroGateway;
+import java.time.LocalDateTime;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
 import br.com.startjob.acesso.core.domain.estacao.EstacaoCadastro;
 import br.com.startjob.acesso.core.enumeration.Status;
 import br.com.startjob.acesso.core.usecase.estacao.EstacoesUseCase;
@@ -25,6 +30,7 @@ import java.util.List;
 public class EstacaoController {
 
     private final EstacoesUseCase useCase;
+    private final ObjectMapper objectMapper;
 
     /** {@code senha} e {@code senhaHikivision} vazias mantêm as atuais. */
     public record SalvarEstacaoRequest(Long id, String nome, String login, Status status, String senha,
@@ -45,6 +51,33 @@ public class EstacaoController {
         return ResponseEntity.ok(useCase.salvar(new EstacaoCadastro(r.id(), r.nome(), r.login(), r.status(),
                 Boolean.TRUE.equals(r.principalDaUnidade()), r.principalMode(), r.topdataUrl(), r.hikivisionBaseUrl(),
                 r.hikivisionUsername(), false, null, null), r.senha(), r.senhaHikivision()));
+    }
+
+    /** {@code equipamentos} é a lista que o Core enviou (sem senhas); vazia se a estação ainda não enviou backup. */
+    public record BackupEquipamentosResponse(String estacao, LocalDateTime gravadoEm, int quantidade,
+                                             JsonNode equipamentos) {
+    }
+
+    @Operation(summary = "Backup dos equipamentos (catracas e configurações do TopData) enviado pela estação")
+    @GetMapping("/{id}/backup-equipamentos")
+    public ResponseEntity<BackupEquipamentosResponse> backupEquipamentos(@PathVariable Long id) {
+        EstacaoCadastroGateway.BackupEquipamentos b = useCase.backupEquipamentos(id);
+        JsonNode lista = lista(b.json());
+        boolean vazio = lista.isEmpty();
+        return ResponseEntity.ok(new BackupEquipamentosResponse(b.nomeEstacao(), vazio ? null : b.gravadoEm(),
+                lista.size(), lista));
+    }
+
+    private JsonNode lista(String json) {
+        if (json == null || json.isBlank()) {
+            return objectMapper.createArrayNode();
+        }
+        try {
+            JsonNode n = objectMapper.readTree(json);
+            return n != null && n.isArray() ? n : objectMapper.createArrayNode();
+        } catch (RuntimeException e) {
+            return objectMapper.createArrayNode();
+        }
     }
 
     @Operation(summary = "Exclui (logicamente) a estação")

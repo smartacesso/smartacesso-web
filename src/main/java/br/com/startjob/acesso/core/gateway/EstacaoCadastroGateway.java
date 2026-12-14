@@ -22,4 +22,13 @@ public interface EstacaoCadastroGateway {
 
     /** Exclusão lógica; deixa de ser a principal se era. */
     void excluir(Long idCliente, Long id);
+
+    /**
+     * Backup de equipamentos que o Core da estação enviou (saveBackupByUser): o JSON como chegou e quando a
+     * configuração da estação foi gravada pela última vez. Vazio se a estação não existe.
+     */
+    Optional<BackupEquipamentos> backupEquipamentos(Long idCliente, Long id);
+
+    record BackupEquipamentos(String nomeEstacao, String json, java.time.LocalDateTime gravadoEm) {
+    }
 }

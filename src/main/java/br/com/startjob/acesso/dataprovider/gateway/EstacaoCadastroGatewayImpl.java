@@ -135,6 +135,16 @@ public class EstacaoCadastroGatewayImpl implements EstacaoCadastroGateway {
                 .setParameter("id", idCliente).getResultStream().filter(Objects::nonNull).findFirst().orElse(null);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<BackupEquipamentos> backupEquipamentos(Long idCliente, Long id) {
+        return entidade(idCliente, id).map(e -> {
+            ConfiguracaoDesktopEntity c = e.getConfiguracao();
+            return new BackupEquipamentos(e.getNome(), c == null ? null : c.getBackupDevices(),
+                    c == null ? null : c.getDataAlteracao());
+        });
+    }
+
     private Optional<EstacaoEntity> entidade(Long idCliente, Long id) {
         return em.createQuery("select e from EstacaoEntity e left join fetch e.configuracao "
                         + "where e.id = :id and e.cliente.id = :cliente" + ATIVA, EstacaoEntity.class)
