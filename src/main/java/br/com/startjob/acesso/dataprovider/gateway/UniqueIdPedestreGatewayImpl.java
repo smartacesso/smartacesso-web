@@ -12,6 +12,7 @@ import java.util.UUID;
 
 /**
  * SQL nativo de propósito: no banco do legado há UNIQUE_ID vazio (''), que o mapeamento UUID não lê.
+ * O SQL é o mesmo em MySQL, SQL Server e Oracle (no Oracle '' é NULL e o {@code is null} já cobre).
  */
 @Component
 @RequiredArgsConstructor
@@ -61,6 +62,11 @@ public class UniqueIdPedestreGatewayImpl implements UniqueIdPedestreGateway {
                         select coalesce(UNIQUE_ID, '') from TB_PEDESTRE where ID_PEDESTRE = :id and ID_CLIENTE = :c""")
                 .setParameter("id", idPedestre).setParameter("c", idCliente)
                 .setMaxResults(1).getResultList();
-        return r.isEmpty() ? null : String.valueOf(r.getFirst());
+        if (r.isEmpty()) {
+            return null;
+        }
+        // No Oracle '' é NULL: o coalesce volta nulo e o pedestre continua "sem unique id".
+        Object v = r.getFirst();
+        return v == null ? "" : v.toString();
     }
 }

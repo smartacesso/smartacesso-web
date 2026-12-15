@@ -1,0 +1,5 @@
+br.com.startjob.acesso.dataprovider.liquibase.DataHoraPorBancoType
+br.com.startjob.acesso.dataprovider.liquibase.BooleanoOracleType
+br.com.startjob.acesso.dataprovider.liquibase.TextoOracleType
+br.com.startjob.acesso.dataprovider.liquibase.InteiroOracleType
+br.com.startjob.acesso.dataprovider.liquibase.InteiroLongoOracleType

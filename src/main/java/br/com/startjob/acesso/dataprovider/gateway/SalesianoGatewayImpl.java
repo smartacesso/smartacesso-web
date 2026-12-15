@@ -192,7 +192,7 @@ public class SalesianoGatewayImpl implements SalesianoGateway {
         }
         for (String matricula : matriculasAlunos) {
             PedestreEntity aluno = em.createQuery("""
-                            select distinct p from PedestreEntity p left join fetch p.responsaveis
+                            select p from PedestreEntity p left join fetch p.responsaveis
                             where p.matricula = :matricula and p.cliente.id = :cliente
                               and (p.removido = false or p.removido is null)
                             """, PedestreEntity.class)
