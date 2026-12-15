@@ -6,12 +6,10 @@ spring:
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:20}
       minimum-idle: 5
+  # MySQL, SQL Server ou Oracle, pelo DB_URL: o dialeto sai da URL (BancoDeDadosConfig). Ver README, "Banco de dados".
   jpa:
     hibernate:
       ddl-auto: validate
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.MySQLDialect
   liquibase:
     enabled: true
     url: ${DB_URL}
