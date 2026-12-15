@@ -41,7 +41,8 @@ public class PedestreSincronismoGatewayImpl implements PedestreSincronismoGatewa
 
     private static final int LOTE = 500;
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
-    private static final String NAO_REMOVIDO = "(%1$s.REMOVIDO IS NULL OR %1$s.REMOVIDO = FALSE)";
+    /** {@code = 0} e não {@code = FALSE}: o SQL Server e o Oracle (antes do 23) não têm o literal FALSE. */
+    private static final String NAO_REMOVIDO = "(%1$s.REMOVIDO IS NULL OR %1$s.REMOVIDO = 0)";
 
     private final EntityManager em;
 

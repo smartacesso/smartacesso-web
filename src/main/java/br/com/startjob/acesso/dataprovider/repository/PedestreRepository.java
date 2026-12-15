@@ -150,8 +150,10 @@ public interface PedestreRepository extends JpaRepository<PedestreEntity, Long> 
             """)
     Optional<PedestreEntity> findByLoginOtimizado(@Param("login") String login, @Param("unidade") String unidade);
 
+    // Sem distinct: o Hibernate já devolve cada pedestre uma vez (join fetch de coleção), e o Oracle
+    // recusa DISTINCT com a FOTO (BLOB) no select.
     @Query("""
-            select distinct p from PedestreEntity p
+            select p from PedestreEntity p
             left join fetch p.cliente
             left join fetch p.endereco
             left join fetch p.empresa
@@ -167,7 +169,7 @@ public interface PedestreRepository extends JpaRepository<PedestreEntity, Long> 
     Optional<PedestreEntity> findByIdComplete(@Param("id") Long id);
 
     @Query("""
-            select distinct p from PedestreEntity p
+            select p from PedestreEntity p
             left join fetch p.cliente
             left join fetch p.endereco
             left join fetch p.empresa
