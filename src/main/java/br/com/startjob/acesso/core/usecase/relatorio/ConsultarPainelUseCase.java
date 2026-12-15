@@ -45,6 +45,7 @@ public class ConsultarPainelUseCase {
     private final AcessoConsultaGateway acessos;
     private final ContextoRelatorio contextoRelatorio;
     private final Clock clock;
+    private final NomesDeEquipamento nomesDeEquipamento;
 
     public ResumoPainel execute(LocalDate data) {
         Long cliente = contextoRelatorio.exigir(
@@ -103,7 +104,9 @@ public class ConsultarPainelUseCase {
             porHora.add(new PontoHora(h, c.liberados() + c.naoGirou(), c.negados(), arredondar(mediaPorHora[h])));
         }
 
-        List<Contagem> porEquipamento = agruparPorChave(acessos.contarPorEquipamento(doDia), "Sem equipamento")
+        Map<String, String> nomesEquip = nomesDeEquipamento.doCliente(cliente);
+        List<Contagem> porEquipamento = NomesDeEquipamento.renomearContagens(nomesEquip,
+                        agruparPorChave(acessos.contarPorEquipamento(doDia), "Sem equipamento"))
                 .stream().sorted(Comparator.comparingLong(Contagem::total).reversed())
                 .limit(TOP_EQUIPAMENTOS).toList();
         List<Contagem> motivos = agruparPorChave(
@@ -125,7 +128,8 @@ public class ConsultarPainelUseCase {
                 porHora,
                 porEquipamento,
                 motivos,
-                acessos.buscar(doDia, PageRequest.of(0, ULTIMOS)).getContent(),
+                acessos.buscar(doDia, PageRequest.of(0, ULTIMOS)).getContent().stream()
+                        .map(l -> NomesDeEquipamento.renomear(nomesEquip, l)).toList(),
                 acessos.ultimoRegistroRecebido(cliente).orElse(null));
     }
 

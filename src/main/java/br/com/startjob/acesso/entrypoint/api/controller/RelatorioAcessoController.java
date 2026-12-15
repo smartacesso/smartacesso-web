@@ -78,7 +78,7 @@ public class RelatorioAcessoController {
 
     @Operation(summary = "Equipamentos que aparecem nos acessos dos últimos 90 dias")
     @GetMapping("/equipamentos")
-    public ResponseEntity<List<String>> equipamentos() {
+    public ResponseEntity<List<br.com.startjob.acesso.core.domain.relatorio.EquipamentoDoFiltro>> equipamentos() {
         return ResponseEntity.ok(relatorioAcessosUseCase.equipamentos());
     }
 

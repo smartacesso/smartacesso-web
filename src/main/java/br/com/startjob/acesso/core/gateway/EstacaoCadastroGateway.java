@@ -3,6 +3,7 @@ package br.com.startjob.acesso.core.gateway;
 import br.com.startjob.acesso.core.domain.estacao.EstacaoCadastro;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface EstacaoCadastroGateway {
@@ -28,6 +29,14 @@ public interface EstacaoCadastroGateway {
      * configuração da estação foi gravada pela última vez. Vazio se a estação não existe.
      */
     Optional<BackupEquipamentos> backupEquipamentos(Long idCliente, Long id);
+
+    /**
+     * Nome que cada equipamento tem nas estações do cliente, pelo backup que o Core envia: o código que vai
+     * gravado no acesso (identifier, ex. "TopData Catraca 1 3570") e o nome dado na estação ("LINEA ENTRADA").
+     * Quando duas estações divergem vale a configuração gravada por último. Equipamento sem nome próprio entra
+     * com o próprio código.
+     */
+    Map<String, String> nomesDeEquipamento(Long idCliente);
 
     record BackupEquipamentos(String nomeEstacao, String json, java.time.LocalDateTime gravadoEm) {
     }

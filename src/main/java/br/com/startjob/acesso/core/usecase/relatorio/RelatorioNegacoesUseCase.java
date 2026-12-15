@@ -34,6 +34,7 @@ public class RelatorioNegacoesUseCase {
 
     private final AcessoConsultaGateway acessos;
     private final RelatorioAcessosUseCase relatorioAcessos;
+    private final NomesDeEquipamento nomesDeEquipamento;
 
     public RelatorioNegacoes execute(FiltroAcessos filtro) {
         FiltroAcessos validado = relatorioAcessos.validar(filtro);
@@ -63,8 +64,9 @@ public class RelatorioNegacoesUseCase {
                 pontos,
                 maiores(ConsultarPainelUseCase.agruparPorChave(acessos.contarPorRazao(negados), SEM_MOTIVO),
                         TOP_MOTIVOS),
-                maiores(ConsultarPainelUseCase.agruparPorChave(acessos.contarPorEquipamento(negados),
-                        "Sem equipamento"), TOP_EQUIPAMENTOS),
+                maiores(NomesDeEquipamento.renomearContagens(nomesDeEquipamento.doCliente(negados.idCliente()),
+                        ConsultarPainelUseCase.agruparPorChave(acessos.contarPorEquipamento(negados),
+                                "Sem equipamento")), TOP_EQUIPAMENTOS),
                 porPessoa(acessos.contarPorPessoaERazao(negados)));
     }
 

@@ -2,6 +2,7 @@ package br.com.startjob.acesso.core.usecase.relatorio;
 
 import br.com.startjob.acesso.core.domain.relatorio.Contagem;
 import br.com.startjob.acesso.core.domain.relatorio.ContagemBruta;
+import br.com.startjob.acesso.core.domain.relatorio.EquipamentoDoFiltro;
 import br.com.startjob.acesso.core.domain.relatorio.FiltroAcessos;
 import br.com.startjob.acesso.core.domain.relatorio.LinhaAcesso;
 import br.com.startjob.acesso.core.domain.relatorio.OrigemAcesso;
@@ -46,13 +47,17 @@ public class RelatorioAcessosUseCase {
     private final AcessoConsultaGateway acessos;
     private final ContextoRelatorio contextoRelatorio;
     private final Clock clock;
+    private final NomesDeEquipamento nomesDeEquipamento;
+
+    static final int DIAS_EQUIPAMENTO_ATUAL = 30;
 
     public Page<LinhaAcesso> buscar(FiltroAcessos filtro, Pageable pageable) {
         FiltroAcessos f = validar(filtro);
         Pageable p = pageable.getPageSize() > MAX_PAGINA
                 ? PageRequest.of(pageable.getPageNumber(), MAX_PAGINA)
                 : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
-        return acessos.buscar(f, p);
+        Map<String, String> nomes = nomesDeEquipamento.doCliente(f.idCliente());
+        return acessos.buscar(f, p).map(l -> NomesDeEquipamento.renomear(nomes, l));
     }
 
     public SerieAcessos serie(FiltroAcessos filtro) {
@@ -70,8 +75,10 @@ public class RelatorioAcessosUseCase {
             naoGirou += c.naoGirou();
         }
 
-        List<Contagem> porEquipamento = ConsultarPainelUseCase
-                .agruparPorChave(acessos.contarPorEquipamento(f), "Sem equipamento").stream()
+        List<Contagem> porEquipamento = NomesDeEquipamento.renomearContagens(
+                        nomesDeEquipamento.doCliente(f.idCliente()),
+                        ConsultarPainelUseCase.agruparPorChave(acessos.contarPorEquipamento(f), "Sem equipamento"))
+                .stream()
                 .sorted(Comparator.comparingLong(Contagem::total).reversed())
                 .limit(TOP_EQUIPAMENTOS).toList();
 
@@ -103,6 +110,7 @@ public class RelatorioAcessosUseCase {
         }
         // Antes: páginas com OFFSET (cada lote relia tudo o que já tinha saído) e uma contagem do
         // período inteiro por lote. Agora cada lote continua da última linha entregue.
+        Map<String, String> nomes = nomesDeEquipamento.doCliente(f.idCliente());
         long entregues = 0;
         LinhaAcesso ultima = null;
         while (entregues < total) {
@@ -110,7 +118,7 @@ public class RelatorioAcessosUseCase {
             if (lote.isEmpty()) {
                 break;
             }
-            lote.forEach(destino);
+            lote.forEach(l -> destino.accept(NomesDeEquipamento.renomear(nomes, l)));
             entregues += lote.size();
             ultima = lote.getLast();
             if (lote.size() < LOTE_EXPORTACAO) {
@@ -120,10 +128,27 @@ public class RelatorioAcessosUseCase {
         return entregues;
     }
 
-    /** Equipamentos que aparecem nos acessos dos últimos 90 dias, para o filtro. */
-    public List<String> equipamentos() {
+    /**
+     * Opções do filtro de equipamento: os que alguma estação informa e os que tiveram passagem nos últimos
+     * 30 dias vêm primeiro ({@code atual}); os outros com passagem em 90 dias ficam como antigos, para consultar
+     * o histórico. Antes eram só os nomes gravados nos acessos, e equipamento desativado parecia existir.
+     */
+    public List<EquipamentoDoFiltro> equipamentos() {
         Long cliente = contexto().idCliente();
-        return acessos.equipamentos(cliente, LocalDate.now(clock).minusDays(90).atStartOfDay());
+        LocalDate hoje = LocalDate.now(clock);
+        Map<String, String> nomes = nomesDeEquipamento.doCliente(cliente);
+        Map<String, LocalDateTime> ultimos = acessos.ultimoAcessoPorEquipamento(cliente,
+                hoje.minusDays(90).atStartOfDay());
+        LocalDateTime recente = hoje.minusDays(DIAS_EQUIPAMENTO_ATUAL).atStartOfDay();
+        Map<String, EquipamentoDoFiltro> r = new LinkedHashMap<>();
+        ultimos.forEach((codigo, ultimo) -> r.put(codigo, new EquipamentoDoFiltro(codigo,
+                NomesDeEquipamento.exibir(nomes, codigo),
+                nomes.containsKey(codigo) || (ultimo != null && !ultimo.isBefore(recente)), ultimo)));
+        nomes.forEach((codigo, nome) -> r.putIfAbsent(codigo, new EquipamentoDoFiltro(codigo, nome, true, null)));
+        return r.values().stream()
+                .sorted(Comparator.comparing((EquipamentoDoFiltro e) -> !e.atual())
+                        .thenComparing(EquipamentoDoFiltro::nome, String.CASE_INSENSITIVE_ORDER))
+                .toList();
     }
 
     private ContextoRelatorio.Contexto contexto() {

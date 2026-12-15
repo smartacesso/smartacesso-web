@@ -7,6 +7,8 @@ import br.com.startjob.acesso.dataprovider.entity.ClienteEntity;
 import br.com.startjob.acesso.dataprovider.entity.ConfiguracaoDesktopEntity;
 import br.com.startjob.acesso.dataprovider.entity.EstacaoEntity;
 import jakarta.persistence.EntityManager;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,8 @@ import java.util.Optional;
 public class EstacaoCadastroGatewayImpl implements EstacaoCadastroGateway {
 
     private static final String ATIVA = " and (e.removido = false or e.removido is null)";
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final EntityManager em;
 
@@ -143,6 +147,40 @@ public class EstacaoCadastroGatewayImpl implements EstacaoCadastroGateway {
             return new BackupEquipamentos(e.getNome(), c == null ? null : c.getBackupDevices(),
                     c == null ? null : c.getDataAlteracao());
         });
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, String> nomesDeEquipamento(Long idCliente) {
+        List<String> backups = em.createQuery("select c.backupDevices from EstacaoEntity e join e.configuracao c "
+                        + "where e.cliente.id = :cliente and c.backupDevices is not null" + ATIVA
+                        + " order by c.dataAlteracao asc", String.class)
+                .setParameter("cliente", idCliente).getResultList();
+        Map<String, String> nomes = new HashMap<>();
+        for (String json : backups) {
+            try {
+                for (JsonNode eq : JSON.readTree(json)) {
+                    String codigo = texto(eq, "identifier");
+                    if (codigo == null) {
+                        continue;
+                    }
+                    String nome = texto(eq, "name");
+                    nomes.put(codigo, nome != null ? nome : codigo);
+                }
+            } catch (RuntimeException ex) {
+                // backup que não é a lista esperada: ignora, o relatório mostra o código
+            }
+        }
+        return nomes;
+    }
+
+    private static String texto(JsonNode no, String campo) {
+        JsonNode v = no.get(campo);
+        if (v == null || v.isNull()) {
+            return null;
+        }
+        String s = v.asString().trim();
+        return s.isEmpty() ? null : s;
     }
 
     private Optional<EstacaoEntity> entidade(Long idCliente, Long id) {

@@ -6,6 +6,7 @@ import br.com.startjob.acesso.core.domain.estacao.AvaliacaoSaude;
 import br.com.startjob.acesso.core.domain.estacao.SaudeEstacao;
 import br.com.startjob.acesso.core.enumeration.WebPermissao;
 import br.com.startjob.acesso.core.gateway.AcessoConsultaGateway;
+import br.com.startjob.acesso.core.usecase.relatorio.NomesDeEquipamento;
 import br.com.startjob.acesso.core.gateway.CamerasEstacaoGateway;
 import br.com.startjob.acesso.core.gateway.EstacaoSaudeGateway;
 import br.com.startjob.acesso.core.usecase.relatorio.ContextoRelatorio;
@@ -39,16 +40,22 @@ public class SituacaoEquipamentosUseCase {
     private final AcessoConsultaGateway acessos;
     private final CamerasEstacaoGateway cameras;
     private final Clock clock;
+    private final NomesDeEquipamento nomesDeEquipamento;
 
     public SituacaoEquipamentos execute() {
         ContextoRelatorio.Contexto ctx = contexto.exigir(WebPermissao.DISPOSITIVO_EQUIPAMENTOS_VER,
                 WebPermissao.DISPOSITIVO_CAMERAS_VER);
         Long cliente = ctx.idCliente();
         LocalDateTime agora = LocalDateTime.now(clock);
-        Map<String, LocalDateTime> giroPorNome = acessos.ultimoGiroPorEquipamento(cliente,
-                agora.minusDays(DIAS_ULTIMO_GIRO));
+        // O acesso guarda o código ("TopData Catraca 1 3570"); a estação informa a catraca pelo nome
+        // ("LINEA ENTRADA"). Sem traduzir, a mesma catraca aparecia duas vezes: sem giro e como desconhecida.
+        Map<String, String> nomesEquip = nomesDeEquipamento.doCliente(cliente);
+        Map<String, LocalDateTime> giroPorNome = NomesDeEquipamento.renomearChaves(nomesEquip,
+                acessos.ultimoGiroPorEquipamento(cliente, agora.minusDays(DIAS_ULTIMO_GIRO)),
+                (a, b) -> a.isAfter(b) ? a : b);
         Map<String, LocalDateTime> ultimoGiro = porNome(giroPorNome);
-        Map<String, Long> giros24h = porNome(acessos.girosPorEquipamento(cliente, agora.minusHours(24)));
+        Map<String, Long> giros24h = porNome(NomesDeEquipamento.renomearChaves(nomesEquip,
+                acessos.girosPorEquipamento(cliente, agora.minusHours(24)), Long::sum));
         List<SaudeEstacao> estacoes = saude.listar(cliente).stream()
                 .map(b -> AvaliacaoSaude.avaliar(b, agora, clock.getZone())).toList();
         Set<String> vistos = new HashSet<>();

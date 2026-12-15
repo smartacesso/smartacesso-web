@@ -259,6 +259,18 @@ public class AcessoConsultaGatewayImpl implements AcessoConsultaGateway {
     }
 
     @Override
+    public java.util.Map<String, LocalDateTime> ultimoAcessoPorEquipamento(Long idCliente, LocalDateTime desde) {
+        java.util.Map<String, LocalDateTime> r = new java.util.LinkedHashMap<>();
+        em.createQuery("select a.equipamento, max(a.data) from AcessoEntity a where a.cliente.id = :cliente "
+                        + "and a.data >= :desde and a.equipamento is not null group by a.equipamento", Object[].class)
+                .setParameter("cliente", idCliente)
+                .setParameter("desde", desde)
+                .getResultList()
+                .forEach(l -> r.put((String) l[0], (LocalDateTime) l[1]));
+        return r;
+    }
+
+    @Override
     public java.util.Map<String, LocalDateTime> ultimoGiroPorEquipamento(Long idCliente, LocalDateTime desde) {
         java.util.Map<String, LocalDateTime> r = new java.util.LinkedHashMap<>();
         em.createQuery("select a.equipamento, max(a.data) from AcessoEntity a where a.cliente.id = :cliente "

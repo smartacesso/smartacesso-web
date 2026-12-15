@@ -24,6 +24,10 @@ public interface AcessoConsultaGateway {
 
     long contar(FiltroAcessos filtro);
 
+    /** Último acesso (qualquer resultado) de cada código de equipamento desde a data. */
+    java.util.Map<String, java.time.LocalDateTime> ultimoAcessoPorEquipamento(Long idCliente,
+                                                                             java.time.LocalDateTime desde);
+
     /**
      * Próximo lote da exportação, na ordem do relatório (data e id decrescentes), depois da última linha
      * entregue. Sem OFFSET nem contagem: cada lote começa onde o anterior parou.

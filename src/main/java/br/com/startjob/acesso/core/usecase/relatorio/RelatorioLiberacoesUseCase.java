@@ -43,6 +43,7 @@ public class RelatorioLiberacoesUseCase {
     private final SolicitacaoLiberacaoGateway solicitacoes;
     private final EstacaoSaudeGateway estacoes;
     private final ContextoRelatorio contextoRelatorio;
+    private final NomesDeEquipamento nomesDeEquipamento;
 
     public RelatorioLiberacoes execute(LocalDateTime inicio, LocalDateTime fim, String equipamento) {
         FiltroAcessos manuais = filtro(inicio, fim, equipamento);
@@ -80,7 +81,9 @@ public class RelatorioLiberacoesUseCase {
                 acessos.contar(liberados),
                 pontos,
                 maiores(ConsultarPainelUseCase.agruparPorChave(acessos.contarPorRazao(manuais), "Sem motivo informado")),
-                maiores(ConsultarPainelUseCase.agruparPorChave(acessos.contarPorEquipamento(manuais), "Sem equipamento")),
+                maiores(NomesDeEquipamento.renomearContagens(nomesDeEquipamento.doCliente(manuais.idCliente()),
+                        ConsultarPainelUseCase.agruparPorChave(acessos.contarPorEquipamento(manuais),
+                                "Sem equipamento"))),
                 pedidos.size(), aprovados, recusados, pendentes, mediaDecisao,
                 pedidos.stream().limit(LIMITE_PEDIDOS).toList(),
                 LIMITE_PEDIDOS,

@@ -19,4 +19,8 @@ public record LinhaAcesso(
         String razao,
         String cartao
 ) {
+    public LinhaAcesso comEquipamento(String outro) {
+        return new LinhaAcesso(id, data, idPedestre, nome, tipoPedestre, matricula, empresa, outro, local, sentido,
+                tipo, razao, cartao);
+    }
 }
