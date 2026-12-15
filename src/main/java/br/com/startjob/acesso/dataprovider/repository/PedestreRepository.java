@@ -10,6 +10,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
+import jakarta.persistence.QueryHint;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
@@ -18,6 +20,14 @@ import java.util.Optional;
 
 public interface PedestreRepository extends JpaRepository<PedestreEntity, Long> {
 
+    /**
+     * A tela desiste em 60 s (Nginx), mas o MySQL seguia lendo a tabela: listas abandonadas se acumulavam no
+     * banco e deixavam tudo lento, inclusive o salvar. Com o limite, o driver cancela a consulta no servidor.
+     */
+    String LIMITE_LISTA_MS = "50000";
+
+    @QueryHints(value = @QueryHint(name = "jakarta.persistence.query.timeout", value = LIMITE_LISTA_MS),
+            forCounting = true)
     @Query(value = """
             select new br.com.startjob.acesso.core.domain.pedestre.PedestreResumo(
                 p.id,

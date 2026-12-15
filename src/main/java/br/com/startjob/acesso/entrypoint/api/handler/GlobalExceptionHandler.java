@@ -57,6 +57,18 @@ public class GlobalExceptionHandler {
                 ApiErrorResponse.of(400, "Bad Request", "BUSINESS_ERROR", ex.getMessage(), request.getRequestURI()));
     }
 
+    /** Consulta cancelada pelo limite de tempo (lista grande sem filtro): mensagem que diz o que fazer. */
+    @ExceptionHandler({org.springframework.dao.QueryTimeoutException.class,
+            jakarta.persistence.QueryTimeoutException.class,
+            org.hibernate.QueryTimeoutException.class})
+    public ResponseEntity<ApiErrorResponse> tempoEsgotado(Exception ex, HttpServletRequest request) {
+        log.warn("query_timeout path={}", request.getRequestURI());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(
+                ApiErrorResponse.of(503, "Service Unavailable", "CONSULTA_DEMORADA",
+                        "A consulta demorou demais e foi cancelada. Use um filtro (nome, empresa, status) e tente de novo.",
+                        request.getRequestURI()));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> fallback(Exception ex, HttpServletRequest request) {
         log.error("unhandled_error path={}", request.getRequestURI(), ex);
