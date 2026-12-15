@@ -39,6 +39,9 @@ public class AcessoConsultaGatewayImpl implements AcessoConsultaGateway {
 
     private static final int LOTE_IDS = 1000;
 
+    /** Acima disso o filtro por pessoa volta à busca direta no nome. */
+    static final int MAX_PESSOAS_NO_FILTRO = 2000;
+
     private static final String DO_PEDESTRE = " where a.cliente.id = :cliente and p.id = :pedestre"
             + " and (a.removido = false or a.removido is null)";
 
@@ -268,7 +271,7 @@ public class AcessoConsultaGatewayImpl implements AcessoConsultaGateway {
                 .toList();
     }
 
-    private static Where where(FiltroAcessos f) {
+    private Where where(FiltroAcessos f) {
         Objects.requireNonNull(f.idCliente(), "cliente");
         Objects.requireNonNull(f.inicio(), "inicio");
         Objects.requireNonNull(f.fim(), "fim");
@@ -312,11 +315,44 @@ public class AcessoConsultaGatewayImpl implements AcessoConsultaGateway {
             params.put("empresa", f.idEmpresa());
         }
         if (f.nome() != null) {
-            sb.append(" and (lower(p.nome) like :nome or p.matricula = :nomeExato or a.cartaoAcessoRecebido = :nomeExato)");
-            params.put("nome", "%" + f.nome().toLowerCase() + "%");
-            params.put("nomeExato", f.nome());
+            filtrarPorPessoa(f, sb, params);
         }
         return new Where(sb.toString(), params);
+    }
+
+    /**
+     * Antes o texto era procurado no nome de cada passagem do período (join com o pedestre e LIKE com
+     * curinga no começo). Num período de meses eram centenas de milhares de linhas, repetidas pela lista,
+     * pelo total e por cada gráfico: passava de 60 s e o Nginx devolvia 504. Agora as pessoas são achadas
+     * no cadastro e as passagens são buscadas pelo índice de ID_PEDESTRE. O cartão recebido (cartão
+     * desconhecido, sem pedestre) só entra quando o texto é só número, porque esse OR não usa índice.
+     */
+    private void filtrarPorPessoa(FiltroAcessos f, StringBuilder sb, Map<String, Object> params) {
+        String texto = f.nome().trim();
+        List<Long> ids = em.createQuery("select p.id from PedestreEntity p where p.cliente.id = :cliente"
+                        + " and (lower(p.nome) like :nome or p.matricula = :nomeExato)", Long.class)
+                .setParameter("cliente", f.idCliente())
+                .setParameter("nome", "%" + texto.toLowerCase() + "%")
+                .setParameter("nomeExato", texto)
+                .setMaxResults(MAX_PESSOAS_NO_FILTRO + 1)
+                .getResultList();
+        boolean soNumero = texto.matches("\\d+");
+        if (ids.size() > MAX_PESSOAS_NO_FILTRO) {
+            // Texto muito genérico ("a"): a lista de ids ficaria enorme; volta para a busca direta.
+            sb.append(" and (lower(p.nome) like :nome or p.matricula = :nomeExato"
+                    + (soNumero ? " or a.cartaoAcessoRecebido = :nomeExato" : "") + ")");
+            params.put("nome", "%" + texto.toLowerCase() + "%");
+            params.put("nomeExato", texto);
+            return;
+        }
+        List<Long> alvo = ids.isEmpty() ? List.of(-1L) : ids;
+        if (soNumero) {
+            sb.append(" and (a.pedestre.id in :pessoas or a.cartaoAcessoRecebido = :nomeExato)");
+            params.put("nomeExato", texto);
+        } else {
+            sb.append(" and a.pedestre.id in :pessoas");
+        }
+        params.put("pessoas", alvo);
     }
 
     private record Where(String jpql, Map<String, Object> params) {

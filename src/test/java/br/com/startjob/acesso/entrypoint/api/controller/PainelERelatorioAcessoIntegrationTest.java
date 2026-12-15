@@ -196,6 +196,23 @@ class PainelERelatorioAcessoIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(5))
                 .andExpect(jsonPath("$.content", hasSize(2)));
+
+        // Parte do meio do nome, maiúsculas: acha a pessoa no cadastro e só as passagens dela.
+        mockMvc.perform(get("/api/v1/relatorios/acessos/serie")
+                        .param("de", "2026-03-01").param("ate", "2026-03-11").param("nome", "A PEDES")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(7))
+                .andExpect(jsonPath("$.pessoas").value(1));
+
+        // Ninguém com esse nome, e pessoa de outro cliente: nada.
+        for (String nome : new String[] {"Zuleica", "outro cliente"}) {
+            mockMvc.perform(get("/api/v1/relatorios/acessos")
+                            .param("de", "2026-03-01").param("ate", "2026-03-11").param("nome", nome)
+                            .header("Authorization", "Bearer " + tokenAdmin))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(0));
+        }
     }
 
     @Test
