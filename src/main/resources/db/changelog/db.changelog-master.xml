@@ -5,6 +5,9 @@
     xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
         http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
 
+    <!-- SQL Server e Oracle: esquema base criado de uma vez (no MySQL é pulado; ver o arquivo). -->
+    <include file="changesets/000-esquema-base-mssql-oracle.xml"
+             relativeToChangelogFile="true"/>
     <include file="changesets/001-initial-schema.xml"
              relativeToChangelogFile="true"/>
     <include file="changesets/002-empresa-departamento-centro-cargo-schema.xml"

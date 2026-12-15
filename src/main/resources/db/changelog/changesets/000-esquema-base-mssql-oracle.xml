@@ -1,0 +1,1025 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    logicalFilePath="db/changelog/changesets/000-esquema-base-mssql-oracle.xml"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        Esquema base em SQL Server e Oracle: o mesmo resultado que o 001-011 seguido do 012, 013, 014 e 027
+        dão no MySQL, criado de uma vez. Esses changesets do MySQL não podem mudar (já estão registrados
+        nos bancos em produção) e o caminho deles não serve aqui: o 001-011 cria ids por TB_ID_GENERATOR e
+        o 012/013 convertem com ALTER TABLE ... MODIFY e AUTO_INCREMENT, que só existem no MySQL.
+
+        Banco novo: este changeset cria as tabelas; em seguida o 001 encontra TB_CLIENTE e é só registrado
+        (MARK_RAN), o 002-011 seguem o 001 e o 012-014/027 são só do MySQL. O 015 em diante roda normalmente.
+        Banco do legado (tabelas já existem): este também é só registrado, como o 001.
+
+        Tipos: os nomes abaixo são os mesmos do MySQL; os tipos próprios em
+        br.com.startjob.acesso.dataprovider.liquibase ajustam o que muda em cada banco (datetime2,
+        NUMBER(1), VARCHAR2 em caracteres). Datas sem fuso, em horário local, como no MySQL.
+
+        Nunca editar depois de publicado: mudanças vão em changesets novos.
+    -->
+    <changeSet id="000-esquema-base-mssql-oracle" author="smartacesso" dbms="mssql,oracle">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="TB_CLIENTE"/></not>
+        </preConditions>
+
+        <!-- 001-initial-schema.xml -->
+
+        <createTable tableName="TB_CLIENTE">
+            <column name="ID_CLIENTE" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+            
+            <column name="NOME" type="VARCHAR(255)"/>
+            <column name="EMAIL" type="VARCHAR(100)"/>
+            <column name="CNPJ" type="VARCHAR(50)"/>
+            <column name="TELEFONE" type="VARCHAR(30)"/>
+            <column name="CELULAR" type="VARCHAR(30)"/>
+            <column name="CONTATO" type="VARCHAR(255)"/>
+            <column name="STATUS" type="VARCHAR(10)"/>
+            <column name="UNIDADE_ORGANIZACIONAL" type="VARCHAR(60)"/>
+        </createTable>
+
+        <createTable tableName="TB_PLANO">
+            <column name="ID_PLANO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+            
+            <column name="NOME" type="VARCHAR(255)"/>
+            <column name="STATUS" type="VARCHAR(10)"/>
+            <column name="DATA_INICIO" type="DATETIME(6)"/>
+            <column name="DATA_FIM" type="DATETIME(6)"/>
+            <column name="PERIODICIDADE" type="VARCHAR(255)"/>
+            <column name="DIA_VENCIMENTO" type="BIGINT"/>
+            <column name="VALOR" type="FLOAT"/>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+        </createTable>
+
+        <createTable tableName="TB_USUARIO">
+            <column name="ID_USUARIO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+            
+            <column name="NOME" type="VARCHAR(255)"/>
+            <column name="STATUS" type="VARCHAR(100)"/>
+            <column name="LOGIN" type="VARCHAR(100)"/>
+            <column name="SENHA" type="VARCHAR(255)"/>
+            <column name="EMAIL" type="VARCHAR(100)"/>
+            <column name="CPF" type="VARCHAR(20)"/>
+            <column name="RG" type="VARCHAR(20)"/>
+            <column name="TELEFONE" type="VARCHAR(20)"/>
+            <column name="CELULAR" type="VARCHAR(20)"/>
+            <column name="DATA_NASCIMENTO" type="DATETIME(6)"/>
+            <column name="PERFIL" type="VARCHAR(20)"/>
+            <column name="TOKEN" type="VARCHAR(100)"/>
+            <column name="ACESSA_WEB" type="BOOLEAN"/>
+            <column name="CADASTRO_SIMPLES" type="BOOLEAN"/>
+            <column name="USUARIO_MASTER" type="BOOLEAN"/>
+            <column name="HABILITA_EXPEDIDORA" type="BOOLEAN"/>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+        </createTable>
+
+        <createTable tableName="TB_PEDESTRE">
+            <column name="ID_PEDESTRE" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+            
+            <column name="NOME" type="VARCHAR(255)"/>
+            <column name="STATUS" type="VARCHAR(100)"/>
+            <column name="LOGIN" type="VARCHAR(100)"/>
+            <column name="SENHA" type="VARCHAR(255)"/>
+            <column name="PERFIL_APP" type="VARCHAR(255)"/>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+        </createTable>
+
+        <createTable tableName="TB_PARAMETRO">
+            <column name="ID_PARAMETRO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+            
+            <column name="NOME" type="VARCHAR(255)"/>
+            <column name="VALOR" type="VARCHAR(255)"/>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+        </createTable>
+
+        <createTable tableName="TB_ACESSO">
+            <column name="ID_ACESSO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+            
+            <column name="ID_PEDESTRE" type="BIGINT"/>
+            <column name="DATA" type="DATETIME(6)"/>
+            <column name="SENTIDO" type="VARCHAR(100)"/>
+            <column name="EQUIPAMENTO" type="VARCHAR(100)"/>
+            <column name="TIPO" type="VARCHAR(100)"/>
+            <column name="LOCAL" type="VARCHAR(100)"/>
+            <column name="RAZAO" type="VARCHAR(100)"/>
+            <column name="CARTAO_ACESSO_RECEBIDO" type="VARCHAR(100)"/>
+            <column name="IS_SINCRONIZADO" type="BOOLEAN"/>
+        </createTable>
+
+        <createTable tableName="TB_ACESSO_SISTEMA">
+            <column name="ID_ACESSO_SISTEMA" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+            
+            <column name="ID_USUARIO" type="BIGINT"/>
+            <column name="ID_PEDESTRE" type="BIGINT"/>
+            <column name="DATA" type="DATETIME(6)"/>
+            <column name="DISPOSITICO" type="VARCHAR(255)"/>
+            <column name="TIPO" type="VARCHAR(100)"/>
+        </createTable>
+
+        <createTable tableName="TB_WEB_PERFIL_PERMISSAO">
+            <column name="ID_WEB_PERFIL_PERMISSAO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+            
+            <column name="PERFIL" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CODIGO_PERMISSAO" type="VARCHAR(80)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="HABILITADO" type="BOOLEAN">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+        </createTable>
+
+        <addForeignKeyConstraint baseTableName="TB_PLANO" baseColumnNames="ID_CLIENTE" constraintName="FK_PLANO_CLIENTE" referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+        <addForeignKeyConstraint baseTableName="TB_USUARIO" baseColumnNames="ID_CLIENTE" constraintName="FK_USUARIO_CLIENTE" referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+        <addForeignKeyConstraint baseTableName="TB_PEDESTRE" baseColumnNames="ID_CLIENTE" constraintName="FK_PEDESTRE_CLIENTE" referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+        <addForeignKeyConstraint baseTableName="TB_PARAMETRO" baseColumnNames="ID_CLIENTE" constraintName="FK_PARAMETRO_CLIENTE" referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+        <addForeignKeyConstraint baseTableName="TB_ACESSO" baseColumnNames="ID_PEDESTRE" constraintName="FK_ACESSO_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+        <addForeignKeyConstraint baseTableName="TB_ACESSO_SISTEMA" baseColumnNames="ID_USUARIO" constraintName="FK_ACESSOSYS_USUARIO" referencedTableName="TB_USUARIO" referencedColumnNames="ID_USUARIO"/>
+        <addForeignKeyConstraint baseTableName="TB_ACESSO_SISTEMA" baseColumnNames="ID_PEDESTRE" constraintName="FK_ACESSOSYS_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+        <addForeignKeyConstraint baseTableName="TB_WEB_PERFIL_PERMISSAO" baseColumnNames="ID_CLIENTE" constraintName="FK_WEBPERFIL_CLIENTE" referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+
+        <addUniqueConstraint tableName="TB_WEB_PERFIL_PERMISSAO" columnNames="ID_CLIENTE, PERFIL, CODIGO_PERMISSAO" constraintName="UK_WEB_PERFIL_PERMISSAO"/>
+
+        <!-- 002-empresa-departamento-centro-cargo-schema.xml -->
+
+        <createTable tableName="TB_EMPRESA">
+            <column name="ID_EMPRESA" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="NOME" type="VARCHAR(255)"/>
+            <column name="CNPJ" type="VARCHAR(50)"/>
+            <column name="EMAIL" type="VARCHAR(100)"/>
+            <column name="TELEFONE" type="VARCHAR(20)"/>
+            <column name="CELULAR" type="VARCHAR(20)"/>
+            <column name="STATUS" type="TINYINT"/>
+            <column name="CODIGO_EXTERNO" type="VARCHAR(255)"/>
+            <column name="COD_EMPRESA_SENIOR" type="VARCHAR(40)"/>
+            <column name="PRIM_IMPORT_FUNC_SENIOR_SUCESSO" type="BOOLEAN"/>
+            <column name="AUTO_ATENDIMENTO" type="BOOLEAN"/>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+        </createTable>
+
+        <createTable tableName="TB_DEPARTAMENTO">
+            <column name="ID_DEPARTAMENTO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="NOME" type="VARCHAR(255)"/>
+            <column name="STATUS" type="VARCHAR(100)"/>
+            <column name="ID_EMPRESA" type="BIGINT"/>
+        </createTable>
+
+        <createTable tableName="TB_CENTRO_CUSTO">
+            <column name="ID_CENTRO_CUSTO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="NOME" type="VARCHAR(255)"/>
+            <column name="STATUS" type="VARCHAR(100)"/>
+            <column name="ID_EMPRESA" type="BIGINT"/>
+        </createTable>
+
+        <createTable tableName="TB_CARGO">
+            <column name="ID_CARGO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="NOME" type="VARCHAR(255)"/>
+            <column name="STATUS" type="VARCHAR(100)"/>
+            <column name="ID_EMPRESA" type="BIGINT"/>
+        </createTable>
+
+        <addForeignKeyConstraint baseTableName="TB_EMPRESA" baseColumnNames="ID_CLIENTE"
+                                constraintName="FK_EMPRESA_CLIENTE" referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+        <addForeignKeyConstraint baseTableName="TB_DEPARTAMENTO" baseColumnNames="ID_EMPRESA"
+                                constraintName="FK_DEPARTAMENTO_EMPRESA" referencedTableName="TB_EMPRESA" referencedColumnNames="ID_EMPRESA"/>
+        <addForeignKeyConstraint baseTableName="TB_CENTRO_CUSTO" baseColumnNames="ID_EMPRESA"
+                                constraintName="FK_CENTROCUSTO_EMPRESA" referencedTableName="TB_EMPRESA" referencedColumnNames="ID_EMPRESA"/>
+        <addForeignKeyConstraint baseTableName="TB_CARGO" baseColumnNames="ID_EMPRESA"
+                                constraintName="FK_CARGO_EMPRESA" referencedTableName="TB_EMPRESA" referencedColumnNames="ID_EMPRESA"/>
+
+        <!-- 003-regra-horario-schema.xml -->
+
+        <createTable tableName="TB_REGRA">
+            <column name="ID_REGRA" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="NOME" type="VARCHAR(255)"/>
+            <column name="STATUS" type="VARCHAR(100)"/>
+            <column name="VALIDADE" type="DATE"/>
+            <column name="ID_EMPRESA" type="BIGINT"/>
+            <column name="TIPO" type="VARCHAR(100)"/>
+            <column name="TIPO_PEDESTRE" type="VARCHAR(100)"/>
+            <column name="DESCRICAO" type="VARCHAR(255)"/>
+            <column name="DATA_INICIO_PERIODO" type="DATE"/>
+            <column name="DATA_FIM_PERIODO" type="DATE"/>
+            <column name="TIPO_ESCALA" type="VARCHAR(100)"/>
+            <column name="PERMITE_BLOQUEIO" type="BOOLEAN"/>
+            <column name="HORARIO_INICIO_TURNO" type="DATETIME(6)"/>
+            <column name="QTDE_CREDITOS" type="BIGINT"/>
+            <column name="DIAS_VALIDADE_CREDITO" type="BIGINT"/>
+            <column name="ID_TEMPLATE" type="INT"/>
+            <column name="ID_PLANO" type="INT"/>
+            <column name="ID_ESCALA" type="INT"/>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+        </createTable>
+
+        <createTable tableName="TB_HORARIO">
+            <column name="ID_HORARIO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="NOME" type="VARCHAR(255)"/>
+            <column name="STATUS" type="VARCHAR(100)"/>
+            <column name="ID_REGRA" type="BIGINT"/>
+            <column name="ID_PEDESTRE_REGRA" type="BIGINT"/>
+            <column name="DIAS_SEMANA" type="VARCHAR(100)"/>
+            <column name="HORARIO_INI" type="DATETIME(6)"/>
+            <column name="HORARIO_FIM" type="DATETIME(6)"/>
+            <column name="QTDE_CREDITOS" type="BIGINT"/>
+            <column name="ID_HORARIO_SENIOR" type="INT"/>
+        </createTable>
+
+        <addForeignKeyConstraint baseTableName="TB_REGRA" baseColumnNames="ID_CLIENTE"
+                                constraintName="FK_REGRA_CLIENTE" referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+        <addForeignKeyConstraint baseTableName="TB_REGRA" baseColumnNames="ID_EMPRESA"
+                                constraintName="FK_REGRA_EMPRESA" referencedTableName="TB_EMPRESA" referencedColumnNames="ID_EMPRESA"/>
+        <addForeignKeyConstraint baseTableName="TB_HORARIO" baseColumnNames="ID_REGRA"
+                                constraintName="FK_HORARIO_REGRA" referencedTableName="TB_REGRA" referencedColumnNames="ID_REGRA"/>
+
+        <!-- 004-endereco-schema.xml -->
+
+        <createTable tableName="TB_ENDERECO">
+            <column name="ID_ENDERECO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="CEP" type="VARCHAR(20)"/>
+            <column name="LOGRADOURO" type="VARCHAR(255)"/>
+            <column name="NUMERO" type="VARCHAR(10)"/>
+            <column name="COMPLEMENTO" type="VARCHAR(255)"/>
+            <column name="BAIRRO" type="VARCHAR(100)"/>
+            <column name="CIDADE" type="VARCHAR(255)"/>
+            <column name="ESTADO" type="VARCHAR(100)"/>
+        </createTable>
+
+        <addColumn tableName="TB_EMPRESA">
+            <column name="ID_ENDERECO" type="BIGINT"/>
+        </addColumn>
+
+        <addForeignKeyConstraint baseTableName="TB_EMPRESA" baseColumnNames="ID_ENDERECO"
+                                constraintName="FK_EMPRESA_ENDERECO" referencedTableName="TB_ENDERECO" referencedColumnNames="ID_ENDERECO"/>
+
+        <!-- 005-usuario-endereco-schema.xml -->
+
+        <addColumn tableName="TB_USUARIO">
+            <column name="ID_ENDERECO" type="BIGINT"/>
+        </addColumn>
+
+        <addForeignKeyConstraint baseTableName="TB_USUARIO"
+                                 baseColumnNames="ID_ENDERECO"
+                                 constraintName="FK_USUARIO_ENDERECO"
+                                 referencedTableName="TB_ENDERECO"
+                                 referencedColumnNames="ID_ENDERECO"/>
+
+        <!-- 006-pedestre-regras-schema.xml -->
+
+        <addColumn tableName="TB_PEDESTRE">
+            <column name="EMAIL" type="VARCHAR(100)"/>
+            <column name="CPF" type="VARCHAR(20)"/>
+            <column name="RG" type="VARCHAR(20)"/>
+            <column name="TELEFONE" type="VARCHAR(20)"/>
+            <column name="CELULAR" type="VARCHAR(20)"/>
+            <column name="MATRICULA" type="VARCHAR(200)"/>
+            <column name="CARTAO_ACESSO" type="VARCHAR(50)"/>
+            <column name="OBSERVACOES" type="VARCHAR(300)"/>
+            <column name="TIPO_QRCODE" type="VARCHAR(100)"/>
+            <column name="QR_CODE_PARA_ACESSO" type="VARCHAR(100)"/>
+            <column name="SEMPRE_LIBERADO" type="BOOLEAN"/>
+            <column name="ACESSO_LIVRE" type="BOOLEAN"/>
+            <column name="HABILITAR_TECLADO" type="BOOLEAN"/>
+            <column name="CADASTRO_FACIAL_OBRIGATORIO" type="BOOLEAN"/>
+            <column name="FOTO" type="BLOB"/>
+            <column name="DATA_ALTERACAO_FOTO" type="DATETIME(6)"/>
+            <column name="DATA_NASCIMENTO" type="DATETIME(6)"/>
+            <column name="TIPO_PEDESTRE" type="VARCHAR(15)"/>
+            <column name="GENERO" type="VARCHAR(15)"/>
+            <column name="ENVIAR_SMS_AO_PASSAR_NA_CATRACA" type="BOOLEAN"/>
+            <column name="UUID_LOCAL" type="VARCHAR(255)"/>
+            <column name="ID_ENDERECO" type="BIGINT"/>
+            <column name="ID_EMPRESA" type="BIGINT"/>
+            <column name="ID_DEPARTAMENTO" type="BIGINT"/>
+            <column name="ID_CENTRO_CUSTO" type="BIGINT"/>
+            <column name="ID_CARGO" type="BIGINT"/>
+            <column name="EMPRESA_VISITADA" type="VARCHAR(200)"/>
+            <column name="ID_EMPRESA_VISITADA" type="BIGINT"/>
+            <column name="ID_USUARIO" type="BIGINT"/>
+            <column name="JUSTIFICATIVA_LIBERADO" type="VARCHAR(255)"/>
+            <column name="DATA_INICIO_PERIODO_AGENDAMENTO" type="DATETIME(6)"/>
+            <column name="DATA_FIM_PERIODO_AGENDAMENTO" type="DATETIME(6)"/>
+            <column name="AGENDAMENTO_LIBERADO" type="INT"/>
+        </addColumn>
+
+        <createTable tableName="RE_PEDESTRE_REGRA">
+            <column name="ID_PEDESTRE_REGRA" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="ID_REGRA" type="BIGINT"/>
+            <column name="ID_PEDESTRE" type="BIGINT"/>
+            <column name="VALIDADE" type="DATETIME(6)"/>
+            <column name="QTDE_CREDITOS" type="BIGINT"/>
+            <column name="QTDE_TOTAL_CREDITOS" type="BIGINT"/>
+            <column name="DIAS_VALIDADE_CREDITO" type="BIGINT"/>
+            <column name="BLOQUEADO" type="BOOLEAN"/>
+            <column name="DATA_INICIO_PERIODO" type="DATETIME(6)"/>
+            <column name="DATA_FIM_PERIODO" type="DATETIME(6)"/>
+            <column name="DATA_INICIO_ESCALA_3_3" type="DATETIME(6)"/>
+        </createTable>
+
+        <addForeignKeyConstraint baseTableName="TB_PEDESTRE" baseColumnNames="ID_ENDERECO"
+                                 constraintName="FK_PEDESTRE_ENDERECO" referencedTableName="TB_ENDERECO" referencedColumnNames="ID_ENDERECO"/>
+        <addForeignKeyConstraint baseTableName="TB_PEDESTRE" baseColumnNames="ID_EMPRESA"
+                                 constraintName="FK_PEDESTRE_EMPRESA" referencedTableName="TB_EMPRESA" referencedColumnNames="ID_EMPRESA"/>
+        <addForeignKeyConstraint baseTableName="TB_PEDESTRE" baseColumnNames="ID_DEPARTAMENTO"
+                                 constraintName="FK_PEDESTRE_DEPARTAMENTO" referencedTableName="TB_DEPARTAMENTO" referencedColumnNames="ID_DEPARTAMENTO"/>
+        <addForeignKeyConstraint baseTableName="TB_PEDESTRE" baseColumnNames="ID_CENTRO_CUSTO"
+                                 constraintName="FK_PEDESTRE_CENTROCUSTO" referencedTableName="TB_CENTRO_CUSTO" referencedColumnNames="ID_CENTRO_CUSTO"/>
+        <addForeignKeyConstraint baseTableName="TB_PEDESTRE" baseColumnNames="ID_CARGO"
+                                 constraintName="FK_PEDESTRE_CARGO" referencedTableName="TB_CARGO" referencedColumnNames="ID_CARGO"/>
+        <addForeignKeyConstraint baseTableName="TB_PEDESTRE" baseColumnNames="ID_EMPRESA_VISITADA"
+                                 constraintName="FK_PEDESTRE_EMPRESAVISITADA" referencedTableName="TB_EMPRESA" referencedColumnNames="ID_EMPRESA"/>
+        <addForeignKeyConstraint baseTableName="TB_PEDESTRE" baseColumnNames="ID_USUARIO"
+                                 constraintName="FK_PEDESTRE_USUARIO" referencedTableName="TB_USUARIO" referencedColumnNames="ID_USUARIO"/>
+
+        <addForeignKeyConstraint baseTableName="RE_PEDESTRE_REGRA" baseColumnNames="ID_REGRA"
+                                 constraintName="FK_PEDESTREREGRA_REGRA" referencedTableName="TB_REGRA" referencedColumnNames="ID_REGRA"/>
+        <addForeignKeyConstraint baseTableName="RE_PEDESTRE_REGRA" baseColumnNames="ID_PEDESTRE"
+                                 constraintName="FK_PEDESTREREGRA_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+        <addForeignKeyConstraint baseTableName="TB_HORARIO" baseColumnNames="ID_PEDESTRE_REGRA"
+                                 constraintName="FK_HORARIO_PEDESTREREGRA" referencedTableName="RE_PEDESTRE_REGRA" referencedColumnNames="ID_PEDESTRE_REGRA"/>
+
+        <!-- 007-pedestre-complementos-schema.xml -->
+
+        <addColumn tableName="TB_PEDESTRE">
+            <column name="QUANTIDADE_ACESSO_ANTES_SINC" type="INT"/>
+        </addColumn>
+
+        <createTable tableName="TB_DOCUMENTO">
+            <column name="ID_DOCUMENTO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="NOME" type="VARCHAR(255)"/>
+            <column name="ARQUIVO" type="BLOB"/>
+            <column name="VALIDADE" type="DATETIME(6)"/>
+            <column name="ID_PEDESTRE" type="BIGINT"/>
+        </createTable>
+
+        <createTable tableName="TB_MENSAGEM_EQUIPAMENTO">
+            <column name="ID_MENSAGEM_EQUIPAMENTO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="NOME" type="VARCHAR(255)"/>
+            <column name="STATUS" type="VARCHAR(100)"/>
+            <column name="MENSAGEM" type="VARCHAR(255)"/>
+            <column name="QUANTIDADE" type="BIGINT"/>
+            <column name="VALIDADE" type="DATETIME(6)"/>
+            <column name="ID_PEDESTRE" type="BIGINT"/>
+        </createTable>
+
+        <createTable tableName="TB_COTAS">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="MES" type="INT"/>
+            <column name="ANO" type="INT"/>
+            <column name="cotaMensal" type="BIGINT"/>
+            <column name="PEDESTRE_ID" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+        </createTable>
+
+        <createTable tableName="TB_EQUIPAMENTO">
+            <column name="ID_EQUIPAMENTO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="NOME" type="VARCHAR(255)"/>
+            <column name="IP" type="VARCHAR(255)"/>
+            <column name="IDENTIFICADOR" type="VARCHAR(255)"/>
+            <column name="MARCA" type="VARCHAR(255)"/>
+            <column name="MODELO" type="VARCHAR(255)"/>
+            <column name="LOCAL" type="VARCHAR(255)"/>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+            <column name="ID_USUARIO" type="BIGINT"/>
+        </createTable>
+
+        <createTable tableName="RE_PEDESTRE_EQUIPAMENTO">
+            <column name="ID_PEDESTRE_EQUIPAMENTO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="ID_EQUIPAMENTO" type="BIGINT"/>
+            <column name="ID_PEDESTRE" type="BIGINT"/>
+            <column name="VALIDADE" type="DATETIME(6)"/>
+        </createTable>
+
+        <createTable tableName="TB_RESPONSIBLE">
+            <column name="ID_RESPONSIBLE" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="NOME" type="VARCHAR(100)"/>
+            <column name="EMAIL" type="VARCHAR(100)"/>
+            <column name="CPF" type="VARCHAR(100)"/>
+            <column name="STATUS" type="VARCHAR(100)"/>
+            <column name="RG" type="VARCHAR(100)"/>
+            <column name="CELULAR" type="VARCHAR(100)"/>
+            <column name="DATA_NASCIMENTO" type="DATETIME(6)"/>
+            <column name="LOGIN" type="VARCHAR(100)"/>
+            <column name="PASSWORD" type="VARCHAR(100)"/>
+            <column name="TOKEN" type="VARCHAR(100)"/>
+            <column name="DESCRICAO" type="VARCHAR(255)"/>
+            <column name="DEVICE_KEY" type="VARCHAR(255)"/>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+        </createTable>
+
+        <createTable tableName="PEDESTRE_RESPONSAVEL">
+            <column name="ID_PEDESTRE" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ID_RESPONSAVEL" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createTable tableName="PEDESTRE_RESPONSIBLE_ENTITY">
+            <column name="ID_PEDESTRE" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ID_RESPONSIBLE" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createTable tableName="TB_BIOMETRIA">
+            <column name="ID_BIOMETRIA" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="ID_PEDESTRE" type="BIGINT"/>
+            <column name="DEDO" type="VARCHAR(50)"/>
+            <column name="TEMPLATE" type="BLOB"/>
+            <column name="SAMPLE" type="BLOB"/>
+        </createTable>
+
+        <addForeignKeyConstraint baseTableName="TB_DOCUMENTO" baseColumnNames="ID_PEDESTRE"
+                                 constraintName="FK_DOCUMENTO_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+        <addForeignKeyConstraint baseTableName="TB_MENSAGEM_EQUIPAMENTO" baseColumnNames="ID_PEDESTRE"
+                                 constraintName="FK_MSGEQUIP_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+        <addForeignKeyConstraint baseTableName="TB_COTAS" baseColumnNames="PEDESTRE_ID"
+                                 constraintName="FK_COTAS_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+        <addForeignKeyConstraint baseTableName="TB_COTAS" baseColumnNames="ID_CLIENTE"
+                                 constraintName="FK_COTAS_CLIENTE" referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+        <addForeignKeyConstraint baseTableName="TB_EQUIPAMENTO" baseColumnNames="ID_CLIENTE"
+                                 constraintName="FK_EQUIPAMENTO_CLIENTE" referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+        <addForeignKeyConstraint baseTableName="TB_EQUIPAMENTO" baseColumnNames="ID_USUARIO"
+                                 constraintName="FK_EQUIPAMENTO_USUARIO" referencedTableName="TB_USUARIO" referencedColumnNames="ID_USUARIO"/>
+        <addForeignKeyConstraint baseTableName="RE_PEDESTRE_EQUIPAMENTO" baseColumnNames="ID_EQUIPAMENTO"
+                                 constraintName="FK_PEDEQUIP_EQUIPAMENTO" referencedTableName="TB_EQUIPAMENTO" referencedColumnNames="ID_EQUIPAMENTO"/>
+        <addForeignKeyConstraint baseTableName="RE_PEDESTRE_EQUIPAMENTO" baseColumnNames="ID_PEDESTRE"
+                                 constraintName="FK_PEDEQUIP_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+        <addForeignKeyConstraint baseTableName="TB_RESPONSIBLE" baseColumnNames="ID_CLIENTE"
+                                 constraintName="FK_RESPONSIBLE_CLIENTE" referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+        <addForeignKeyConstraint baseTableName="PEDESTRE_RESPONSAVEL" baseColumnNames="ID_PEDESTRE"
+                                 constraintName="FK_PEDRESP_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+        <addForeignKeyConstraint baseTableName="PEDESTRE_RESPONSAVEL" baseColumnNames="ID_RESPONSAVEL"
+                                 constraintName="FK_PEDRESP_RESPONSAVEL" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+        <addForeignKeyConstraint baseTableName="PEDESTRE_RESPONSIBLE_ENTITY" baseColumnNames="ID_PEDESTRE"
+                                 constraintName="FK_PEDRESPENT_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+        <addForeignKeyConstraint baseTableName="PEDESTRE_RESPONSIBLE_ENTITY" baseColumnNames="ID_RESPONSIBLE"
+                                 constraintName="FK_PEDRESPENT_RESPONSIBLE" referencedTableName="TB_RESPONSIBLE" referencedColumnNames="ID_RESPONSIBLE"/>
+        <addForeignKeyConstraint baseTableName="TB_BIOMETRIA" baseColumnNames="ID_PEDESTRE"
+                                 constraintName="FK_BIOMETRIA_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+
+        <!-- 008-correspondencia-schema.xml -->
+
+        <createTable tableName="TB_CORRESPONDENCIA">
+            <column name="id" type="BIGINT">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="ID_PEDESTRE" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ID_USUARIO_RECEBEU" type="BIGINT"/>
+            <column name="TIPO_VOLUME" type="VARCHAR(255)"/>
+            <column name="CODIGO_RASTREIO" type="VARCHAR(100)"/>
+            <column name="ID_ARQUIVO_FOTO" type="BIGINT"/>
+            <column name="DATA_RECEBIMENTO" type="DATETIME(6)"/>
+            <column name="CONFIRMA_RETIRADA" type="VARCHAR(1)"/>
+            <column name="DATA_RETIRADA" type="DATETIME(6)"/>
+            <column name="OBSERVACAO" type="VARCHAR(500)"/>
+            <column name="FOTO_VOLUME" type="BLOB"/>
+            <column name="EXTENSAO_FOTO" type="VARCHAR(10)"/>
+            <column name="ID_CLIENTE" type="BIGINT"/>
+            <column name="NOME_QUEM_RETIROU" type="VARCHAR(150)"/>
+            <column name="DOC_QUEM_RETIROU" type="VARCHAR(50)"/>
+        </createTable>
+
+        <addForeignKeyConstraint baseTableName="TB_CORRESPONDENCIA" baseColumnNames="ID_PEDESTRE"
+                                 constraintName="FK_CORRESPONDENCIA_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+        <addForeignKeyConstraint baseTableName="TB_CORRESPONDENCIA" baseColumnNames="ID_USUARIO_RECEBEU"
+                                 constraintName="FK_CORRESPONDENCIA_USUARIO" referencedTableName="TB_USUARIO" referencedColumnNames="ID_USUARIO"/>
+        <addForeignKeyConstraint baseTableName="TB_CORRESPONDENCIA" baseColumnNames="ID_CLIENTE"
+                                 constraintName="FK_CORRESPONDENCIA_CLIENTE" referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+
+        <!-- 009-cadastro-externo-schema.xml -->
+
+        <createTable tableName="TB_CADASTRO_EXTERNO">
+            <column name="ID_CADASTRO_EXTERNO" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="ID_CLIENTE" type="BIGINT"/>
+            <column name="ID_PEDESTRE" type="BIGINT"/>
+            <column name="ID_EMPRESA" type="BIGINT"/>
+            <column name="ID_PEDESTRE_GERADOR" type="BIGINT"/>
+            <column name="TIPO_CADASTRO_EXTERNO" type="VARCHAR(40)"/>
+            <column name="TOKEN" type="BIGINT"/>
+            <column name="STATUS_CADASTRO_EXTERNO" type="VARCHAR(30)"/>
+            <column name="DATA_CADASTRO_FACE" type="DATETIME(6)"/>
+            <column name="CODIGO_RESULTADO_PROCESSAMENTO" type="INT"/>
+            <column name="DESCRICAO_RESULTADO_PROCESSAMENTO" type="VARCHAR(255)"/>
+            <column name="PRIMEIRA_FOTO" type="BLOB"/>
+            <column name="SEGUNDA_FOTO" type="BLOB"/>
+            <column name="TERCEIRA_FOTO" type="BLOB"/>
+            <column name="IMAGE_WIDTH" type="INT"/>
+            <column name="IMAGE_HEIGHT" type="INT"/>
+            <column name="CPF_VISITANTE" type="VARCHAR(20)"/>
+            <column name="NOME_VISITANTE" type="VARCHAR(255)"/>
+            <column name="OBSERVACAO_TOTEM" type="VARCHAR(500)"/>
+            <column name="MOTIVO_RECUSA" type="VARCHAR(500)"/>
+            <column name="DATA_DECISAO" type="DATETIME(6)"/>
+            <column name="EMAIL_APP" type="VARCHAR(100)"/>
+            <column name="LOGIN_APP" type="VARCHAR(100)"/>
+            <column name="SENHA_APP" type="VARCHAR(255)"/>
+        </createTable>
+
+        <addForeignKeyConstraint baseTableName="TB_CADASTRO_EXTERNO" baseColumnNames="ID_CLIENTE"
+                                 constraintName="FK_CADASTRO_EXTERNO_CLIENTE" referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+        <addForeignKeyConstraint baseTableName="TB_CADASTRO_EXTERNO" baseColumnNames="ID_PEDESTRE"
+                                 constraintName="FK_CADASTRO_EXTERNO_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+        <addForeignKeyConstraint baseTableName="TB_CADASTRO_EXTERNO" baseColumnNames="ID_EMPRESA"
+                                 constraintName="FK_CADASTRO_EXTERNO_EMPRESA" referencedTableName="TB_EMPRESA" referencedColumnNames="ID_EMPRESA"/>
+        <addForeignKeyConstraint baseTableName="TB_CADASTRO_EXTERNO" baseColumnNames="ID_PEDESTRE_GERADOR"
+                                 constraintName="FK_CADASTRO_EXTERNO_PEDESTRE_GERADOR" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+
+        <createIndex tableName="TB_CADASTRO_EXTERNO" indexName="IDX_CAD_EXT_CLI_TIPO_STATUS">
+            <column name="ID_CLIENTE"/>
+            <column name="TIPO_CADASTRO_EXTERNO"/>
+            <column name="STATUS_CADASTRO_EXTERNO"/>
+        </createIndex>
+
+        <!-- 010-device-token-schema.xml -->
+
+        <createTable tableName="TB_DEVICE_TOKEN">
+            <column name="ID_DEVICE_TOKEN" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="ID_PEDESTRE" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="FCM_TOKEN" type="VARCHAR(512)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="PLATFORM" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ATUALIZADO_EM" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ATIVO" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="APP_VERSION" type="VARCHAR(50)"/>
+        </createTable>
+
+        <addForeignKeyConstraint baseTableName="TB_DEVICE_TOKEN" baseColumnNames="ID_PEDESTRE"
+                                 constraintName="FK_DEVICE_TOKEN_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
+
+        <addUniqueConstraint tableName="TB_DEVICE_TOKEN" columnNames="FCM_TOKEN"
+                             constraintName="UK_DEVICE_TOKEN_FCM"/>
+
+        <createIndex tableName="TB_DEVICE_TOKEN" indexName="IDX_DEVICE_TOKEN_PEDESTRE">
+            <column name="ID_PEDESTRE"/>
+        </createIndex>
+
+        <!-- 011-aviso-app-schema.xml -->
+
+        <createTable tableName="TB_AVISO_APP">
+            <column name="ID_AVISO_APP" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="DATA_CRIACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DATA_ALTERACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSAO" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REMOVIDO" type="BOOLEAN"/>
+            <column name="DATA_REMOVIDO" type="DATETIME(6)"/>
+            <column name="UNIQUE_ID" type="VARCHAR(36)"/>
+
+            <column name="ID_CLIENTE" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="TITULO" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="DESCRICAO" type="VARCHAR(2000)"/>
+            <column name="DATA_PUBLICACAO" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="IMAGEM" type="BLOB"/>
+        </createTable>
+
+        <addForeignKeyConstraint baseTableName="TB_AVISO_APP" baseColumnNames="ID_CLIENTE"
+                                 constraintName="FK_AVISO_APP_CLIENTE" referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
+
+        <createIndex tableName="TB_AVISO_APP" indexName="IDX_AVISO_APP_CLIENTE_DATA">
+            <column name="ID_CLIENTE"/>
+            <column name="DATA_PUBLICACAO"/>
+        </createIndex>
+    </changeSet>
+
+    <!--
+        Gerador da correspondência (012 no MySQL). No SQL Server é a tabela SEQ_CORRESPONDENCIA (next_val), como
+        o legado criou com o SQLServerDialect do Hibernate 5 e como no MySQL: legado e web usam o mesmo contador
+        (SqlServerSmartAcessoDialect desliga as sequências nativas). No Oracle, a sequência, como no legado.
+        Só em banco criado pelo 000; no banco do legado o gerador já existe.
+    -->
+    <changeSet id="000-seq-correspondencia-mssql" author="smartacesso" dbms="mssql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM DATABASECHANGELOG WHERE ID = '000-esquema-base-mssql-oracle' AND EXECTYPE = 'EXECUTED'</sqlCheck>
+        </preConditions>
+        <createTable tableName="SEQ_CORRESPONDENCIA">
+            <column name="next_val" type="BIGINT"/>
+        </createTable>
+        <insert tableName="SEQ_CORRESPONDENCIA">
+            <column name="next_val" valueNumeric="1"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="000-seq-correspondencia-oracle" author="smartacesso" dbms="oracle">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM DATABASECHANGELOG WHERE ID = '000-esquema-base-mssql-oracle' AND EXECTYPE = 'EXECUTED'</sqlCheck>
+        </preConditions>
+        <createSequence sequenceName="SEQ_CORRESPONDENCIA" startValue="1" incrementBy="1"/>
+    </changeSet>
+
+</databaseChangeLog>
