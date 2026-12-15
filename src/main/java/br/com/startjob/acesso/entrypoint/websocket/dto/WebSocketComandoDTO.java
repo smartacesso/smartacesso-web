@@ -47,6 +47,7 @@ public class WebSocketComandoDTO {
     public static final String GET_JOB = "GET_JOB";
     public static final String APPLY_STATION_CONFIG = "APPLY_STATION_CONFIG";
     public static final String ACCESS_NOTIFICATION = "ACCESS_NOTIFICATION";
+    public static final String ATUALIZAR_ESTACAO = "ATUALIZAR_ESTACAO";
 
     private String action;
     private String requestId;

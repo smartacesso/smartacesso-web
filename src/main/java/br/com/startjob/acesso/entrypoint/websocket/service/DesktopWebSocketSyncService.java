@@ -385,6 +385,29 @@ public class DesktopWebSocketSyncService implements DesktopSyncGateway {
         }
     }
 
+    @Override
+    public ResultadoComandoDesktop enviarComandoEstacao(Long clienteId, Long estacaoId, ComandoDesktop comando) {
+        if (clienteId == null || estacaoId == null || comando == null || comando.action() == null) {
+            return ResultadoComandoDesktop.desconectado();
+        }
+        String id = String.valueOf(clienteId);
+        if (!comandoSessions.isUsuarioConectado(id, estacaoId)) {
+            return ResultadoComandoDesktop.falha("estacao_offline");
+        }
+        WebSocketComandoDTO dto = montarComandoDto(comando);
+        try {
+            String resposta = comandoSessions.sendToUsuarioAndWait(id, estacaoId, objectMapper.writeValueAsString(dto),
+                    timeoutSegundos(dto.getAction()));
+            return interpretarAck(dto, resposta, id, "estacao " + estacaoId);
+        } catch (TimeoutException e) {
+            log.warn("Timeout WebSocket comando action={} clienteId={} estacao={}", dto.getAction(), id, estacaoId);
+            return ResultadoComandoDesktop.falha("timeout");
+        } catch (Exception e) {
+            log.warn("Erro WebSocket comando action={} clienteId={} estacao={}", dto.getAction(), id, estacaoId, e);
+            return ResultadoComandoDesktop.falha(e.getMessage());
+        }
+    }
+
     /**
      * Envia cadastro diretamente para a estação principal aguardando ACK simples ({@code "ok"}).
      */

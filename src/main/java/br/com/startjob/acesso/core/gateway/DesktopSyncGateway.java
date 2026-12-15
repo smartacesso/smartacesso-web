@@ -74,6 +74,13 @@ public interface DesktopSyncGateway {
     ResultadoComandoDesktop enviarComandoTodasEstacoes(Long clienteId, ComandoDesktop comando);
 
     /**
+     * Envia um comando a uma estação (id da conta de máquina, o sub do token dela) e aguarda o ACK.
+     */
+    default ResultadoComandoDesktop enviarComandoEstacao(Long clienteId, Long estacaoId, ComandoDesktop comando) {
+        return ResultadoComandoDesktop.falha("nao_suportado");
+    }
+
+    /**
      * Indica se ao menos uma estação desktop do cliente está conectada no canal de cadastro.
      */
     boolean isClienteConectado(Long clienteId);

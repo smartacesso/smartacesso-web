@@ -46,4 +46,6 @@ public record ComandoDesktop(
     public static final String SYNC_PHOTOS_FROM_WEB = "SYNC_PHOTOS_FROM_WEB";
     public static final String CLEAR_HIK_ERRORS = "CLEAR_HIK_ERRORS";
     public static final String ACCESS_NOTIFICATION = "ACCESS_NOTIFICATION";
+    /** Baixa e instala agora a versão publicada ({@code identifier} = versão). */
+    public static final String ATUALIZAR_ESTACAO = "ATUALIZAR_ESTACAO";
 }
