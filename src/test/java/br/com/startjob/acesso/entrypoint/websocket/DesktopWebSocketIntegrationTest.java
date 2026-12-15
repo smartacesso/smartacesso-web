@@ -212,6 +212,29 @@ class DesktopWebSocketIntegrationTest {
     }
 
     @Test
+    @DisplayName("Canal /ws/liberacao: conecta com JWT de estacao na query, como o Core, e recusa sem token")
+    void deveConectarNoCanalDeLiberacao() throws Exception {
+        StandardWebSocketClient client = new StandardWebSocketClient();
+
+        assertThrows(ExecutionException.class, () -> client.execute(
+                new RecordingHandler(new LinkedBlockingQueue<>(), null),
+                new WebSocketHttpHeaders(),
+                URI.create(wsUrl("/ws/liberacao/" + cliente.getId()))
+        ).get(5, TimeUnit.SECONDS));
+
+        WebSocketSession ws = client.execute(
+                new RecordingHandler(new LinkedBlockingQueue<>(), null),
+                new WebSocketHttpHeaders(),
+                URI.create(wsUrl("/ws/liberacao/" + cliente.getId() + "?access_token=" + stationTokenSecundaria))
+        ).get(5, TimeUnit.SECONDS);
+        try {
+            assertTrue(ws.isOpen());
+        } finally {
+            closeQuietly(ws);
+        }
+    }
+
+    @Test
     @DisplayName("Deve conectar com JWT de estacao (header e query), entregar cadastro fan-out e SYNC_ONE_FACE com ACK")
     void deveEntregarCadastroEFacialComAck() throws Exception {
         StandardWebSocketClient client = new StandardWebSocketClient();

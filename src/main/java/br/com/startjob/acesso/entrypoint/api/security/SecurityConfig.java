@@ -70,6 +70,7 @@ public class SecurityConfig {
                                 "/ws/cadastro/**",
                                 "/ws/local/**",
                                 "/ws/comando/**",
+                                "/ws/liberacao/**",
                                 // Aprovação pública do totem: autenticada por cliente + token válido
                                 "/api/v1/public/aprovacoes-totem",
                                 "/api/v1/public/aprovacoes-totem/**",
