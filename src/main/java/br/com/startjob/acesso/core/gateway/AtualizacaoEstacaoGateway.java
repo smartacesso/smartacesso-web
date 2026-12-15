@@ -14,7 +14,7 @@ public interface AtualizacaoEstacaoGateway {
 
     /** Grava o instalador (calcula SHA-256 e tamanho) e passa a valer no lugar do anterior. */
     AtualizacaoEstacao publicar(Long clienteId, String versao, InputStream conteudo, AtualizacaoEstacao.Alcance alcance,
-                                List<Long> estacoes, String publicadoPor);
+                                List<Long> estacoes, boolean reverter, String publicadoPor);
 
     void remover(Long clienteId);
 

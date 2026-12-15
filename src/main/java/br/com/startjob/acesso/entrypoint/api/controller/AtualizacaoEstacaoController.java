@@ -37,17 +37,18 @@ public class AtualizacaoEstacaoController {
         return useCase.consultar().map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
     }
 
-    @Operation(summary = "Publica o instalador da estação; vale no lugar do anterior")
+    @Operation(summary = "Publica o instalador da estação; vale no lugar do anterior. reverter=true volta versão")
     @PostMapping(value = "/atualizacao", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<AtualizacaoEstacao> publicar(@RequestParam String versao,
                                                        @RequestParam(required = false) AtualizacaoEstacao.Alcance alcance,
                                                        @RequestParam(required = false) List<Long> estacoes,
+                                                       @RequestParam(defaultValue = "false") boolean reverter,
                                                        @RequestPart("arquivo") MultipartFile arquivo) throws IOException {
         if (arquivo == null || arquivo.isEmpty()) {
             throw new BusinessException("Envie o instalador da estação.");
         }
         try (InputStream in = arquivo.getInputStream()) {
-            return ResponseEntity.ok(useCase.publicar(versao, arquivo.getOriginalFilename(), in, alcance, estacoes));
+            return ResponseEntity.ok(useCase.publicar(versao, arquivo.getOriginalFilename(), in, alcance, estacoes, reverter));
         }
     }
 

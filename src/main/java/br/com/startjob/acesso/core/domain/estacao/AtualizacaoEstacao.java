@@ -8,6 +8,7 @@ import java.util.List;
  *
  * @param alcance  TODAS as estações do cliente ou só as SELECIONADAS (piloto)
  * @param estacoes ids das estações quando o alcance é SELECIONADAS
+ * @param reverter também vale para estação numa versão mais nova (voltar versão); sem isso, só atualiza para cima
  */
 public record AtualizacaoEstacao(
         String versao,
@@ -17,10 +18,17 @@ public record AtualizacaoEstacao(
         LocalDateTime publicadoEm,
         String publicadoPor,
         Alcance alcance,
-        List<Long> estacoes
+        List<Long> estacoes,
+        boolean reverter
 ) {
 
     public enum Alcance { TODAS, SELECIONADAS }
+
+    /** Se a estação com esta versão instalada deve instalar a publicada. */
+    public boolean deveInstalar(String versaoInstalada) {
+        int c = VersaoPacote.comparar(versaoInstalada, versao);
+        return reverter ? c != 0 : c < 0;
+    }
 
     public boolean valePara(Long estacaoId) {
         return alcance == Alcance.TODAS || (estacoes != null && estacaoId != null && estacoes.contains(estacaoId));

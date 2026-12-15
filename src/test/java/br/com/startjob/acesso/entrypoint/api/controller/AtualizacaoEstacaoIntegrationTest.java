@@ -113,6 +113,33 @@ class AtualizacaoEstacaoIntegrationTest {
     }
 
     @Test
+    @DisplayName("Voltar versão: sem a opção a estação mais nova fica; com ela, toda estação diferente recebe a publicada")
+    void voltarVersao() throws Exception {
+        publicar("1.10.41", "TODAS", null).andExpect(status().isOk());
+        mockMvc.perform(get("/restful-services/access/atualizacao-estacao").param("versao", "1.10.42")
+                        .header("Authorization", "Bearer " + estacao(7L)))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(multipart("/api/v1/estacoes/atualizacao")
+                        .file(new MockMultipartFile("arquivo", "SmartAcesso-Setup-1.10.41.exe",
+                                "application/octet-stream", instalador))
+                        .param("versao", "1.10.41").param("alcance", "TODAS").param("reverter", "true")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reverter").value(true));
+        mockMvc.perform(get("/restful-services/access/atualizacao-estacao").param("versao", "1.10.42")
+                        .header("Authorization", "Bearer " + estacao(7L)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.versao").value("1.10.41"));
+        mockMvc.perform(get("/restful-services/access/atualizacao-estacao").param("versao", "1.10.40")
+                        .header("Authorization", "Bearer " + estacao(7L)))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/restful-services/access/atualizacao-estacao").param("versao", "1.10.41")
+                        .header("Authorization", "Bearer " + estacao(7L)))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
     @DisplayName("Piloto: só as estações escolhidas veem a versão e baixam o arquivo")
     void piloto() throws Exception {
         publicar("1.0.41", "SELECIONADAS", "7").andExpect(status().isOk());

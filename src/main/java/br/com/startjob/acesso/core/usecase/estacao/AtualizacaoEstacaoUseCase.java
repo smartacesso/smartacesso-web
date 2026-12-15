@@ -38,7 +38,7 @@ public class AtualizacaoEstacaoUseCase {
     }
 
     public AtualizacaoEstacao publicar(String versao, String nomeArquivo, InputStream conteudo,
-                                       AtualizacaoEstacao.Alcance alcance, List<Long> estacoes) {
+                                       AtualizacaoEstacao.Alcance alcance, List<Long> estacoes, boolean reverter) {
         Usuario u = usuario(WebPermissao.ESTACAO_EDITAR);
         if (!VersaoPacote.valida(versao)) {
             throw new BusinessException("Versão inválida. Use números separados por ponto, como 1.0.40.");
@@ -51,7 +51,7 @@ public class AtualizacaoEstacaoUseCase {
             throw new BusinessException("Escolha ao menos uma estação para o piloto.");
         }
         return gateway.publicar(u.getCliente().getId(), versao, conteudo, a,
-                estacoes == null ? List.of() : estacoes, u.getLogin());
+                estacoes == null ? List.of() : estacoes, reverter, u.getLogin());
     }
 
     public void remover() {
@@ -76,7 +76,7 @@ public class AtualizacaoEstacaoUseCase {
     public Optional<AtualizacaoEstacao> paraEstacao(Long clienteId, Long estacaoId, String versaoInstalada) {
         return gateway.buscar(clienteId)
                 .filter(a -> a.valePara(estacaoId))
-                .filter(a -> VersaoPacote.comparar(versaoInstalada, a.versao()) < 0);
+                .filter(a -> a.deveInstalar(versaoInstalada));
     }
 
     /** Arquivo para a estação baixar; só se a publicação vale para ela. */

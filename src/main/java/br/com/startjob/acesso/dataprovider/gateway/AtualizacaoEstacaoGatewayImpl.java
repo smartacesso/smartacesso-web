@@ -63,7 +63,8 @@ public class AtualizacaoEstacaoGatewayImpl implements AtualizacaoEstacaoGateway 
 
     @Override
     public AtualizacaoEstacao publicar(Long clienteId, String versao, InputStream conteudo,
-                                       AtualizacaoEstacao.Alcance alcance, List<Long> estacoes, String publicadoPor) {
+                                       AtualizacaoEstacao.Alcance alcance, List<Long> estacoes, boolean reverter,
+                                       String publicadoPor) {
         Path pasta = pasta(clienteId);
         try {
             Files.createDirectories(pasta);
@@ -79,12 +80,12 @@ public class AtualizacaoEstacaoGatewayImpl implements AtualizacaoEstacaoGateway 
             }
             AtualizacaoEstacao a = new AtualizacaoEstacao(versao.trim(), "SmartAcesso-Setup-" + versao.trim() + ".exe",
                     HexFormat.of().formatHex(sha.digest()), tamanho, LocalDateTime.now(), publicadoPor, alcance,
-                    alcance == AtualizacaoEstacao.Alcance.SELECIONADAS ? List.copyOf(estacoes) : List.of());
+                    alcance == AtualizacaoEstacao.Alcance.SELECIONADAS ? List.copyOf(estacoes) : List.of(), reverter);
             Files.move(temp, pasta.resolve(INSTALADOR), StandardCopyOption.REPLACE_EXISTING,
                     StandardCopyOption.ATOMIC_MOVE);
             JSON.writeValue(pasta.resolve(DADOS).toFile(), a);
-            log.info("Atualização da estação publicada: cliente={} versao={} tamanho={} sha256={} alcance={}",
-                    clienteId, a.versao(), tamanho, a.sha256(), alcance);
+            log.info("Atualização da estação publicada: cliente={} versao={} tamanho={} sha256={} alcance={} reverter={}",
+                    clienteId, a.versao(), tamanho, a.sha256(), alcance, reverter);
             return a;
         } catch (IOException e) {
             throw new UncheckedIOException("Não foi possível gravar o instalador", e);
