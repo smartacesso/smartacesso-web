@@ -15,7 +15,9 @@ public record SaudeEstacoesResponse(
         long atencao,
         long ok,
         long catracas,
-        long catracasDesconectadas
+        long catracasDesconectadas,
+        /** Aviso do servidor (ex.: MySQL com pouca memória); nulo quando está tudo certo. */
+        String avisoServidor
 ) {
 
     /**
@@ -61,9 +63,10 @@ public record SaudeEstacoesResponse(
     public record CatracaResponse(String nome, String estado) {
     }
 
-    public static SaudeEstacoesResponse from(ResumoSaude r, long semSinalAposSegundos) {
+    public static SaudeEstacoesResponse from(ResumoSaude r, long semSinalAposSegundos, String avisoServidor) {
         return new SaudeEstacoesResponse(r.agora(), semSinalAposSegundos,
                 r.estacoes().stream().map(EstacaoResponse::from).toList(),
-                r.criticas(), r.semSinal(), r.atencao(), r.ok(), r.catracas(), r.catracasDesconectadas());
+                r.criticas(), r.semSinal(), r.atencao(), r.ok(), r.catracas(), r.catracasDesconectadas(),
+                avisoServidor);
     }
 }
