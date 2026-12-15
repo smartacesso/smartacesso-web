@@ -92,10 +92,13 @@ public class RegistroAcessoGatewayImpl implements RegistroAcessoGateway {
         }
 
         // Mesmo pedestre e data: a estação atualiza o NÃO GIROU quando gira (mesmo accessDate).
+        // A data é comparada por segundo (ver inicioDoSegundo): reenvio com milissegundos não duplica.
         if (logEstacao.data() != null) {
+            LocalDateTime inicio = inicioDoSegundo(logEstacao.data());
             AcessoEntity existente = primeiro(em.createQuery("select a from AcessoEntity a where a.pedestre.id = :p "
-                    + "and a.data = :d order by a.id", AcessoEntity.class)
-                    .setParameter("p", pedestre.getId()).setParameter("d", logEstacao.data()));
+                    + "and a.data >= :d0 and a.data <= :d1 order by a.id", AcessoEntity.class)
+                    .setParameter("p", pedestre.getId())
+                    .setParameter("d0", inicio).setParameter("d1", fimDoSegundo(inicio)));
             if (existente != null) {
                 if (atualizar(existente, logEstacao, pedestre, cliente)) {
                     return resultado(logEstacao, LogAcessoEstacao.Situacao.ATUALIZADO, existente.getId(), pedestre);
@@ -137,17 +140,32 @@ public class RegistroAcessoGatewayImpl implements RegistroAcessoGateway {
         return resultado(logEstacao, LogAcessoEstacao.Situacao.GRAVADO, novo.getId(), pedestre);
     }
 
+    /**
+     * A coluna DATA é DATETIME sem fração. Até esta correção a hora chegava com milissegundos e o MySQL
+     * arredondava ao gravar (09:07:07.6 virou 09:07:08), então o reenvio nunca batia com o registro e
+     * gravava outro. Agora a hora chega cortada no segundo; a busca aceita o próprio segundo e o seguinte
+     * para reconhecer também os registros antigos arredondados para cima.
+     */
+    static LocalDateTime inicioDoSegundo(LocalDateTime data) {
+        return data.truncatedTo(ChronoUnit.SECONDS);
+    }
+
+    static LocalDateTime fimDoSegundo(LocalDateTime inicio) {
+        return inicio.plusSeconds(1);
+    }
+
     private boolean semPedestreJaGravado(Long clienteId, LogAcessoEstacao l) {
         if (l.data() == null) {
             return false;
         }
         StringBuilder jpql = new StringBuilder("select count(a) from AcessoEntity a where a.pedestre is null "
-                + "and a.data = :d and a.cliente.id = :c");
+                + "and a.data >= :d0 and a.data <= :d1 and a.cliente.id = :c");
         jpql.append(vazio(l.equipamento()) ? " and (a.equipamento is null or a.equipamento = '')" : " and a.equipamento = :e");
         jpql.append(vazio(l.cartaoAcessoRecebido())
                 ? " and (a.cartaoAcessoRecebido is null or a.cartaoAcessoRecebido = '')" : " and a.cartaoAcessoRecebido = :k");
         TypedQuery<Long> q = em.createQuery(jpql.toString(), Long.class)
-                .setParameter("d", l.data()).setParameter("c", clienteId);
+                .setParameter("d0", inicioDoSegundo(l.data())).setParameter("d1", fimDoSegundo(inicioDoSegundo(l.data())))
+                .setParameter("c", clienteId);
         if (!vazio(l.equipamento())) {
             q.setParameter("e", l.equipamento());
         }

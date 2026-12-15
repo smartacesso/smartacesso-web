@@ -85,6 +85,48 @@ class RegisterLogIntegrationTest {
     }
 
     @Test
+    @DisplayName("Hora com milissegundos grava cortada no segundo; o reenvio não duplica")
+    void milissegundosNaoDuplicam() throws Exception {
+        PedestreEntity ana = pedestre("Ana", TipoPedestre.PEDESTRE);
+        em.flush();
+        String corpo = lote(item(ana.getId(), quando.plusNanos(607_000_000), "ATIVO", "ENTRADA", false, "123"));
+
+        enviar(corpo);
+        enviar(corpo);
+        enviar(corpo);
+
+        List<AcessoEntity> acessos = acessos();
+        assertThat(acessos).hasSize(1);
+        assertThat(acessos.getFirst().getData()).isEqualTo(quando);
+        verify(desktopSyncGateway, times(1)).notificarAcesso(any(), any(), eq(7L));
+    }
+
+    @Test
+    @DisplayName("Registro antigo que o MySQL arredondou para o segundo seguinte reconhece o reenvio")
+    void registroAntigoArredondadoParaCima() throws Exception {
+        PedestreEntity ana = pedestre("Ana", TipoPedestre.PEDESTRE);
+        em.flush();
+        // Como ficou gravado antes da correção: 09:30:15.607 virou 09:30:16 na coluna sem fração.
+        enviar(lote(item(ana.getId(), quando.plusSeconds(1), "ATIVO", "ENTRADA", false, "123")));
+
+        enviar(lote(item(ana.getId(), quando.plusNanos(607_000_000), "ATIVO", "ENTRADA", false, "123")));
+
+        assertThat(acessos()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Cartão desconhecido com milissegundos também não duplica no reenvio")
+    void semPedestreComMilissegundos() throws Exception {
+        String corpo = lote(item(999_999_999L, quando.plusNanos(820_000_000), "NEGADO", "ENTRADA", true, "777"));
+        enviar(corpo);
+        enviar(corpo);
+
+        List<AcessoEntity> acessos = acessos();
+        assertThat(acessos).hasSize(1);
+        assertThat(acessos.getFirst().getPedestre()).isNull();
+    }
+
+    @Test
     @DisplayName("INDEFINIDO não espalha; o giro em até 10 s completa o mesmo registro")
     void indefinidoCompletadoPeloGiro() throws Exception {
         PedestreEntity ana = pedestre("Ana", TipoPedestre.PEDESTRE);

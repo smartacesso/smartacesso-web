@@ -20,6 +20,7 @@ import tools.jackson.databind.JsonNode;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -81,8 +82,10 @@ public class AcessoEstacaoController {
         if (vazio(usuario) || vazio(data) || vazio(status)) {
             return null;
         }
+        // A coluna DATA não guarda milissegundos e o MySQL arredondaria (09:07:07.6 vira 09:07:08).
+        // Cortar no segundo deixa igual ao que a estação mostra e permite reconhecer o reenvio.
         LocalDateTime quando = LocalDateTime.ofInstant(Instant.ofEpochMilli(Long.parseLong(data.trim())),
-                ZoneId.systemDefault());
+                ZoneId.systemDefault()).truncatedTo(ChronoUnit.SECONDS);
         String local = item.has("location") ? texto(item, "location") : "--";
         JsonNode bloquear = item.get("bloquearSaida");
         return new LogAcessoEstacao(
