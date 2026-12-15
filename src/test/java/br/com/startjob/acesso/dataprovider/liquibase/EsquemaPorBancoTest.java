@@ -123,6 +123,11 @@ class EsquemaPorBancoTest {
                     erros.add("tabela que falta: " + tabela.getName());
                     continue;
                 }
+                // No SQL Server o Hibernate só acha a tabela com o nome na mesma caixa (visto num SQL Server real).
+                if (db.getShortName().equals("mssql") && !tabela.getName().equals(modelo.nomes.get(chave(tabela.getName())))) {
+                    erros.add("tabela com outra caixa: %s criada como %s".formatted(tabela.getName(),
+                            modelo.nomes.get(chave(tabela.getName()))));
+                }
                 for (Column coluna : tabela.getColumns()) {
                     String ddl = colunas.get(chave(coluna.getName()));
                     if (ddl == null) {
@@ -149,6 +154,8 @@ class EsquemaPorBancoTest {
 
     static final class Modelo {
         final Map<String, Map<String, String>> tabelas = new LinkedHashMap<>();
+        /** Nome da tabela como foi criado (a chave de {@link #tabelas} é em maiúsculas). */
+        final Map<String, String> nomes = new LinkedHashMap<>();
         final Set<String> indices = new LinkedHashSet<>();
         final Set<String> sequencias = new LinkedHashSet<>();
         final Map<String, String> registro = new LinkedHashMap<>();
@@ -216,6 +223,7 @@ class EsquemaPorBancoTest {
                     colunas.put(chave(col.getName()), tipo(col.getType(), db));
                 }
                 m.tabelas.put(chave(t.getTableName()), colunas);
+                m.nomes.put(chave(t.getTableName()), t.getTableName());
             }
             case AddColumnChange a -> a.getColumns().forEach(col ->
                     tabela(m, a.getTableName(), cs).put(chave(col.getName()), tipo(col.getType(), db)));
@@ -226,7 +234,11 @@ class EsquemaPorBancoTest {
             }
             case ModifyDataTypeChange md -> tabela(m, md.getTableName(), cs).put(chave(md.getColumnName()),
                     tipo(md.getNewDataType(), db));
-            case RenameTableChange r -> m.tabelas.put(chave(r.getNewTableName()), m.tabelas.remove(chave(r.getOldTableName())));
+            case RenameTableChange r -> {
+                m.tabelas.put(chave(r.getNewTableName()), m.tabelas.remove(chave(r.getOldTableName())));
+                m.nomes.remove(chave(r.getOldTableName()));
+                m.nomes.put(chave(r.getNewTableName()), r.getNewTableName());
+            }
             case DropTableChange d -> m.tabelas.remove(chave(d.getTableName()));
             case CreateSequenceChange s -> m.sequencias.add(chave(s.getSequenceName()));
             case CreateIndexChange i -> m.indices.add(chave(i.getIndexName()));

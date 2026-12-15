@@ -132,6 +132,16 @@ dois, os testes são pulados.
 .\mvnw.cmd test "-Dtest=*SqlServerIT,*OracleIT"
 ```
 
+SQL Server local com autenticação do Windows (TCP/IP ligado na instância, banco vazio já criado): o driver precisa da
+DLL `mssql-jdbc_auth` da mesma versão do `mssql-jdbc` (`.\mvnw.cmd dependency:copy "-Dartifact=com.microsoft.sqlserver:mssql-jdbc_auth:13.4.0.x64:dll" "-DoutputDirectory=PASTA"`):
+
+```powershell
+$env:SMARTACESSO_IT_SQLSERVER_URL="jdbc:sqlserver://127.0.0.1:1433;databaseName=smartacesso_it;integratedSecurity=true;encrypt=false"; .\mvnw.cmd test "-Dtest=*SqlServerIT" "-DargLine=-Djava.library.path=PASTA"
+```
+
+Já rodados: os 23 testes `*SqlServerIT` passaram num SQL Server 2025 Express (17.0) do zero. Os `*OracleIT` ainda não
+rodaram contra um Oracle de verdade (só a validação offline do `EsquemaPorBancoTest`).
+
 Convivência com o legado (precisa de um MySQL com o schema de produção, só estrutura):
 
 ```powershell

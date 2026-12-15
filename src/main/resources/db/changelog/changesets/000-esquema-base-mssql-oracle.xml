@@ -16,6 +16,9 @@
         (MARK_RAN), o 002-011 seguem o 001 e o 012-014/027 são só do MySQL. O 015 em diante roda normalmente.
         Banco do legado (tabelas já existem): este também é só registrado, como o 001.
 
+        Nomes como o Hibernate procura: as tabelas de vínculo do responsável em minúsculas, como o 012 deixa
+        no MySQL e como o legado cria (no SQL Server o Hibernate não acha PEDESTRE_RESPONSAVEL).
+
         Tipos: os nomes abaixo são os mesmos do MySQL; os tipos próprios em
         br.com.startjob.acesso.dataprovider.liquibase ajustam o que muda em cada banco (datetime2,
         NUMBER(1), VARCHAR2 em caracteres). Datas sem fuso, em horário local, como no MySQL.
@@ -736,7 +739,7 @@
             <column name="ID_CLIENTE" type="BIGINT"/>
         </createTable>
 
-        <createTable tableName="PEDESTRE_RESPONSAVEL">
+        <createTable tableName="pedestre_responsavel">
             <column name="ID_PEDESTRE" type="BIGINT">
                 <constraints nullable="false"/>
             </column>
@@ -745,7 +748,7 @@
             </column>
         </createTable>
 
-        <createTable tableName="PEDESTRE_RESPONSIBLE_ENTITY">
+        <createTable tableName="pedestre_responsible_entity">
             <column name="ID_PEDESTRE" type="BIGINT">
                 <constraints nullable="false"/>
             </column>
@@ -795,13 +798,13 @@
                                  constraintName="FK_PEDEQUIP_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
         <addForeignKeyConstraint baseTableName="TB_RESPONSIBLE" baseColumnNames="ID_CLIENTE"
                                  constraintName="FK_RESPONSIBLE_CLIENTE" referencedTableName="TB_CLIENTE" referencedColumnNames="ID_CLIENTE"/>
-        <addForeignKeyConstraint baseTableName="PEDESTRE_RESPONSAVEL" baseColumnNames="ID_PEDESTRE"
+        <addForeignKeyConstraint baseTableName="pedestre_responsavel" baseColumnNames="ID_PEDESTRE"
                                  constraintName="FK_PEDRESP_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
-        <addForeignKeyConstraint baseTableName="PEDESTRE_RESPONSAVEL" baseColumnNames="ID_RESPONSAVEL"
+        <addForeignKeyConstraint baseTableName="pedestre_responsavel" baseColumnNames="ID_RESPONSAVEL"
                                  constraintName="FK_PEDRESP_RESPONSAVEL" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
-        <addForeignKeyConstraint baseTableName="PEDESTRE_RESPONSIBLE_ENTITY" baseColumnNames="ID_PEDESTRE"
+        <addForeignKeyConstraint baseTableName="pedestre_responsible_entity" baseColumnNames="ID_PEDESTRE"
                                  constraintName="FK_PEDRESPENT_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>
-        <addForeignKeyConstraint baseTableName="PEDESTRE_RESPONSIBLE_ENTITY" baseColumnNames="ID_RESPONSIBLE"
+        <addForeignKeyConstraint baseTableName="pedestre_responsible_entity" baseColumnNames="ID_RESPONSIBLE"
                                  constraintName="FK_PEDRESPENT_RESPONSIBLE" referencedTableName="TB_RESPONSIBLE" referencedColumnNames="ID_RESPONSIBLE"/>
         <addForeignKeyConstraint baseTableName="TB_BIOMETRIA" baseColumnNames="ID_PEDESTRE"
                                  constraintName="FK_BIOMETRIA_PEDESTRE" referencedTableName="TB_PEDESTRE" referencedColumnNames="ID_PEDESTRE"/>

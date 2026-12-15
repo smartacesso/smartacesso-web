@@ -52,3 +52,6 @@
 027-tb-cadastro-externo-primeira-foto::smartacesso=9:fc1008397fcd2018c9c1be8bd38c2cbf
 027-tb-cadastro-externo-segunda-foto::smartacesso=9:66b3bdec3b579e3ccdde0caa52765fc1
 027-tb-cadastro-externo-terceira-foto::smartacesso=9:f685a818b3d62aed808132e03cb17423
+000-esquema-base-mssql-oracle::smartacesso=9:ca0568fb21b5587d2bfdb6dfef55b763
+000-seq-correspondencia-mssql::smartacesso=9:dc3d1860344327f6a10c9c534d130419
+000-seq-correspondencia-oracle::smartacesso=9:b6a78c4083540e6aa3b3596860308f8d

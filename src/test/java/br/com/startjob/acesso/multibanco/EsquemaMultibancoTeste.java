@@ -47,7 +47,7 @@ abstract class EsquemaMultibancoTeste {
         assertThat(exec).containsEntry("000-esquema-base-mssql-oracle", "EXECUTED")
                 .containsEntry("001-initial-schema", "MARK_RAN")
                 .containsEntry("011-aviso-app-schema", "MARK_RAN")
-                .containsEntry("016-tb-estacao-saude", "MARK_RAN")
+                .containsEntry("016-tb-estacao-saude", "EXECUTED")
                 .containsEntry("015-idx-acesso-relatorio-base", "EXECUTED")
                 .doesNotContainKey("012-ids-identity-como-legado")
                 .doesNotContainKey("013-tipos-como-legado");
