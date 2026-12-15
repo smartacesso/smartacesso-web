@@ -24,6 +24,13 @@ public interface AcessoConsultaGateway {
 
     long contar(FiltroAcessos filtro);
 
+    /**
+     * Próximo lote da exportação, na ordem do relatório (data e id decrescentes), depois da última linha
+     * entregue. Sem OFFSET nem contagem: cada lote começa onde o anterior parou.
+     * Com {@code depoisDe} nulo, começa do mais recente.
+     */
+    List<LinhaAcesso> proximoLote(FiltroAcessos filtro, LinhaAcesso depoisDe, int limite);
+
     /** Pessoas diferentes com acesso no filtro (liberações manuais não contam). */
     long contarPessoas(FiltroAcessos filtro);
 

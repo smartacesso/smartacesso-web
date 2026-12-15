@@ -101,15 +101,21 @@ public class RelatorioAcessosUseCase {
                     "O filtro tem %d acessos. O limite para exportar é %d. Diminua o período ou use mais filtros.",
                     total, LIMITE_EXPORTACAO));
         }
+        // Antes: páginas com OFFSET (cada lote relia tudo o que já tinha saído) e uma contagem do
+        // período inteiro por lote. Agora cada lote continua da última linha entregue.
         long entregues = 0;
-        int pagina = 0;
+        LinhaAcesso ultima = null;
         while (entregues < total) {
-            List<LinhaAcesso> lote = acessos.buscar(f, PageRequest.of(pagina++, LOTE_EXPORTACAO)).getContent();
+            List<LinhaAcesso> lote = acessos.proximoLote(f, ultima, LOTE_EXPORTACAO);
             if (lote.isEmpty()) {
                 break;
             }
             lote.forEach(destino);
             entregues += lote.size();
+            ultima = lote.getLast();
+            if (lote.size() < LOTE_EXPORTACAO) {
+                break;
+            }
         }
         return entregues;
     }

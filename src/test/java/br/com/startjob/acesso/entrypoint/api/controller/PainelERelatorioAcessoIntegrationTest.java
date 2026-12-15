@@ -236,6 +236,31 @@ class PainelERelatorioAcessoIntegrationTest {
     }
 
     @Test
+    @DisplayName("Exportação com mais de um lote: cada passagem sai uma vez, mesmo com várias no mesmo segundo")
+    void exportaVariosLotes() throws Exception {
+        PedestreEntity bia = pessoa("Bia Lote", TipoPedestre.PEDESTRE, cliente, null);
+        LocalDateTime base = LocalDateTime.of(2026, 3, 12, 8, 0);
+        int quantidade = 4_500; // lotes de 2.000: dois cheios e um pela metade
+        for (int i = 0; i < quantidade; i++) {
+            // três passagens por segundo: o desempate pelo id não pode perder nem repetir linha entre lotes
+            em.persist(novo(bia, base.plusSeconds(i / 3), "ENTRADA", "ATIVO", "Catraca 1", "n" + i));
+        }
+        em.flush();
+
+        byte[] corpo = mockMvc.perform(get("/api/v1/relatorios/acessos/exportar")
+                        .param("de", "2026-03-12").param("ate", "2026-03-12")
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        String[] linhas = new String(corpo, StandardCharsets.UTF_8).split("\r\n");
+
+        assertThat(linhas).hasSize(quantidade + 1);
+        assertThat(java.util.Arrays.stream(linhas).skip(1).distinct().count()).isEqualTo(quantidade);
+        assertThat(linhas[1]).startsWith("12/03/2026 08:24:59;Bia Lote");
+        assertThat(linhas[quantidade]).startsWith("12/03/2026 08:00:00;Bia Lote");
+    }
+
+    @Test
     @DisplayName("Exportação em CSV com BOM, uma linha por acesso e liberação manual identificada")
     void exportaCsv() throws Exception {
         byte[] corpo = mockMvc.perform(get("/api/v1/relatorios/acessos/exportar")

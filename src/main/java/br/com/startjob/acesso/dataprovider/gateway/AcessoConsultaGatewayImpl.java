@@ -66,6 +66,27 @@ public class AcessoConsultaGatewayImpl implements AcessoConsultaGateway {
     }
 
     @Override
+    public List<LinhaAcesso> proximoLote(FiltroAcessos filtro, LinhaAcesso depoisDe, int limite) {
+        Where w = where(filtro);
+        String jpql = w.jpql;
+        if (depoisDe != null) {
+            jpql += " and (a.data < :ultimaData or (a.data = :ultimaData and a.id < :ultimoId))";
+        }
+        TypedQuery<LinhaAcesso> q = em.createQuery(
+                "select new br.com.startjob.acesso.core.domain.relatorio.LinhaAcesso("
+                        + "a.id, a.data, p.id, p.nome, p.tipo, p.matricula, e.nome, a.equipamento, a.local, "
+                        + "a.sentido, a.tipo, a.razao, a.cartaoAcessoRecebido)"
+                        + FROM + jpql + " order by a.data desc, a.id desc", LinhaAcesso.class);
+        w.aplicar(q);
+        if (depoisDe != null) {
+            q.setParameter("ultimaData", depoisDe.data());
+            q.setParameter("ultimoId", depoisDe.id());
+        }
+        q.setMaxResults(limite);
+        return q.getResultList();
+    }
+
+    @Override
     public long contar(FiltroAcessos filtro) {
         Where w = where(filtro);
         TypedQuery<Long> q = em.createQuery("select count(a)" + FROM + w.jpql, Long.class);
