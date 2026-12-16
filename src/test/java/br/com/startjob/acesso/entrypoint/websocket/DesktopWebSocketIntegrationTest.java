@@ -494,6 +494,37 @@ class DesktopWebSocketIntegrationTest {
         }
     }
 
+    @Test
+    @DisplayName("ACCESS_NOTIFICATION com foto (~200 KB) passa pelo canal de comando sem derrubar a conexão (1009)")
+    void notificacaoComFotoGrandeNaoDerrubaOCanal() throws Exception {
+        // O cliente de teste também precisa aceitar mensagem grande (o padrão do Tomcat é 8 KB).
+        jakarta.websocket.WebSocketContainer container = jakarta.websocket.ContainerProvider.getWebSocketContainer();
+        container.setDefaultMaxTextMessageBufferSize(4 * 1024 * 1024);
+        StandardWebSocketClient client = new StandardWebSocketClient(container);
+        BlockingQueue<String> principalMsgs = new LinkedBlockingQueue<>();
+
+        WebSocketHttpHeaders hPrincipal = new WebSocketHttpHeaders();
+        hPrincipal.setBearerAuth(stationTokenPrincipal);
+        WebSocketSession wsPrincipal = client.execute(new RecordingHandler(principalMsgs, null), hPrincipal,
+                URI.create(wsUrl("/ws/comando/" + cliente.getId() + "?principal=true"))).get(5, TimeUnit.SECONDS);
+        WebSocketHttpHeaders hSecundaria = new WebSocketHttpHeaders();
+        hSecundaria.setBearerAuth(stationTokenSecundaria);
+        WebSocketSession wsSecundaria = client.execute(new RecordingHandler(new LinkedBlockingQueue<>(), null),
+                hSecundaria, URI.create(wsUrl("/ws/comando/" + cliente.getId()))).get(5, TimeUnit.SECONDS);
+        try {
+            String foto = "A".repeat(200 * 1024);
+            wsSecundaria.sendMessage(new TextMessage("{\"action\":\"ACCESS_NOTIFICATION\",\"payload\":{\"name\":\"Gisele\","
+                    + "\"authorized\":true,\"message\":\"ENTRADA\",\"base64Image\":\"" + foto + "\"}}"));
+
+            String recebida = principalMsgs.poll(5, TimeUnit.SECONDS);
+            assertNotNull(recebida, "A principal não recebeu a notificação com foto");
+            assertTrue(recebida.contains(foto));
+            assertTrue(wsSecundaria.isOpen(), "A web derrubou o canal da estação que mandou a notificação");
+        } finally {
+            closeQuietly(wsPrincipal, wsSecundaria);
+        }
+    }
+
     private String wsUrl(String pathAndQuery) {
         return "ws://localhost:" + port + "/sistema" + pathAndQuery;
     }

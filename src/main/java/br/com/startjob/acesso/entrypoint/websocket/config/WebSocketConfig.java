@@ -28,6 +28,7 @@ import java.util.Arrays;
  *     <li>{@code /sistema/ws/liberacao/{clienteId}} (liberação Hikvision e inventário de câmeras)</li>
  * </ul>
  */
+@lombok.extern.slf4j.Slf4j
 @Configuration
 @EnableWebSocket
 public class WebSocketConfig implements WebSocketConfigurer {
@@ -92,13 +93,22 @@ public class WebSocketConfig implements WebSocketConfigurer {
     @Bean
     public ServletContextInitializer webSocketContainerBufferInitializer() {
         int maxBuffer = bufferSize();
-        return servletContext -> {
-            Object attr = servletContext.getAttribute("jakarta.websocket.server.ServerContainer");
-            if (attr instanceof ServerContainer container) {
-                container.setDefaultMaxTextMessageBufferSize(maxBuffer);
-                container.setDefaultMaxBinaryMessageBufferSize(maxBuffer);
+        // O ServletContextInitializer roda antes do WsSci do Tomcat criar o ServerContainer: o atributo ainda não
+        // existia, o limite não era aplicado e valia o padrão de 8 KB. ACCESS_NOTIFICATION com foto passava disso e
+        // a web fechava o canal da estação com 1009. O listener roda depois de todos os inicializadores.
+        return servletContext -> servletContext.addListener(new jakarta.servlet.ServletContextListener() {
+            @Override
+            public void contextInitialized(jakarta.servlet.ServletContextEvent event) {
+                Object attr = event.getServletContext().getAttribute("jakarta.websocket.server.ServerContainer");
+                if (attr instanceof ServerContainer container) {
+                    container.setDefaultMaxTextMessageBufferSize(maxBuffer);
+                    container.setDefaultMaxBinaryMessageBufferSize(maxBuffer);
+                    log.info("WebSocket: limite de mensagem {} bytes", maxBuffer);
+                } else {
+                    log.warn("WebSocket: ServerContainer ausente; o limite de mensagem ficou no padrão (8 KB)");
+                }
             }
-        };
+        });
     }
 
     private int bufferSize() {
