@@ -102,6 +102,14 @@ public class AtualizacaoEstacaoGatewayImpl implements AtualizacaoEstacaoGateway 
     }
 
     @Override
+    public AtualizacaoEstacao salvarDados(Long clienteId, AtualizacaoEstacao dados) {
+        JSON.writeValue(pasta(clienteId).resolve(DADOS).toFile(), dados);
+        log.info("Alcance da atualização da estação alterado: cliente={} versao={} alcance={} estacoes={} reverter={}",
+                clienteId, dados.versao(), dados.alcance(), dados.estacoes(), dados.reverter());
+        return dados;
+    }
+
+    @Override
     public void remover(Long clienteId) {
         try {
             Files.deleteIfExists(pasta(clienteId).resolve(DADOS));

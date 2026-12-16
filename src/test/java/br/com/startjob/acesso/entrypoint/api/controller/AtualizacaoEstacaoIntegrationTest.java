@@ -28,6 +28,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -137,6 +139,38 @@ class AtualizacaoEstacaoIntegrationTest {
         mockMvc.perform(get("/restful-services/access/atualizacao-estacao").param("versao", "1.10.41")
                         .header("Authorization", "Bearer " + estacao(7L)))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("Sem novo upload: Atualizar agora inclui a estação no piloto e Liberar para todas estende a todas")
+    void alcanceSemNovoUpload() throws Exception {
+        publicar("1.10.43", "SELECIONADAS", "7").andExpect(status().isOk());
+        mockMvc.perform(get("/restful-services/access/atualizacao-estacao").param("versao", "1.10.41")
+                        .header("Authorization", "Bearer " + estacao(9L)))
+                .andExpect(status().isNoContent());
+
+        // Estação 9 não está conectada no teste: o comando falha, mas ela entra no piloto.
+        mockMvc.perform(post("/api/v1/estacoes/9/atualizar-agora").header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(false));
+        mockMvc.perform(get("/api/v1/estacoes/atualizacao").header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(jsonPath("$.estacoes.length()").value(2));
+        mockMvc.perform(get("/restful-services/access/atualizacao-estacao").param("versao", "1.10.41")
+                        .header("Authorization", "Bearer " + estacao(9L)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(put("/api/v1/estacoes/atualizacao").contentType("application/json")
+                        .content("{\"alcance\":\"TODAS\"}").header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.alcance").value("TODAS"))
+                .andExpect(jsonPath("$.versao").value("1.10.43"));
+        mockMvc.perform(get("/restful-services/access/atualizacao-estacao").param("versao", "1.10.41")
+                        .header("Authorization", "Bearer " + estacao(12L)))
+                .andExpect(status().isOk());
+        // O instalador continua o mesmo.
+        mockMvc.perform(get("/restful-services/access/atualizacao-estacao/arquivo")
+                        .header("Authorization", "Bearer " + estacao(12L)))
+                .andExpect(status().isOk());
     }
 
     @Test

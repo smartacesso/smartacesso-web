@@ -54,6 +54,18 @@ public class AtualizacaoEstacaoUseCase {
                 estacoes == null ? List.of() : estacoes, reverter, u.getLogin());
     }
 
+    /** Muda para quem a publicação vale (todas, piloto, voltar versão) sem enviar o instalador de novo. */
+    public AtualizacaoEstacao alterarAlcance(AtualizacaoEstacao.Alcance alcance, List<Long> estacoes, boolean reverter) {
+        Long cliente = usuario(WebPermissao.ESTACAO_EDITAR).getCliente().getId();
+        AtualizacaoEstacao a = gateway.buscar(cliente)
+                .orElseThrow(() -> new BusinessException("Nenhuma atualização publicada para as estações."));
+        AtualizacaoEstacao.Alcance novo = alcance == null ? a.alcance() : alcance;
+        if (novo == AtualizacaoEstacao.Alcance.SELECIONADAS && (estacoes == null || estacoes.isEmpty())) {
+            throw new BusinessException("Escolha ao menos uma estação para o piloto.");
+        }
+        return gateway.salvarDados(cliente, a.comAlcance(novo, estacoes == null ? List.of() : estacoes, reverter));
+    }
+
     public void remover() {
         gateway.remover(usuario(WebPermissao.ESTACAO_EDITAR).getCliente().getId());
     }
@@ -64,7 +76,10 @@ public class AtualizacaoEstacaoUseCase {
         AtualizacaoEstacao a = gateway.buscar(cliente)
                 .orElseThrow(() -> new BusinessException("Nenhuma atualização publicada para as estações."));
         if (!a.valePara(estacaoId)) {
-            throw new BusinessException("A atualização publicada não vale para esta estação (piloto).");
+            // Clicar em Atualizar agora numa estação fora do piloto a inclui, sem enviar o instalador de novo.
+            List<Long> estacoes = new java.util.ArrayList<>(a.estacoes());
+            estacoes.add(estacaoId);
+            a = gateway.salvarDados(cliente, a.comAlcance(a.alcance(), estacoes, a.reverter()));
         }
         return desktopSync.enviarComandoEstacao(cliente, estacaoId, ComandoDesktop.builder()
                 .action(ComandoDesktop.ATUALIZAR_ESTACAO)

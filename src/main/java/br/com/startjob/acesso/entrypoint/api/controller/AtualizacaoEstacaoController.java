@@ -52,6 +52,15 @@ public class AtualizacaoEstacaoController {
         }
     }
 
+    public record AlcanceRequest(AtualizacaoEstacao.Alcance alcance, List<Long> estacoes, Boolean reverter) {
+    }
+
+    @Operation(summary = "Muda para quem a publicação vale, sem enviar o instalador de novo")
+    @org.springframework.web.bind.annotation.PutMapping("/atualizacao")
+    public ResponseEntity<AtualizacaoEstacao> alterarAlcance(@org.springframework.web.bind.annotation.RequestBody AlcanceRequest r) {
+        return ResponseEntity.ok(useCase.alterarAlcance(r.alcance(), r.estacoes(), Boolean.TRUE.equals(r.reverter())));
+    }
+
     @Operation(summary = "Retira o instalador publicado: as estações param de atualizar")
     @DeleteMapping("/atualizacao")
     public ResponseEntity<Void> remover() {

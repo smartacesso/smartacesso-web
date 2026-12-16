@@ -18,6 +18,9 @@ public interface AtualizacaoEstacaoGateway {
 
     void remover(Long clienteId);
 
+    /** Regrava só os dados da publicação (alcance, estações, voltar versão); o instalador fica o mesmo. */
+    AtualizacaoEstacao salvarDados(Long clienteId, AtualizacaoEstacao dados);
+
     /** Arquivo do instalador publicado, se houver. */
     Optional<Path> arquivo(Long clienteId);
 }

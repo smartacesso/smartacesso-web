@@ -30,6 +30,12 @@ public record AtualizacaoEstacao(
         return reverter ? c != 0 : c < 0;
     }
 
+    /** A mesma publicação com outro alcance (sem trocar o arquivo). */
+    public AtualizacaoEstacao comAlcance(Alcance novoAlcance, List<Long> novasEstacoes, boolean novoReverter) {
+        return new AtualizacaoEstacao(versao, arquivo, sha256, tamanho, publicadoEm, publicadoPor, novoAlcance,
+                novoAlcance == Alcance.SELECIONADAS ? List.copyOf(novasEstacoes) : List.of(), novoReverter);
+    }
+
     public boolean valePara(Long estacaoId) {
         return alcance == Alcance.TODAS || (estacoes != null && estacaoId != null && estacoes.contains(estacaoId));
     }
