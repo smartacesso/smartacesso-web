@@ -86,13 +86,13 @@ public class WebSocketConfig implements WebSocketConfigurer {
     }
 
     /**
-     * Ajusta o limite de buffer de texto/binário do container Jakarta WebSocket (Tomcat)
-     * para acomodar payloads de cadastro contendo foto Base64.
+     * Ajusta o maior texto que o container Jakarta WebSocket (Tomcat) aceita das estações
+     * (notificação de passagem com foto em base64).
      * Só aplica quando o {@link ServerContainer} está presente (evita erro em testes MockMvc).
      */
     @Bean
     public ServletContextInitializer webSocketContainerBufferInitializer() {
-        int maxBuffer = bufferSize();
+        int maxRecebida = maxMensagemRecebida();
         // O ServletContextInitializer roda antes do WsSci do Tomcat criar o ServerContainer: o atributo ainda não
         // existia, o limite não era aplicado e valia o padrão de 8 KB. ACCESS_NOTIFICATION com foto passava disso e
         // a web fechava o canal da estação com 1009. O listener roda depois de todos os inicializadores.
@@ -101,14 +101,22 @@ public class WebSocketConfig implements WebSocketConfigurer {
             public void contextInitialized(jakarta.servlet.ServletContextEvent event) {
                 Object attr = event.getServletContext().getAttribute("jakarta.websocket.server.ServerContainer");
                 if (attr instanceof ServerContainer container) {
-                    container.setDefaultMaxTextMessageBufferSize(maxBuffer);
-                    container.setDefaultMaxBinaryMessageBufferSize(maxBuffer);
-                    log.info("WebSocket: limite de mensagem {} bytes", maxBuffer);
+                    // Só o texto: as estações não mandam binário, e o Tomcat reserva os dois buffers por conexão.
+                    container.setDefaultMaxTextMessageBufferSize(maxRecebida);
+                    log.info("WebSocket: limite de mensagem recebida {} bytes", maxRecebida);
                 } else {
                     log.warn("WebSocket: ServerContainer ausente; o limite de mensagem ficou no padrão (8 KB)");
                 }
             }
         });
+    }
+
+    private int maxMensagemRecebida() {
+        if (properties != null && properties.getWebsocket() != null
+                && properties.getWebsocket().getMaxIncomingMessageBytes() > 0) {
+            return properties.getWebsocket().getMaxIncomingMessageBytes();
+        }
+        return 1024 * 1024;
     }
 
     private int bufferSize() {

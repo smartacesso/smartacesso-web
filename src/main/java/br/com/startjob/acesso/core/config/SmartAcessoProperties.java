@@ -107,6 +107,12 @@ public class SmartAcessoProperties {
         private long facialTotemRetryBaseDelayMs = 1500L;
         private long facialFallbackRetryBaseDelayMs = 2000L;
         private int maxTextMessageBufferSize = 10 * 1024 * 1024;
+        /**
+         * Maior mensagem de texto que a web aceita de uma estação. O Tomcat reserva esse espaço em toda conexão
+         * já na abertura (o texto em dobro, por ser char), então não pode ser grande: 1 MB cobre notificação de
+         * passagem com foto (~300 KB em base64) sem pesar com dezenas de estações e três canais cada.
+         */
+        private int maxIncomingMessageBytes = 1024 * 1024;
     }
 
     public enum WebSocketAuthMode {
