@@ -63,5 +63,11 @@
              relativeToChangelogFile="true"/>
     <include file="changesets/027-blobs-mediumblob-longblob.xml"
              relativeToChangelogFile="true"/>
+    <include file="changesets/028-biometria-longblob.xml"
+             relativeToChangelogFile="true"/>
+    <include file="changesets/029-colunas-legado-antigo.xml"
+             relativeToChangelogFile="true"/>
+    <include file="changesets/030-tb-regra-tipos-legado-antigo.xml"
+             relativeToChangelogFile="true"/>
 
 </databaseChangeLog>
