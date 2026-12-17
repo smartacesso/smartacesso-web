@@ -83,17 +83,21 @@ class ConvivenciaLegadoIT {
 
     @Test
     void liquibaseSoRegistraAsMigracoesNoBancoDoLegado() {
-        // Únicas exceções: o 014 e o 027 só alargam colunas de foto/arquivo que ainda forem TINYBLOB, BLOB ou MEDIUMBLOB.
+        // Únicas exceções: o 014, o 027 e o 028 só alargam colunas de foto/arquivo/biometria que ainda forem
+        // TINYBLOB, BLOB ou MEDIUMBLOB; o 029 e o 030 só alcançam um legado mais antigo (colunas que ele
+        // ainda não tem e tipos de TB_REGRA que o legado atual já usa).
         Integer executadas = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM DATABASECHANGELOG WHERE EXECTYPE = 'EXECUTED' AND ID NOT LIKE '014-%' AND ID NOT LIKE '027-%'",
+                "SELECT COUNT(*) FROM DATABASECHANGELOG WHERE EXECTYPE = 'EXECUTED' AND ID NOT LIKE '014-%' "
+                        + "AND ID NOT LIKE '027-%' AND ID NOT LIKE '028-%' "
+                        + "AND ID NOT LIKE '029-%' AND ID NOT LIKE '030-%'",
                 Integer.class);
         assertThat(executadas).as("nenhuma migração pode ter alterado o schema do legado").isZero();
         Integer blobsPequenos = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() "
                         + "AND UPPER(table_name) IN ('TB_PEDESTRE', 'TB_DOCUMENTO', 'TB_CORRESPONDENCIA', "
-                        + "'TB_AVISO_APP', 'TB_CADASTRO_EXTERNO') "
+                        + "'TB_AVISO_APP', 'TB_CADASTRO_EXTERNO', 'TB_BIOMETRIA') "
                         + "AND column_name IN ('FOTO', 'ARQUIVO', 'FOTO_VOLUME', 'IMAGEM', "
-                        + "'PRIMEIRA_FOTO', 'SEGUNDA_FOTO', 'TERCEIRA_FOTO') "
+                        + "'PRIMEIRA_FOTO', 'SEGUNDA_FOTO', 'TERCEIRA_FOTO', 'TEMPLATE', 'SAMPLE') "
                         + "AND data_type IN ('tinyblob', 'blob', 'mediumblob')", Integer.class);
         assertThat(blobsPequenos).as("fotos e arquivos precisam caber (LONGBLOB)").isZero();
         Integer geradorDeIds = jdbc.queryForObject(

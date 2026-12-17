@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        TB_BIOMETRIA.TEMPLATE e SAMPLE como LONGBLOB.
+
+        O 013 supunha MEDIUMBLOB no legado, mas o banco de produção tem LONGBLOB e a web não subia:
+        "wrong column type encountered in column [SAMPLE] in table [TB_BIOMETRIA];
+        found [longblob], but expecting [mediumblob]".
+        A entidade passa a esperar LONGBLOB. Este changeset alarga os bancos em que o 013 converteu
+        para MEDIUMBLOB (ou que ficaram em TINYBLOB/BLOB). No legado, que já é LONGBLOB, só é registrado.
+        Só ALARGA, não perde dado, e o legado continua funcionando.
+    -->
+
+    <changeSet id="028-tb-biometria-template" author="smartacesso" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND UPPER(table_name) = 'TB_BIOMETRIA' AND column_name = 'TEMPLATE' AND data_type IN ('tinyblob', 'blob', 'mediumblob')</sqlCheck>
+        </preConditions>
+        <modifyDataType tableName="TB_BIOMETRIA" columnName="TEMPLATE" newDataType="LONGBLOB"/>
+    </changeSet>
+
+    <changeSet id="028-tb-biometria-sample" author="smartacesso" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND UPPER(table_name) = 'TB_BIOMETRIA' AND column_name = 'SAMPLE' AND data_type IN ('tinyblob', 'blob', 'mediumblob')</sqlCheck>
+        </preConditions>
+        <modifyDataType tableName="TB_BIOMETRIA" columnName="SAMPLE" newDataType="LONGBLOB"/>
+    </changeSet>
+
+</databaseChangeLog>

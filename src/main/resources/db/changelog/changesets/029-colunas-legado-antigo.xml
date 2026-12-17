@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        Colunas que um legado mais antigo ainda não tem.
+
+        O banco de produção (MySQL 5.7) já tem TB_CONFIGURACAO_DESKTOP, por isso o 019 é só registrado,
+        mas a tabela não tem PRINCIPAL_MODE, TOPDATA_URL e HIKIVISION_*. TB_PEDESTRE, TB_REGRA e
+        TB_HORARIO também não têm UNIQUE_ID. Com ddl-auto=validate a web não subia:
+        "missing column [HIKIVISION_BASE_URL] in table [TB_CONFIGURACAO_DESKTOP]".
+
+        Cada coluna só é criada se faltar; nos outros bancos o changeset é só registrado.
+        Todas aceitam nulo: o legado continua gravando sem conhecê-las.
+    -->
+
+    <changeSet id="029-config-desktop-principal-mode" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="TB_CONFIGURACAO_DESKTOP" columnName="PRINCIPAL_MODE"/></not>
+        </preConditions>
+        <addColumn tableName="TB_CONFIGURACAO_DESKTOP"><column name="PRINCIPAL_MODE" type="LONGTEXT"/></addColumn>
+    </changeSet>
+
+    <changeSet id="029-config-desktop-topdata-url" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="TB_CONFIGURACAO_DESKTOP" columnName="TOPDATA_URL"/></not>
+        </preConditions>
+        <addColumn tableName="TB_CONFIGURACAO_DESKTOP"><column name="TOPDATA_URL" type="LONGTEXT"/></addColumn>
+    </changeSet>
+
+    <changeSet id="029-config-desktop-hikivision-base-url" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="TB_CONFIGURACAO_DESKTOP" columnName="HIKIVISION_BASE_URL"/></not>
+        </preConditions>
+        <addColumn tableName="TB_CONFIGURACAO_DESKTOP"><column name="HIKIVISION_BASE_URL" type="LONGTEXT"/></addColumn>
+    </changeSet>
+
+    <changeSet id="029-config-desktop-hikivision-username" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="TB_CONFIGURACAO_DESKTOP" columnName="HIKIVISION_USERNAME"/></not>
+        </preConditions>
+        <addColumn tableName="TB_CONFIGURACAO_DESKTOP"><column name="HIKIVISION_USERNAME" type="LONGTEXT"/></addColumn>
+    </changeSet>
+
+    <changeSet id="029-config-desktop-hikivision-password" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="TB_CONFIGURACAO_DESKTOP" columnName="HIKIVISION_PASSWORD"/></not>
+        </preConditions>
+        <addColumn tableName="TB_CONFIGURACAO_DESKTOP"><column name="HIKIVISION_PASSWORD" type="LONGTEXT"/></addColumn>
+    </changeSet>
+
+    <changeSet id="029-tb-pedestre-unique-id" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="TB_PEDESTRE" columnName="UNIQUE_ID"/></not>
+        </preConditions>
+        <addColumn tableName="TB_PEDESTRE"><column name="UNIQUE_ID" type="VARCHAR(36)"/></addColumn>
+    </changeSet>
+
+    <changeSet id="029-tb-regra-unique-id" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="TB_REGRA" columnName="UNIQUE_ID"/></not>
+        </preConditions>
+        <addColumn tableName="TB_REGRA"><column name="UNIQUE_ID" type="VARCHAR(36)"/></addColumn>
+    </changeSet>
+
+    <changeSet id="029-tb-horario-unique-id" author="smartacesso">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="TB_HORARIO" columnName="UNIQUE_ID"/></not>
+        </preConditions>
+        <addColumn tableName="TB_HORARIO"><column name="UNIQUE_ID" type="VARCHAR(36)"/></addColumn>
+    </changeSet>
+
+</databaseChangeLog>

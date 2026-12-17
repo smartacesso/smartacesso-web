@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!--
+        TB_REGRA com os tipos do legado atual, em bancos criados por um legado mais antigo.
+
+        O legado de hoje mapeia VALIDADE, DATA_INICIO_PERIODO e DATA_FIM_PERIODO como DATE e
+        HORARIO_INICIO_TURNO como TIMESTAMP. O banco de produção foi criado antes disso, com DATETIME e
+        TIME, e o hbm2ddl update do WildFly nunca muda o tipo de coluna existente. Com ddl-auto=validate
+        a web não subia: "wrong column type encountered in column [DATA_FIM_PERIODO] in table [TB_REGRA];
+        found [datetime], but expecting [date]".
+
+        Sem perder o que o legado lê:
+        - DATETIME para DATE: o legado já lê essas colunas como DATE, a hora nunca foi usada;
+        - TIME para DATETIME(6): guarda a mesma hora em 1970-01-01, que é o que o legado recebe hoje ao
+          ler a coluna TIME como timestamp.
+        Cada changeset só roda se a coluna ainda tiver o tipo antigo; nos outros bancos é só registrado.
+    -->
+
+    <changeSet id="030-tb-regra-validade" author="smartacesso" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND UPPER(table_name) = 'TB_REGRA' AND column_name = 'VALIDADE' AND data_type IN ('datetime', 'timestamp')</sqlCheck>
+        </preConditions>
+        <modifyDataType tableName="TB_REGRA" columnName="VALIDADE" newDataType="DATE"/>
+    </changeSet>
+
+    <changeSet id="030-tb-regra-data-inicio-periodo" author="smartacesso" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND UPPER(table_name) = 'TB_REGRA' AND column_name = 'DATA_INICIO_PERIODO' AND data_type IN ('datetime', 'timestamp')</sqlCheck>
+        </preConditions>
+        <modifyDataType tableName="TB_REGRA" columnName="DATA_INICIO_PERIODO" newDataType="DATE"/>
+    </changeSet>
+
+    <changeSet id="030-tb-regra-data-fim-periodo" author="smartacesso" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND UPPER(table_name) = 'TB_REGRA' AND column_name = 'DATA_FIM_PERIODO' AND data_type IN ('datetime', 'timestamp')</sqlCheck>
+        </preConditions>
+        <modifyDataType tableName="TB_REGRA" columnName="DATA_FIM_PERIODO" newDataType="DATE"/>
+    </changeSet>
+
+    <changeSet id="030-tb-regra-horario-inicio-turno" author="smartacesso" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND UPPER(table_name) = 'TB_REGRA' AND column_name = 'HORARIO_INICIO_TURNO' AND data_type = 'time'</sqlCheck>
+        </preConditions>
+        <addColumn tableName="TB_REGRA"><column name="HORARIO_INICIO_TURNO_DT" type="DATETIME(6)"/></addColumn>
+        <sql>UPDATE TB_REGRA SET HORARIO_INICIO_TURNO_DT = TIMESTAMP('1970-01-01', HORARIO_INICIO_TURNO) WHERE HORARIO_INICIO_TURNO IS NOT NULL</sql>
+        <dropColumn tableName="TB_REGRA" columnName="HORARIO_INICIO_TURNO"/>
+        <renameColumn tableName="TB_REGRA" oldColumnName="HORARIO_INICIO_TURNO_DT" newColumnName="HORARIO_INICIO_TURNO" columnDataType="DATETIME(6)"/>
+    </changeSet>
+
+</databaseChangeLog>

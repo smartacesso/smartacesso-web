@@ -45,10 +45,10 @@ public class BiometriaEntity extends BaseEntity {
     private Dedo dedo;
 
     @Lob
-    @Column(name = "TEMPLATE", length = 16777215) // mediumblob no legado
+    @Column(name = "TEMPLATE", length = Integer.MAX_VALUE) // longblob; ver 028-biometria-longblob
     private byte[] template;
 
     @Lob
-    @Column(name = "SAMPLE", length = 16777215) // mediumblob no legado
+    @Column(name = "SAMPLE", length = Integer.MAX_VALUE) // longblob; ver 028-biometria-longblob
     private byte[] sample;
 }
